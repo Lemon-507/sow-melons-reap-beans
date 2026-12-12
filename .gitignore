@@ -1,0 +1,23 @@
+# Godot 4+ 缓存
+.godot/
+.android/
+
+# 引擎用户数据（dev.ps1 把 APPDATA 重定向到工程内，user:// 随之落盘）
+.engine_data/
+
+# 固定版引擎二进制（本机从 Steam 自包含版复制；见 docs/TECH_SPEC.md §2）
+tools/engine/
+
+# 开发工具输出
+logs/
+Tests/_tmp/
+build/
+dist/
+
+# 用户下载的原始素材包（保留本地证据，不入 git；导入整理后归档）
+Assets/_inbox/
+
+# 系统/编辑器杂项
+*.tmp
+Thumbs.db
+desktop.ini
