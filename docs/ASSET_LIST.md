@@ -5,19 +5,35 @@
 > 并写一行 `SOURCE.txt`（来源页 URL + 作者 + 许可 + 下载日期）。我负责导入、整理、登记 CREDITS。
 > 许可红线：只收 **CC0** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 
-## 0. 当前到货状态（2026-12-13）
+## 0. 当前到货状态与资产映射（2026-12-13）
 
-| # | 类别 | 状态 | 技术档案 / 备注 |
+**四件套定义（BOOTSTRAP §6 M2）**：① 1 把玩家枪 viewmodel ② 快豆作物 4 阶段 ③ 1 个豆怪 ④ 1 个 VFX；
+另加 **1 个音效**（= 4 类美术资产 + 1 音效，**不是"4 把武器"**）。
+
+| # | 四件套类别 | 状态 | 已到货资产 / 技术档案 |
 |---|---|---|---|
-| 1 | 玩家枪 viewmodel | ✅ 已到货并验证 | `Assault_Rifle.glb`（Zsky / Poly Pizza / **CC-BY 3.0 须署名**）：968 tris、3 材质（Black/Brown/Gray，无贴图）、0 动画/0 骨骼、AABB 0.272×1.495×4.627（非米单位；viewmodel 建议缩放 ≈0.195 使枪长 0.9m）；Godot 4.8 headless 导入 PASS；已登记 `Assets/Licenses/CREDITS.md` |
-| 2 | 快豆 4 阶段 | ⏳ 待下载 | 优先 Quaternius / Kenney 植物件；4 阶段可用同模型缩放/换色组合 |
-| 3 | 豆怪 | ⏳ 待下载 | 优先自带 `idle/move/attack` 动画的包 |
-| 4 | VFX | ⏳ 待下载 | Kenney Particle Pack（CC0） |
-| 5 | 音效（射击） | ⏳ 待下载 | Kenney Audio / Freesound CC0 |
+| 1 | 玩家枪 viewmodel（1 把） | ✅ 已到（2 选 1） | **`Pistol.glb`（首选，初始武器手枪）**：968 tris、3 材质、无贴图/动画/骨骼、AABB 0.0182×0.0031×0.0120（缩放≈12 至枪长 0.22m）、Godot 4.8 导入 PASS；`Assault_Rifle.glb`（备选）：968 tris、3 材质、AABB 0.272×1.495×4.627（缩放≈0.195 至 0.9m）、导入 PASS |
+| 2 | 快豆 4 阶段 | ✅ 已到 | **`Carrot.glb`（用户指定套用）**：598 tris、2 材质、无贴图/动画、AABB 1.212×4.335×0.940（按株高 ~1.0m 缩放≈0.23；4 阶段用缩放/换色实现） |
+| 3 | 豆怪 | ⏳ 缺 | 优先自带 `idle/move/attack` 动画的包 |
+| 4 | VFX | ⏳ 缺 | Kenney Particle Pack（CC0） |
+| 5 | 音效（射击） | ⏳ 缺 | Kenney Audio / Freesound CC0；管线可先用自有占位 `shot.wav` 打通 |
+
+**额外到货（不属 M2 四件套，M3 备用）**：
+
+| 文件 | 映射 | 技术档案 |
+|---|---|---|
+| `Pitchfork.glb`（草叉） | M3 锄头（近战工具）viewmodel 占位 | 600 tris、4 材质、无贴图/动画、AABB 1.021×0.205×6.629（按叉长 ~1.6m 缩放≈0.24）、导入 PASS |
+| `Assault_Rifle.glb`（步枪） | M3 霰弹枪 viewmodel 占位（游戏无"步枪"槽位） | 见上 |
+
+**游戏武器槽位 vs 资产**（MVP 槽位：手枪 / 喷壶 / 锄头 / 霰弹枪）：
+`Pistol`→手枪；`Pitchfork`→锄头；`Assault_Rifle`→霰弹枪（占位，M3 换正式霰弹枪模型）；`喷壶`模型待 M3 补。
+
+**许可状态**：Assault Rifle / Pitchfork = **CC-BY 3.0 已确认**（须署名）；
+Pistol / Carrot = **待用户补许可行**（`SOURCE.txt` 缺该行；确认前不进入构建，仅本地验证）。
 
 > 已到货资产会被复制到 `Assets/Models/...`（本地，不入 git），原始包留在 `Assets/_inbox/`；
 > 每件到货后用 `tools/probe_glb.gd` 只读探针验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / 尺寸），再登记 CREDITS。
-> 示例：`tools/engine/godot.exe --headless --path . --script res://tools/probe_glb.gd -- res://Assets/Models/Weapons/AssaultRifle/Assault_Rifle.glb`
+> 示例：`tools/engine/godot.exe --headless --path . --script res://tools/probe_glb.gd -- res://Assets/Models/Weapons/Pistol/Pistol.glb`
 
 ## 1. 先定风格路线（三选一，M2 冻结）
 

@@ -72,3 +72,13 @@ M2 在四件套 Spike 的同时，把可交互/战斗实体拆成三层，服务
 **日期** 2026-12-13 ｜ **状态** 已采纳
 
 素材由用户浏览器下载到 `Assets/_inbox/<pack名>/`（不入 git，保留 `SOURCE.txt` 来源证据）；`Assets/_inbox/.gdignore`（tracked）让 Godot **不导入原始下载包**。选择采用/试用的资产复制到 `Assets/<类别>/`（按 D-003 仍不入 git），先过 `tools/probe_glb.gd` 只读探针（headless：资源可加载性、节点/网格/三角面/材质/贴图/动画/AABB 尺寸与建议缩放），再在 `Assets/Licenses/CREDITS.md` 逐件登记（文件名/作者/来源URL/许可/用途/下载日期/存放路径）。素材许可只收 CC0 或明确 CC-BY（禁 NC/ND/来源不明/需注册商用）；未登记素材不得进入构建。
+
+## D-011 M2 四件套定义与首批资产映射
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（用户确认部分）
+
+四件套以 BOOTSTRAP §6 M2 为准：① 1 把玩家枪 viewmodel ② 快豆作物 4 阶段 ③ 1 个豆怪 ④ 1 个 VFX；另加 1 个音效（**不是"4 把武器"**）。首批到货资产映射：
+- **快豆 4 阶段**：用 `Carrot.glb`（胡萝卜）占位（用户指定）；4 阶段用缩放 + 换色 + 微动实现（BOOTSTRAP §8 风险对策），正式作物模型在 M3 冻结风格后再评估是否替换。
+- **M2 玩家枪 viewmodel**：首选 `Pistol.glb`（初始武器手枪，最贴近首屏体验）；`Assault_Rifle.glb` 留作 M3 霰弹枪占位 / M2 备选。
+- **`Pitchfork.glb`（草叉）**：映射 M3 锄头（近战工具）viewmodel 占位，不属 M2 四件套。
+- 许可：`Assault_Rifle` / `Pitchfork` 为 CC-BY 3.0（已登记、须署名）；`Pistol` / `Carrot` 许可待用户补 `SOURCE.txt` 行确认，确认前不进入构建。

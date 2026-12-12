@@ -1,7 +1,7 @@
 # 第三方素材许可清单（CREDITS）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片
-> 更新：2026-12-13 · 状态：**M2 素材入库中（四件套 1/5 已到货并验证）**
+> 更新：2026-12-13 · 状态：**M2 素材入库中（四件套 2/4 到货；已验收 4 个模型，其中 2 个许可待确认）**
 > 规则来源：旧仓 `docs/VSLICE_BOOTSTRAP.md` §1.3 / §5（只读）
 
 ## 登记规则（硬性）
@@ -18,14 +18,25 @@
 
 | 文件名 | 作者 | 来源URL | 许可 | 用途 | 下载日期 | 存放路径 |
 |---|---|---|---|---|---|---|
-| Assault_Rifle.glb | Zsky | https://poly.pizza/m/XGeBGFQxYg | **CC-BY 3.0**（必须署名） | M2 玩家枪 viewmodel 候选（第一人称，仅枪无手臂；未修改，导入时仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/AssaultRifle/`（本地，不入 git） |
+| Assault_Rifle.glb | Zsky | https://poly.pizza/m/XGeBGFQxYg | **CC-BY 3.0**（须署名） | M3 霰弹枪 viewmodel 占位 / M2 枪管线备选（未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/AssaultRifle/`（本地，不入 git） |
+| Pitchfork.glb | Poly by Google | https://poly.pizza/m/edEe1ygZiHf | **CC-BY 3.0**（须署名） | M3 锄头（近战工具）viewmodel 占位；不属 M2 四件套 | 2026-12-13 | `Assets/Models/Weapons/Pitchfork/`（本地，不入 git） |
+| Pistol.glb | Quaternius | https://poly.pizza/m/J3i9KDQ3kt | **待确认**（SOURCE.txt 未给许可行；页面若为 CC0 或 CC-BY 3.0 即可用） | M2 玩家枪 viewmodel 首选（初始武器手枪）；确认前不进入构建 | 2026-12-13 | `Assets/Models/Weapons/Pistol/`（本地，不入 git） |
+| Carrot.glb | Poly by Google | 待补全（文件名短码 `3oFkNid6ofx`，疑似 https://poly.pizza/m/3oFkNid6ofx） | **待确认**（Poly by Google 常见 CC-BY 3.0；SOURCE.txt 缺该行） | 快豆作物 4 阶段占位模型（用户指定套用）；确认前不进入构建 | 2026-12-13 | `Assets/Models/Crops/Carrot/`（本地，不入 git） |
 
 ## 必须展示的署名（CC-BY 3.0）
 
-游戏内 Credits 页面、README 与发布说明必须包含：
+游戏内 Credits 页面、README 与发布说明必须包含（**已确认许可**的条目）：
 
 > Assault Rifle by Zsky [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza
 > 原素材页：https://poly.pizza/m/XGeBGFQxYg
+>
+> Pitchfork by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza
+> 原素材页：https://poly.pizza/m/edEe1ygZiHf
+
+待许可确认后补充（模板）：
+
+> Pistol by Quaternius via Poly Pizza（许可待确认：CC0 或 CC-BY 3.0）
+> Carrot by Poly by Google via Poly Pizza（许可待确认：CC-BY 3.0，需补来源 URL）
 
 （原始来源记录：`Assets/_inbox/SOURCE.txt`，本地留档；若后续对模型做减面/合并材质等修改，须在用途列注明"已修改"。）
 
