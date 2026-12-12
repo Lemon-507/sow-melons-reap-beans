@@ -15,15 +15,15 @@ build/
 dist/
 
 # 决策 D-003：美术/音频等二进制资产不进 git（仅本地/网盘保留）
-# 只保留素材许可清单 Assets/Licenses/CREDITS.md 与目录占位文件
+# 只保留素材许可清单 Assets/Licenses/CREDITS.md、目录占位文件、_inbox 的引擎忽略标记
 Assets/**
 !Assets/**/
 !Assets/**/.gitkeep
 !Assets/Licenses/**
 !Assets/Licenses/
-
-# 用户下载的原始素材包（保留本地证据，不入 git；导入整理后归档）
-Assets/_inbox/
+!Assets/_inbox/
+Assets/_inbox/*
+!Assets/_inbox/.gdignore
 
 # 文档截图由 docs/images/.gdignore 让引擎跳过导入；如被其它工具生成 .import 也不入库
 docs/images/*.import

@@ -5,6 +5,20 @@
 > 并写一行 `SOURCE.txt`（来源页 URL + 作者 + 许可 + 下载日期）。我负责导入、整理、登记 CREDITS。
 > 许可红线：只收 **CC0** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 
+## 0. 当前到货状态（2026-12-13）
+
+| # | 类别 | 状态 | 技术档案 / 备注 |
+|---|---|---|---|
+| 1 | 玩家枪 viewmodel | ✅ 已到货并验证 | `Assault_Rifle.glb`（Zsky / Poly Pizza / **CC-BY 3.0 须署名**）：968 tris、3 材质（Black/Brown/Gray，无贴图）、0 动画/0 骨骼、AABB 0.272×1.495×4.627（非米单位；viewmodel 建议缩放 ≈0.195 使枪长 0.9m）；Godot 4.8 headless 导入 PASS；已登记 `Assets/Licenses/CREDITS.md` |
+| 2 | 快豆 4 阶段 | ⏳ 待下载 | 优先 Quaternius / Kenney 植物件；4 阶段可用同模型缩放/换色组合 |
+| 3 | 豆怪 | ⏳ 待下载 | 优先自带 `idle/move/attack` 动画的包 |
+| 4 | VFX | ⏳ 待下载 | Kenney Particle Pack（CC0） |
+| 5 | 音效（射击） | ⏳ 待下载 | Kenney Audio / Freesound CC0 |
+
+> 已到货资产会被复制到 `Assets/Models/...`（本地，不入 git），原始包留在 `Assets/_inbox/`；
+> 每件到货后用 `tools/probe_glb.gd` 只读探针验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / 尺寸），再登记 CREDITS。
+> 示例：`tools/engine/godot.exe --headless --path . --script res://tools/probe_glb.gd -- res://Assets/Models/Weapons/AssaultRifle/Assault_Rifle.glb`
+
 ## 1. 先定风格路线（三选一，M2 冻结）
 
 | 路线 | 特征 | 候选来源 | 适配度 |
@@ -49,12 +63,16 @@
      <pack名>/                 ← 原始压缩包解压内容（保留 zip 也行）
        SOURCE.txt              ← 来源URL / 作者 / 许可 / 下载日期
    ```
+   `Assets/_inbox/.gdignore`（已随工程维护）会让 Godot 跳过整个原始包目录；**不要删除它**。
+   采用/试用的单个资产由我在验收后复制到 `Assets/Models|Textures|Audio/...` 对应类别目录。
 5. **不要**改工程内场景/代码；素材我来导入。下载完告诉我包名清单即可。
 
 ## 6. 到货后我做什么（M2 验收）
 
+- 用 `tools/probe_glb.gd` 对每件资产做 headless 只读验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / AABB 尺寸）；
 - 导入 4 件套 + 1 音效，验证：GLB 导入规范、动画命名（`idle/move/attack/hit/death/grow`）、
   材质/贴图预算、原点/-Z 朝向、许可登记 CREDITS；
+- 按 D-008 做「逻辑实例 / Visual 子场景 / 碰撞」三层拆分（`VisualController.gd` 信号桥）；
 - 灰盒 vs 美术对比截图（`dev.ps1 shot`），60 FPS 预算检查；
 - 输出 `docs/ART_BIBLE.md`（色板 5–7 色、光照方向、材质粗糙度区间）+ `docs/ART_PIPELINE.md`；
 - 冻结风格，之后 M3 才批量下载/量产。

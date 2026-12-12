@@ -47,3 +47,28 @@ M1 策略为**忠实移植**旧仓 v0.5.0 的逻辑与灰盒几何（Plot / Boss
 **日期** 2026-12-12 ｜ **状态** 已采纳
 
 M1 阶段 `Sfx` 保持旧实现：wav 从旧仓迁到 `Assets/Audio/SFX/` 并同步修改路径常量，不引入逻辑变更；AudioBus（Master / Music / SFX / UI）与正式音乐 / 音效推迟到音频正式接入里程碑（M2/M3 起）。理由：M1 目标是玩法与测试全绿，音频总线属于表现层改造，提前接入会扩大回归面。占位 wav 的复现工具 `tools/gen_placeholder_audio.py` 已移植（输出到 `Assets/Audio/SFX/`）；按 D-003 wav 不入 git，干净 clone 可用该脚本一键重新生成。
+
+## D-008 M2 做「逻辑实例 / 视觉 / 碰撞」三层拆分
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（用户确认）
+
+M2 在四件套 Spike 的同时，把可交互/战斗实体拆成三层，服务于后续美术替换与用户亲手设计场景：
+1. **逻辑实例层**：实体根节点（`CharacterBody3D`/`Node3D`）+ 逻辑脚本，位置/碰撞/判定以它为准；
+2. **Visual 子场景层**：`Visual` 子节点实例化美术场景（模型 + AnimationPlayer + 材质），**不含碰撞**；
+   契约：原点在脚底中心、-Z 为正面、根节点 `Node3D`、动画命名固定 `idle/move/attack/hit/death/grow`（阶段动画 `stage_0..n`）、缩放 1；
+3. **碰撞层**：`CollisionShape3D` / `AimArea`（layer 4）/ `VFXAnchor` / `AudioAnchor` 独立于 Visual，保持旧仓尺寸与位置。
+逻辑脚本只发信号（如 `state_changed/hurt/died/watered/fertilized`），由 `Scripts/view/VisualController.gd` 订阅并驱动视觉/音频；**禁止逻辑脚本直接操作动画节点**。M1 的灰盒程序化几何在 M2 四件套替换后删除。
+
+## D-009 主场景布局由用户在 M4 亲手设计（执行 AI 暂不改布局）
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（用户确认）
+
+用户明确：主场景（`Scenes/World/Level01.tscn`）的布局**由用户本人在 M4 Art Pass 阶段亲手设计**；M2/M3 期间执行 AI 不主动改动 Level01 的布局/坐标/几何，只做资产、视觉层与玩法回归验证。M1 灰盒布局冻结为当前回归基准。
+
+约束与协作方式（已向用户解释）：Level01 无逻辑脚本、纯摆放场景；脚本按组查找对象（`player/hud/plots/interactables/shop_panel/result_panel`），地块/掩体/商店/回收站之间无硬引用；唯一硬命名契约是 m1 测试要求 `Player` 为 Level01 根的直接子节点（用户改结构时 AI 负责适配测试）。用户设计完成后，AI 执行 `dev.ps1 check` + 10 测试回归 + 截图 + commit；碰撞高度语义（地面 y=0、围墙 1.5m、高台 1.5m、交互距离）保持不变。
+
+## D-010 素材 intake 流程与验收工具
+
+**日期** 2026-12-13 ｜ **状态** 已采纳
+
+素材由用户浏览器下载到 `Assets/_inbox/<pack名>/`（不入 git，保留 `SOURCE.txt` 来源证据）；`Assets/_inbox/.gdignore`（tracked）让 Godot **不导入原始下载包**。选择采用/试用的资产复制到 `Assets/<类别>/`（按 D-003 仍不入 git），先过 `tools/probe_glb.gd` 只读探针（headless：资源可加载性、节点/网格/三角面/材质/贴图/动画/AABB 尺寸与建议缩放），再在 `Assets/Licenses/CREDITS.md` 逐件登记（文件名/作者/来源URL/许可/用途/下载日期/存放路径）。素材许可只收 CC0 或明确 CC-BY（禁 NC/ND/来源不明/需注册商用）；未登记素材不得进入构建。
