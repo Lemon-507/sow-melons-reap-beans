@@ -111,6 +111,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 
 - **M2**：四件套跑通 GLB 导入规范 / 动画命名 / 材质与贴图预算 / 许可登记；产出 `docs/ART_BIBLE.md`、
   `docs/ART_PIPELINE.md` 与灰盒 vs 美术对比截图；本阶段结束前**冻结风格**。
+  下载清单与候选来源见 [`docs/ASSET_LIST.md`](ASSET_LIST.md)（用户浏览器下载 → `Assets/_inbox/<pack名>/` + `SOURCE.txt`）。
 - **M3**：玩家 4 工具 viewmodel、2 作物 × 阶段、2 怪物、害虫、BOSS、环境套件、地块 / 道具、UI 美术；
   逐类截图 + 60 FPS 预算内。
 - **M4**：灰盒坐标转美术布局（碰撞体尺寸 / 位置不变 → 玩法判定不变）；光照 / 雾 / 后处理 / HDRI；回归测试全绿。

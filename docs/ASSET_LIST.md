@@ -1,0 +1,60 @@
+# M2 素材下载清单（四件套 Spike）
+
+> 用途：M2「美术管线 Spike」只需验证**四件套 + 1 音效**，用于定风格、跑通 GLB→Godot 管线，**先不要批量下载**。
+> 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git），
+> 并写一行 `SOURCE.txt`（来源页 URL + 作者 + 许可 + 下载日期）。我负责导入、整理、登记 CREDITS。
+> 许可红线：只收 **CC0** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
+
+## 1. 先定风格路线（三选一，M2 冻结）
+
+| 路线 | 特征 | 候选来源 | 适配度 |
+|---|---|---|---|
+| A. Blocky 低模（推荐先试） | 方块化造型、纯色贴图、风格统一最省事 | Kenney 3D kits（CC0，https://kenney.nl/assets/category:3D） | 与现有灰盒比例最接近，批量资产最容易统一 |
+| B. 低多边形 Low-poly | 三角面低模、柔和色块，比 A 更"游戏美术" | Quaternius（CC0，https://quaternius.com）、Poly Pizza 筛 CC0（https://poly.pizza） | 作物/怪物更有造型感，武器需挑同调 |
+| C. Retro FPS | 复古低分辨纹理 + 硬边，风格强烈 | Quaternius 部分包 + Kenney + 自制调色 | 风险最高：武器/怪物混搭容易破风格，只在 A/B 不满意时选 |
+
+> 建议：M2 四件套先按 **A 或 B** 下载验证；最终路线写进 `docs/ART_BIBLE.md` 后不得中途更换。
+
+## 2. 四件套（M2 必须）
+
+| # | 类别 | 需求 | 建议候选 | 备注 |
+|---|---|---|---|---|
+| 1 | **玩家枪 viewmodel** | 1 把枪/工具的第一人称模型；只做"枪-only"，不做手臂骨骼动画；需要能放在相机前 | Kenney Blaster Kit（CC0）；Poly Pizza 单件 CC0 武器 | `.glb/.gltf` 优先；需贴近相机时无明显穿模 |
+| 2 | **快豆作物 4 阶段** | 种子/发芽、成长、成熟、变异预警 4 个可区分外观；无现成 4 阶段就用同模型缩放/换色组合 | Quaternius 植物/作物包；Kenney 3D 自然件 | 模型原点在脚底、-Z 正面；每模型材质 ≤ 2 |
+| 3 | **豆怪** | 1 个普通怪，最好自带 `idle/move/attack/hit/death` 中至少 2 个动画 | Quaternius 怪物包；Kenney 3D 角色件 | 有骨骼动画优先但不强制（可程序化 bobbing） |
+| 4 | **VFX** | 1 个打击/击杀粒子效果（后续扩展到水花/施肥/枪口火焰等） | Kenney Particle Pack（CC0，https://kenney.nl/assets/particle-pack） | 贴图 png 优先 ≤ 512；粒子数 < 300 |
+
+## 3. 四件套配 1 音效（M2 附加）
+
+| 类别 | 需求 | 建议候选 |
+|---|---|---|
+| 音效 | 1 个射击音（其余 M5 补：受击/回收/UI/浇水/施肥/击杀等 ~25 个） | Kenney Audio（CC0，https://kenney.nl/assets/category:Audio）；Freesound 筛 CC0 |
+
+## 4. M2 暂不需要下载（M3–M6 再按需）
+
+- 环境套件（地面/围栏/高台/掩体/商店/回收站/装饰）→ M3/M4
+- HDRI / 天空 / 光照贴图（Poly Haven CC0）→ M4
+- UI 套件/字体（Kenney UI Pack CC0 + Google Fonts OFL）→ M5
+- 音乐循环 → M5
+- 第一人称手臂（可选 WRAD ARMS CC0）→ 仅在 A/B 路线需要时再评估
+
+## 5. 下载与交付规格（减少返工）
+
+1. **格式**：`.glb` 或 `.gltf + .bin + 贴图` 优先；`.fbx` 可接受（我会转）；避免 `.blend`（本机无 Blender 流程）。
+2. **贴图**：png/jpg ≤ 1024（UI 除外），与模型同包。
+3. **体积**：单包尽量 < 100 MB；同风格包成套下载（不要两套明显不同风格混搭）。
+4. **放法**：
+   ```text
+   Assets/_inbox/
+     <pack名>/                 ← 原始压缩包解压内容（保留 zip 也行）
+       SOURCE.txt              ← 来源URL / 作者 / 许可 / 下载日期
+   ```
+5. **不要**改工程内场景/代码；素材我来导入。下载完告诉我包名清单即可。
+
+## 6. 到货后我做什么（M2 验收）
+
+- 导入 4 件套 + 1 音效，验证：GLB 导入规范、动画命名（`idle/move/attack/hit/death/grow`）、
+  材质/贴图预算、原点/-Z 朝向、许可登记 CREDITS；
+- 灰盒 vs 美术对比截图（`dev.ps1 shot`），60 FPS 预算检查；
+- 输出 `docs/ART_BIBLE.md`（色板 5–7 色、光照方向、材质粗糙度区间）+ `docs/ART_PIPELINE.md`；
+- 冻结风格，之后 M3 才批量下载/量产。

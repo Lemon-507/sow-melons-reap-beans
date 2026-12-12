@@ -58,6 +58,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 | `docs/VS_PLAN.md` | 定位与红线、里程碑验收、M1 移植映射表、风险对策 |
 | `docs/TECH_SPEC.md` | 引擎 / 目录 / 编码 / CLI 契约 / 测试矩阵 / 白名单 / 构建 |
 | `docs/DECISIONS.md` | 关键决策 D-001 ~ D-007 |
+| `docs/ASSET_LIST.md` | M2 四件套素材下载清单（候选来源 / 许可 / 交付规格） |
 | `docs/audits/` | 独立验证报告：`M0_AUDIT.md`（静态）· `M1_AUDIT.md`（动态，含 178 断言复核） |
 | [Assets/Licenses/CREDITS.md](Assets/Licenses/CREDITS.md) | 第三方素材许可清单（逐文件） |
 | `Scenes/` `Scripts/` `Resources/` | 场景、GDScript、作物数据 `.tres` |

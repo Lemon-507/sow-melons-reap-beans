@@ -28,7 +28,7 @@
 
 ```text
 project.godot  README.md
-docs/            VS_PLAN.md  TECH_SPEC.md  DECISIONS.md（M2 起：ART_BIBLE.md 等）
+docs/            VS_PLAN.md  TECH_SPEC.md  DECISIONS.md  ASSET_LIST.md（M2 起：ART_BIBLE.md 等）
 tools/           dev.ps1  build_exe.ps1  gen_app_icon.gd  gen_placeholder_audio.py  make_ico.py
                  engine/（固定引擎，不入 git）
 Scripts/autoload/  RunState.gd  Sfx.gd  DevTools.gd

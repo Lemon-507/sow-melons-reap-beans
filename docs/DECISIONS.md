@@ -10,7 +10,7 @@
 
 **日期** 2026-12-12 ｜ **状态** 已采纳
 
-新工程工作区目录名用 `sow-melons-reap-beans`：BOOTSTRAP 示例写的是 `sow-melons-vslice`，以用户本次指定为准；后续新会话、脚本与文档不得再按示例路径操作。影响：文档与脚本中的路径示例统一用工程根 / 当前目录表示，避免硬编码错误目录名。
+新工程**唯一工作区根目录**为 `D:\GameDev\sow-melons-reap-beans`（2026-12-12 用户再次确认）：BOOTSTRAP 示例写的是 `sow-melons-vslice`，那只是建议名，一律以当前工作目录为准；**禁止新建/切换到 `sow-melons-vslice` 或其它目录**，后续新会话、脚本与文档不得再按示例路径操作。已核实 `D:\GameDev\sow-melons-vslice` 不存在，本工程 git 仓库根即当前工作区。影响：文档与脚本中的路径示例统一用工程根 / 当前目录表示，避免硬编码错误目录名。
 
 ## D-002 引擎固定 Godot 4.8.stable
 
