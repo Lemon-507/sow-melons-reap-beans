@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/player/PlayerController.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://Scripts/player/InteractionComponent.gd" id="2_interact"]
+[ext_resource type="Script" path="res://Scripts/player/PlayerTool.gd" id="3_tool"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.35
+height = 1.8
+
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("head", "camera")]
+script = ExtResource("1_ctrl")
+head = NodePath("Head")
+camera = NodePath("Head/Camera3D")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Head"]
+fov = 70.0
+
+[node name="Interaction" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("2_interact")
+player = NodePath("..")
+
+[node name="PlayerTool" type="Node" parent="." node_paths=PackedStringArray("player", "camera")]
+script = ExtResource("3_tool")
+player = NodePath("..")
+camera = NodePath("../Head/Camera3D")

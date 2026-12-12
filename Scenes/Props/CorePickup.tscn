@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/world/CorePickup.gd" id="1_core"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_core"]
+albedo_color = Color(0.3, 0.95, 0.95, 1)
+emission_enabled = true
+emission = Color(0.2, 0.9, 0.9, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="SphereMesh" id="Mesh_core"]
+material = SubResource("Mat_core")
+radius = 0.16
+height = 0.32
+
+[sub_resource type="SphereShape3D" id="Shape_core"]
+radius = 0.2
+
+[node name="CorePickup" type="Area3D"]
+script = ExtResource("1_core")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_core")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_core")

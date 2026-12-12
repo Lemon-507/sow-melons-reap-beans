@@ -14,6 +14,14 @@ Tests/_tmp/
 build/
 dist/
 
+# 决策 D-003：美术/音频等二进制资产不进 git（仅本地/网盘保留）
+# 只保留素材许可清单 Assets/Licenses/CREDITS.md 与目录占位文件
+Assets/**
+!Assets/**/
+!Assets/**/.gitkeep
+!Assets/Licenses/**
+!Assets/Licenses/
+
 # 用户下载的原始素材包（保留本地证据，不入 git；导入整理后归档）
 Assets/_inbox/
 

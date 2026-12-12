@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/world/Plot.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_plot_normal"]
+albedo_color = Color(0.25, 0.62, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_plot_normal"]
+material = SubResource("Mat_plot_normal")
+size = Vector3(2, 0.1, 2)
+
+[node name="Plot" type="MeshInstance3D"]
+script = ExtResource("1_script")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("Mesh_plot_normal")

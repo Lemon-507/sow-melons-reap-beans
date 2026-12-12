@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/systems/CropData.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = "melon"
+display_name = "肉瓜"
+price = 45
+grow_time = 30.0
+water_required = 2
+fertilize_max = 2
+pest_spawn_chance = 1.0
+pest_min = 1
+pest_max = 2
+early_harvest_price = 110
+monster_kind = "melon_monster"
+monster_hp = 80
+base_recycle_price = 220

@@ -1,0 +1,113 @@
+extends Node
+## M3 战斗基础回归测试（M3-S1）
+##
+## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
+##          -Scene res://Tests/m3_combat_test.tscn -Frames 300 -NoImport
+##
+## 覆盖：RunState 生命值（扣血/死亡钳制/回满）、怪物 HP 与受击死亡、
+## 地块变异生成怪物实体、击败后地块清空 + 掉落回收核心。
+
+const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
+const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
+
+var _failed: bool = false
+
+
+func _ready() -> void:
+	# M3 起初始库存为 0（商店购买）；测试直接注入库存
+	RunState.seed_stock["melon"] = 2
+	RunState.seed_stock["bean"] = 3
+	RunState.selected_seed_id = "bean"
+	_test_run_state_health()
+	_test_monster_stats()
+	_test_plot_monster_kill()
+	_test_aim_resolution()
+	print("[m3_combat_test] RESULT: " + ("FAIL" if _failed else "PASS"))
+	get_tree().quit(1 if _failed else 0)
+
+
+func _test_run_state_health() -> void:
+	RunState.reset_health()
+	_expect_int("hp initial", RunState.hp, 100)
+	RunState.damage(30)
+	_expect_int("hp after 30 damage", RunState.hp, 70)
+	RunState.damage(999)
+	_expect_int("hp clamped to 0", RunState.hp, 0)
+	RunState.reset_health()
+	_expect_int("hp reset", RunState.hp, 100)
+	RunState.heal(30)
+	_expect_int("heal capped", RunState.hp, 100)
+
+
+func _test_monster_stats() -> void:
+	var bean := MONSTER_SCENE.instantiate()
+	add_child(bean)
+	bean.call("setup", "bean_monster", 30, null)
+	_expect_int("bean hp", int(bean.call("get_hp")), 30)
+	bean.call("take_damage", 10)
+	_expect_int("bean hp after 10", int(bean.call("get_hp")), 20)
+	bean.call("take_damage", 20)
+	_expect_bool("bean dead -> queued free", bean.is_queued_for_deletion(), true)
+
+	var melon := MONSTER_SCENE.instantiate()
+	add_child(melon)
+	melon.call("setup", "melon_monster", 80, null)
+	_expect_int("melon hp", int(melon.call("get_hp")), 80)
+
+
+func _test_plot_monster_kill() -> void:
+	RunState.select_seed("melon")
+	var plot := PLOT_SCENE.instantiate()
+	add_child(plot)
+	plot.interact(null)
+	# 肉瓜 30s（未浇水 x1.5）+ 窗口 5s + 预警 5s：推 150s 确保变异
+	plot.debug_advance(150.0)
+	var prompt: String = str(plot.get_prompt(null))
+	_expect_contains("monster prompt", prompt, "怪物")
+
+	var plot_monsters: Array = []
+	for node in get_tree().get_nodes_in_group("monsters"):
+		if node.get("plot") == plot:
+			plot_monsters.append(node)
+	_expect_int("monster spawned for plot", plot_monsters.size(), 1)
+	if plot_monsters.size() > 0:
+		plot_monsters[0].call("take_damage", 9999)
+	var after: String = str(plot.get_prompt(null))
+	_expect_contains("plot reset after kill", after, "按 E 种下")
+	_expect_int("core dropped", get_tree().get_nodes_in_group("cores").size(), 1)
+
+
+func _test_aim_resolution() -> void:
+	# 回归：瞄准射线命中没有 plot_ref meta 的对象（回收核心/害虫）时不能报错
+	var core := preload("res://Scenes/Props/CorePickup.tscn").instantiate()
+	add_child(core)
+	_expect_bool("core aim -> null", PlayerTool.resolve_aim_plot(core) == null, true)
+
+	var plot := PLOT_SCENE.instantiate()
+	add_child(plot)
+	var aim_body: Node = null
+	for child in plot.get_children():
+		if child is StaticBody3D and child.has_meta("plot_ref"):
+			aim_body = child
+	_expect_bool("plot aim resolved", PlayerTool.resolve_aim_plot(aim_body) == plot, true)
+
+
+func _expect_int(label: String, actual: int, expected: int) -> void:
+	var ok := actual == expected
+	if not ok:
+		_failed = true
+	print("[m3_combat_test] %s %s: %d (expected %d)" % ["OK  " if ok else "FAIL", label, actual, expected])
+
+
+func _expect_bool(label: String, actual: bool, expected: bool) -> void:
+	var ok := actual == expected
+	if not ok:
+		_failed = true
+	print("[m3_combat_test] %s %s: %s (expected %s)" % ["OK  " if ok else "FAIL", label, actual, expected])
+
+
+func _expect_contains(label: String, actual: String, expected_part: String) -> void:
+	var ok := actual.contains(expected_part)
+	if not ok:
+		_failed = true
+	print("[m3_combat_test] %s %s: \"%s\" contains \"%s\"" % ["OK  " if ok else "FAIL", label, actual, expected_part])
