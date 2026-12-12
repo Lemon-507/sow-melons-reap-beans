@@ -25,7 +25,7 @@
 |---|---|---|---|
 | M0 基建 | 工程骨架、固定引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | 0.5–1 天 | ✅ 完成 |
 | M1 玩法移植 | 逻辑 / 资源 / 测试 / 灰盒关卡按 v0.5.0 移植 | 1–2 天 | ✅ 完成（commit `4790c96`） |
-| M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 快豆 4 阶段 + 1 豆怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | 🚧 进行中（四件套 2/4 到货：枪/作物已验收；豆怪/VFX/音效缺，见 `docs/ASSET_LIST.md`） |
+| M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 快豆 4 阶段 + 1 豆怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | 🚧 进行中（三层拆分脚手架已落地：VisualController + Plot 参考实现 + arch_layers_test；四件套 2/4：枪/作物已验收，豆怪/VFX/音效缺，见 `docs/ASSET_LIST.md`） |
 | M3 资产量产 | 工具 / 作物 / 怪物 / BOSS / 环境 / UI 成套资产 + 登记 | 1–2 周 | ⏳ 未开始 |
 | M4 场景 Art Pass | 灰盒坐标 → 美术布局，光照 / 雾 / 后处理 / HDRI | 3–5 天 | ⏳ 未开始 |
 | M5 体验打磨 | 动画 / VFX / 音频接入、武器手感、菜单 / Credits | 3–5 天 | ⏳ 未开始 |
@@ -110,7 +110,9 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 ## 6. M2–M6 验收要点
 
 - **M2**：四件套跑通 GLB 导入规范 / 动画命名 / 材质与贴图预算 / 许可登记；按 D-008 完成
-  「逻辑实例 / Visual 子场景 / 碰撞」三层拆分与 `VisualController` 信号桥；产出 `docs/ART_BIBLE.md`、
+  「逻辑实例 / Visual 子场景 / 碰撞」三层拆分与 `VisualController` 信号桥（脚手架已落地：
+  `Scripts/view/VisualController.gd` + `PlotVisual` + `Tests/arch_layers_test`，契约见
+  [`docs/ARCH_LAYERS.md`](ARCH_LAYERS.md)）；产出 `docs/ART_BIBLE.md`、
   `docs/ART_PIPELINE.md` 与灰盒 vs 美术对比截图；本阶段结束前**冻结风格**。
   下载清单、到货状态与候选来源见 [`docs/ASSET_LIST.md`](ASSET_LIST.md)（用户浏览器下载 → `Assets/_inbox/<pack名>/` + `SOURCE.txt`）。
 - **M3**：玩家 4 工具 viewmodel、2 作物 × 阶段、2 怪物、害虫、BOSS、环境套件、地块 / 道具、UI 美术；

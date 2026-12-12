@@ -59,6 +59,8 @@ M2 在四件套 Spike 的同时，把可交互/战斗实体拆成三层，服务
 3. **碰撞层**：`CollisionShape3D` / `AimArea`（layer 4）/ `VFXAnchor` / `AudioAnchor` 独立于 Visual，保持旧仓尺寸与位置。
 逻辑脚本只发信号（如 `state_changed/hurt/died/watered/fertilized`），由 `Scripts/view/VisualController.gd` 订阅并驱动视觉/音频；**禁止逻辑脚本直接操作动画节点**。M1 的灰盒程序化几何在 M2 四件套替换后删除。
 
+**脚手架落地（2026-12-13，M2）**：`Scripts/view/VisualController.gd`（按信号元数分发事件 → Visual 的 `on_<event>` 回调 / AnimationPlayer / VFX / Sfx 映射）、`Scripts/view/PlotVisual.gd` + `Scenes/Props/Visual/PlotVisual.tscn`（无碰撞视觉子场景）、`Scenes/Props/Plot.tscn` 改为契约结构、`Plot.gd` 删除全部创建 Mesh/Material/Color 的代码（只保留碰撞层 `AimArea` 创建与信号广播）、新增 `Tests/arch_layers_test` 结构守卫；回归 11/11 PASS（196 断言）。其余实体（BossPlot / Monster / Boss / Pest / CorePickup / 玩家 ViewModel）按 M2/M3 继续迁移，迁移状态表见 `docs/ARCH_LAYERS.md`。
+
 ## D-009 主场景布局由用户在 M4 亲手设计（执行 AI 暂不改布局）
 
 **日期** 2026-12-13 ｜ **状态** 已采纳（用户确认）

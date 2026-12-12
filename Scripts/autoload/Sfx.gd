@@ -39,6 +39,19 @@ func play_recycle() -> void:
 	_play(_recycle, -6.0)
 
 
+## 通用音效名播放（VisualController / 事件映射用；M2 起逐项接入正式音效）
+func play_by_name(sound_name: String) -> void:
+	match sound_name:
+		"shot":
+			play_shot()
+		"hurt":
+			play_hurt()
+		"recycle":
+			play_recycle()
+		_:
+			push_warning("[Sfx] 未知音效名: " + sound_name)
+
+
 ## 停止所有播放并释放流引用（退出时避免 AudioStream 泄漏报错）
 func stop_all() -> void:
 	for player in _players:

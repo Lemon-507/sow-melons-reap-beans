@@ -15,9 +15,16 @@ const AIM_LAYER := 4
 ## 是否为 boss 专用地
 @export var is_boss_plot: bool = false
 
+## ---- 逻辑 → 视觉层信号（D-008：逻辑只发信号，VisualController 订阅并驱动视觉/音频） ----
+signal crop_state_changed(state: int, state_label: String)
+signal crop_progress_changed(state: int, progress: float)
+signal watered()
+signal fertilized()
+signal harvested(gold: int, care: int)
+signal mutated(monster_kind: String, monster_hp: int)
+signal monster_killed(core_value: int)
+
 var _crop := CropGrowth.new()
-var _crop_visual: MeshInstance3D = null
-var _crop_material: StandardMaterial3D = null
 var _monster: Node = null
 var _pests: Array[Node] = []
 
@@ -27,13 +34,13 @@ func _ready() -> void:
 	add_to_group("plots")
 	_crop.became_monster.connect(_on_became_monster)
 	_crop.state_changed.connect(_on_crop_state_changed)
-	_create_visuals()
+	_create_aim_area()
 
 
 func _process(delta: float) -> void:
 	if _crop.is_active():
 		_crop.tick(delta)
-		_update_visual()
+		crop_progress_changed.emit(_crop.state, _crop.get_progress())
 
 
 func get_prompt(_player: Node) -> String:
@@ -84,7 +91,6 @@ func debug_advance(seconds: float) -> void:
 		var step := minf(remaining, 0.05)
 		_crop.tick(step)
 		remaining -= step
-	_update_visual()
 
 
 func _plant_selected() -> void:
@@ -97,7 +103,6 @@ func _plant_selected() -> void:
 		return
 	_clear_pests()
 	_crop.plant(crop)
-	_update_visual()
 	show_toast("种下 %s（发芽 %d 秒）" % [crop.display_name, int(CropData.GERMINATION_TIME)])
 
 
@@ -114,6 +119,7 @@ func water_crop() -> String:
 	if _crop.water_cooldown > 0.0:
 		return "浇水冷却中：还需 %.1f 秒" % _crop.water_cooldown
 	if _crop.water():
+		watered.emit()
 		return "浇水 +1 格（%d/%d）" % [_crop.water_units, _crop.data.water_required]
 	return "现在不能浇水"
 
@@ -130,6 +136,7 @@ func fertilize_crop() -> String:
 		return "没有肥料了（M3 商店购买）"
 	if _crop.fertilize():
 		RunState.consume_fertilizer()
+		fertilized.emit()
 		return "施肥 +10 品质（%d/%d，剩肥料 %d）" % [
 			_crop.fertilized_count,
 			_crop.data.fertilize_max,
@@ -174,6 +181,7 @@ func _on_crop_state_changed(new_state: int) -> void:
 		if count > 0:
 			_spawn_pests(count)
 			show_toast("发现虫害：%d 只（切换手枪射击清除）" % count)
+	crop_state_changed.emit(new_state, _crop.get_state_label())
 
 
 func _spawn_pests(count: int) -> void:
@@ -227,7 +235,7 @@ func _harvest_early() -> void:
 	var gold: int = _crop.harvest_early()
 	RunState.add_gold(gold)
 	_clear_pests()
-	_crop_visual.visible = false
+	harvested.emit(gold, care)
 	show_toast("%s 提前收割 +%d 金 · 品质 %d（水%s 肥%d 虫%s）" % [
 		crop_name,
 		gold,
@@ -239,7 +247,6 @@ func _harvest_early() -> void:
 
 
 func _on_became_monster() -> void:
-	_crop_visual.visible = false
 	_clear_pests()
 	# 真正的怪物 AI 实体（M3-S1）：加到道具层，方便追击玩家
 	var monster := MONSTER_SCENE.instantiate()
@@ -247,6 +254,7 @@ func _on_became_monster() -> void:
 	monster.global_position = global_position + Vector3(0.0, 0.8, 0.0)
 	monster.call("setup", _crop.data.monster_kind, _crop.data.monster_hp, self)
 	_monster = monster
+	mutated.emit(_crop.data.monster_kind, _crop.data.monster_hp)
 	show_toast("变异了！%s 出现（HP %d，用武器击败）" % [_crop.data.monster_kind, _crop.data.monster_hp])
 
 
@@ -263,56 +271,22 @@ func on_monster_killed(monster: Node) -> void:
 	if core.has_method("setup"):
 		core.call("setup", value)
 	_crop.reset_after_monster()
-	_update_visual()
+	monster_killed.emit(value)
 	show_toast("怪物被击败！掉落回收核心（价值 %d 金 · 品质 %d）" % [value, care])
 
 
-func _create_visuals() -> void:
-	# 作物占位：一个可缩放的球体，按阶段变色/变大；M2 灰盒阶段不做正式模型
-	_crop_material = StandardMaterial3D.new()
-	_crop_material.albedo_color = Color(0.35, 0.8, 0.35)
-	var crop_mesh := SphereMesh.new()
-	crop_mesh.radius = 0.28
-	crop_mesh.height = 0.56
-	_crop_visual = MeshInstance3D.new()
-	_crop_visual.mesh = crop_mesh
-	_crop_visual.material_override = _crop_material
-	_crop_visual.visible = false
-	add_child(_crop_visual)
-	_create_aim_area()
-
-
-func _update_visual() -> void:
-	if _crop_visual == null:
-		return
-	var scale_factor := 0.35
-	match _crop.state:
-		CropGrowth.State.EMPTY, CropGrowth.State.MONSTER:
-			_crop_visual.visible = false
-			return
-		CropGrowth.State.GERMINATING:
-			_crop_visual.visible = true
-			_crop_material.albedo_color = Color(0.45, 0.85, 0.45)
-			scale_factor = 0.35
-		CropGrowth.State.GROWING:
-			_crop_visual.visible = true
-			_crop_material.albedo_color = Color(0.3, 0.75, 0.3)
-			var progress := clampf(_crop.growth_elapsed / maxf(_crop.growth_total, 0.01), 0.0, 1.0)
-			scale_factor = lerpf(0.45, 1.0, progress)
-		CropGrowth.State.MATURE:
-			_crop_visual.visible = true
-			_crop_material.albedo_color = Color(0.85, 0.8, 0.2)
-			scale_factor = 1.0
-		CropGrowth.State.MUTATING:
-			_crop_visual.visible = true
-			_crop_material.albedo_color = Color(0.9, 0.35, 0.3)
-			scale_factor = 1.0 + 0.08 * sin(Time.get_ticks_msec() / 90.0)
-	_crop_visual.scale = Vector3.ONE * scale_factor
-	_crop_visual.position = Vector3(0.0, 0.28 * scale_factor, 0.0)
+## 视觉层只读查询：返回当前阶段 / 进度 / 是否活跃（动画只读逻辑状态，不反向推进）
+func get_visual_state() -> Dictionary:
+	return {
+		"state": _crop.state,
+		"progress": _crop.get_progress(),
+		"active": _crop.is_active(),
+		"state_label": _crop.get_state_label(),
+	}
 
 
 ## 瞄准信息用的碰撞体（射线命中后读 get_crop_status_text）
-## 用 StaticBody3D 而不是 Area3D：物理查询对实体更稳定；层 4 与玩家/地形互不干扰
+## 属于「碰撞层」（D-008），不是 Visual；层 4 与玩家/地形互不干扰
 func _create_aim_area() -> void:
 	var size := Vector3(2, 0.6, 2)
 	if is_boss_plot:
@@ -322,6 +296,7 @@ func _create_aim_area() -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	var aim_body := StaticBody3D.new()
+	aim_body.name = "AimArea"
 	aim_body.collision_layer = AIM_LAYER
 	aim_body.collision_mask = 0
 	aim_body.position = Vector3(0.0, 0.3, 0.0)
