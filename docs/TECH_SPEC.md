@@ -29,7 +29,8 @@
 ```text
 project.godot  README.md
 docs/            VS_PLAN.md  TECH_SPEC.md  DECISIONS.md（M2 起：ART_BIBLE.md 等）
-tools/           dev.ps1  build_exe.ps1  engine/（固定引擎，不入 git）
+tools/           dev.ps1  build_exe.ps1  gen_app_icon.gd  gen_placeholder_audio.py  make_ico.py
+                 engine/（固定引擎，不入 git）
 Scripts/autoload/  RunState.gd  Sfx.gd  DevTools.gd
 Scripts/systems/   CropData.gd  CropGrowth.gd（纯逻辑）
 Scripts/player/    PlayerController.gd  InteractionComponent.gd  PlayerTool.gd（ViewModel.gd 待 M2）
@@ -87,14 +88,18 @@ stdout 用 `cmd /c ... > file 2>&1`（GUI 子系统 exe 在沙箱内不能走管
 
 ## 7. 4.8 环境噪声白名单
 
-以下 4 条允许出现，单独统计、不计工程错误：
+以下 **6 条正则**允许出现（覆盖 7 种环境噪声文本：4.8 编辑器缓存 / 证书 / 帮助面板 + 旧版遗留的
+`editor_data` 保存失败与证书读取变体），单独统计、不计工程错误。`dev.ps1` 与 `build_exe.ps1` 使用
+**同一白名单集合**（2026-12-12 独立审计 M0-01 后统一）：
 
 1. `Failed to read the root certificate store` — 沙箱禁读系统证书库；
 2. `editor_settings-4.8.tres` 保存失败 — 自包含版编辑器缓存目录只读，仅 `--import` 退出时；
 3. `editor_doc_cache-4.8.res` 读写失败 — 4.8 编辑器文档缓存连带报错；
-4. `Condition "p_image.is_null()"` — 4.8 编辑器帮助面板在只读安装目录下的连带报错。
+4. `Condition "p_image.is_null()"` — 4.8 编辑器帮助面板在只读安装目录下的连带报错；
+5. `Cannot save file .*editor_data` — 自包含版编辑器缓存不可写时的保存失败（与 build 脚本对齐）；
+6. `Unable to read the root certificate` — 证书库读取失败的变体文本。
 
-**除上述 4 条外，任何 `ERROR:` / `SCRIPT ERROR:` / `Parse Error:` / `USER ERROR:` 或崩溃关键词均判 FAIL。**
+**除上述 6 条外，任何 `ERROR:` / `SCRIPT ERROR:` / `Parse Error:` / `USER ERROR:` 或崩溃关键词均判 FAIL。**
 
 ## 8. 测试矩阵
 
@@ -128,6 +133,9 @@ release（`embed_pck=true` 单文件 exe）→ 窗口冒烟测试（实拍一张
 `dist/SowMelons-win64-v<Version>.zip`（exe + `PLAY.txt`）；同样先校验引擎 `4.8.*`。
 `export_presets.cfg`：Windows Desktop / x86_64 / `embed_pck` / D3D12；`application/icon="res://icon.ico"`。
 
+占位音效可重新生成：`python tools/gen_placeholder_audio.py` → `Assets/Audio/SFX/{shot,hurt,recycle}.wav`
+（22.05kHz/16bit/单声道；D-003 下 wav 不入 git，该脚本保证干净 clone 可复现）。
+
 ## 10. 性能与视觉验收预算
 
 1080p 60 FPS；单场景 draw call < 800；每模型材质 ≤ 2；纹理 ≤ 1024（UI 除外）；同时粒子 < 300；不透明优先。
@@ -145,3 +153,5 @@ release（`embed_pck=true` 单文件 exe）→ 窗口冒烟测试（实拍一张
 | 用户实机手感试玩 | 待用户执行 `dev.ps1 run` 确认 | 用户 |
 | 源码许可（README） | 待定 | 用户 |
 | 正式音乐 / 音效与 AudioBus | 推迟到音频正式接入里程碑；M1 保持旧 `Sfx` 实现（D-007） | 执行 AI |
+| 占位 wav 复现 | 已提供 `tools/gen_placeholder_audio.py`（输出 `Assets/Audio/SFX/`）；干净 clone 无 wav 时 Sfx 静音但安全 | 执行 AI |
+| `docs/images/*.png` 导入 | 由 `docs/images/.gdignore` 让引擎跳过导入（文档截图不参与构建、不生成 `.import`） | 执行 AI |

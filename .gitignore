@@ -25,6 +25,9 @@ Assets/**
 # 用户下载的原始素材包（保留本地证据，不入 git；导入整理后归档）
 Assets/_inbox/
 
+# 文档截图由 docs/images/.gdignore 让引擎跳过导入；如被其它工具生成 .import 也不入库
+docs/images/*.import
+
 # 系统/编辑器杂项
 *.tmp
 Thumbs.db

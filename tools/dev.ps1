@@ -139,6 +139,10 @@ function Resolve-GodotPath {
 }
 
 $GodotExe = Resolve-GodotPath -Explicit $Godot
+if ($GodotExe -like 'D:\Steam\*') {
+    Write-Host ('WARN: tools/engine/godot.exe 不存在，已回退到开发机 Steam 绝对路径引擎：' + $GodotExe) -ForegroundColor Yellow
+    Write-Host '     固定引擎缺失会削弱"版本固定"保证；请恢复 tools/engine/ 内的 4.8 便携版。' -ForegroundColor Yellow
+}
 
 # 沙箱可写性方案：把引擎的用户数据根目录重定向到工程内（user:// 随之落盘到工程内）
 $env:APPDATA = $EngineData
@@ -182,7 +186,11 @@ $script:EnvErrorAllowlist = @(
     @{ Pattern = 'editor_doc_cache-4\.8\.res'
        Reason  = '4.8 编辑器文档缓存在只读安装目录下读写失败；仅 --import 退出时出现' },
     @{ Pattern = 'Condition "p_image\.is_null\(\)"'
-       Reason  = '4.8 编辑器帮助面板在只读安装目录下的连带报错；不影响工程' }
+       Reason  = '4.8 编辑器帮助面板在只读安装目录下的连带报错；不影响工程' },
+    @{ Pattern = 'Cannot save file .*editor_data'
+       Reason  = '自包含版编辑器缓存目录不可写时的保存失败（与 build_exe.ps1 白名单集合对齐）' },
+    @{ Pattern = 'Unable to read the root certificate'
+       Reason  = '证书库读取失败的变体文本（沙箱禁读系统证书库）' }
 )
 
 $script:Failed = $false

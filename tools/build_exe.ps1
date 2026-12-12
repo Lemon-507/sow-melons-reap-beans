@@ -66,6 +66,10 @@ function Resolve-GodotPath {
 }
 
 $GodotExe = Resolve-GodotPath -Explicit $Godot
+if ($GodotExe -like 'D:\Steam\*') {
+    Write-Host ('WARN: tools/engine/godot.exe 不存在，已回退到开发机 Steam 绝对路径引擎：' + $GodotExe) -ForegroundColor Yellow
+    Write-Host '     固定引擎缺失会削弱"版本固定"保证；请恢复 tools/engine/ 内的 4.8 便携版。' -ForegroundColor Yellow
+}
 
 # 固定引擎版本校验（BOOTSTRAP §2）：只接受 4.8.*
 $verFile = Join-Path $Logs 'build_godot_version.txt'
