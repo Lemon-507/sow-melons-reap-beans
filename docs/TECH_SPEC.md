@@ -1,0 +1,147 @@
+# 技术规格（TECH_SPEC）
+
+> 项目：Sow Melons, Reap Beans! — 作品集垂直切片（Godot 4.8）
+> 更新：2026-12-12 · 状态：M0（`ba2b198`）、M1（`4790c96`）已完成 · `check` PASS（0 project errors）、10/10 测试 PASS（178 断言、0 FAIL）
+> 相关：[VS_PLAN.md](VS_PLAN.md)（里程碑 / 映射）· [DECISIONS.md](DECISIONS.md)（决策来源）
+
+## 1. 引擎与固定版本（D-002）
+
+| 项 | 规格 |
+|---|---|
+| 引擎 | Godot **4.8.stable**，GDScript；Forward+ / D3D12；Jolt Physics |
+| 便携版位置 | `tools/engine/`：`godot.exe` + `._sc_` + `editor_data/export_templates/4.8.stable/windows_release_x86_64.exe` |
+| git | `tools/engine/` 不入 git（`.gitignore`），本机从 Steam 自包含版复制 |
+| 解析顺序 | `-Godot` > `$env:GODOT_EXE` > `tools/engine/godot.exe` > Steam 默认路径 |
+| 版本校验 | 每次运行先执行 `godot --headless --version`，前缀必须为 `4.8.`；不匹配时 `dev.ps1` 打印 `RESULT: FAIL (engine version mismatch)` 并 exit 1，`build_exe.ps1` 直接 throw；已实测启动打印 `Engine version: 4.8.stable.steam.6b1d9928d` 并通过校验 |
+| 原因 | 2026-12-12 Steam 自动把 4.7.2 升到 4.8，旧仓自检白名单失效；固定版本避免再次被打断 |
+
+## 2. 工程配置（`project.godot`）
+
+- `config/features=PackedStringArray("4.8", "Forward Plus")`；`run/main_scene="res://Scenes/World/Level01.tscn"`；
+  `[autoload]`：`DevTools`、`RunState`、`Sfx`（主场景之前加载）；
+- `physics/3d/physics_engine="Jolt Physics"`；`rendering_device/driver.windows="d3d12"`；
+  `display/window/stretch/{mode="canvas_items", aspect="expand"}`；
+- 输入映射沿用旧仓（`physical_keycode`）：`move_*`=WASD、`sprint`=Shift、`jump`=Space、`interact`=E、
+  `seed_cycle`=Q、`fertilize`=F、`restart`=R、`hotbar_1..4`=1..4、`tool_use`=鼠标左键；渲染目标 1080p 60 FPS。
+
+## 3. 目录结构（BOOTSTRAP §2，assets 子目录已建好）
+
+```text
+project.godot  README.md
+docs/            VS_PLAN.md  TECH_SPEC.md  DECISIONS.md（M2 起：ART_BIBLE.md 等）
+tools/           dev.ps1  build_exe.ps1  engine/（固定引擎，不入 git）
+Scripts/autoload/  RunState.gd  Sfx.gd  DevTools.gd
+Scripts/systems/   CropData.gd  CropGrowth.gd（纯逻辑）
+Scripts/player/    PlayerController.gd  InteractionComponent.gd  PlayerTool.gd（ViewModel.gd 待 M2）
+Scripts/world/     Interactable.gd Plot.gd BossPlot.gd Monster.gd Boss.gd Pest.gd
+                   SporeProjectile.gd CorePickup.gd RecycleStation.gd ShopTerminal.gd
+Scripts/view/      VisualController.gd（M2 新增）
+Scripts/ui/        HUD.gd  ShopPanel.gd  ResultPanel.gd（MainMenu / PauseMenu 待 M5）
+Scenes/World/Level01.tscn   Scenes/Player/Player.tscn
+Scenes/Props/      Plot BossPlot Monster Boss SporeProjectile CorePickup RecycleStation ShopTerminal（Pest 由 Plot 程序化生成）
+Scenes/UI/         HUD ShopPanel ResultPanel（MainMenu / PauseMenu 待 M5）
+Assets/_inbox/     用户下载的原始素材包（不入 git，导入后归档）
+Assets/Models/{Characters,Weapons,Crops,Monsters,Boss,Environment,Props}/  Textures/ Materials/ VFX/ Fonts/
+Assets/Audio/{Music,SFX,UI}/   Assets/Licenses/CREDITS.md
+Resources/Crops/   bean.tres  melon.tres
+Tests/             10 个移植测试 + boss_test_player.gd（Tests/_tmp/ 临时输出，gitignore）
+```
+
+## 4. Git 与二进制资产策略（D-003）
+
+二进制资产**不进 git**（BOOTSTRAP §2 第二选项）：`Assets/**` 下 `*.glb *.gltf *.png *.jpg *.wav *.ogg *.blend`
+等美术 / 音频文件仅保留本地工作区 / 网盘，由 `.gitignore` 排除；git 只提交代码、场景、`.tres` 资源数据、
+文档、工具；`Assets/Licenses/CREDITS.md` 与各目录 `.gitkeep` 仍进 git。原因：本机沙箱禁止 git-lfs 的
+clean / smudge filter 子进程（`sh.exe: couldn't create signal pipe, Win32 error 5`，2026-12-12 实测），LFS 不可用；
+"许可清单 + 下载来源"足以复现素材。`.gitattributes` 只保留 `* text=auto eol=lf` 与二进制标记（`*.glb` `*.png`
+`*.wav` 等 `binary`），不写 `filter=lfs`；`.gitignore` 以 `Assets/**` 整体排除，仅放行 `Assets/Licenses/**` 与
+`.gitkeep` 占位，并排除 `.godot/` `.engine_data/` `tools/engine/` `logs/` `Tests/_tmp/` `build/` `dist/`。
+上述 `.gitignore` / `.gitattributes` 修订已随 M1 commit `4790c96` 提交。旧仓 `D:\GameDev\sow-melons` 只读。
+
+## 5. 编码硬性规则（D-006）
+
+| 文件类型 | 编码 | 说明 |
+|---|---|---|
+| `.ps1` | **UTF-8 with BOM** | Windows PowerShell 5.1 必需；否则中文注释 / 字符串按 ANSI 解析报错 |
+| `.gd` `.tscn` `.tres` `.md` `.cfg` | **UTF-8 无 BOM** | Godot 场景 / 资源遇 BOM 报 `Parse Error: Expected '['` |
+
+写文件用 `[IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false)))`；
+不要用 PS5.1 的 `Set-Content -Encoding UTF8`（会加 BOM）；写完做字节级校验。`.editorconfig`：`charset = utf-8`、LF。
+工具输出 / 日志统一走 `logs/` 与 `Tests/_tmp/`（均 gitignore）。
+
+## 6. 开发 CLI：`tools/dev.ps1`
+
+| 命令 | 行为 |
+|---|---|
+| `check` | headless `--import` → headless 跑主场景 N 帧（默认 60）→ 扫日志 → 退出码（PASS=0 / FAIL=1） |
+| `run` | 开窗口试玩，关闭窗口后返回并扫日志 |
+| `shot` | 开窗口截图到 `Tests/_tmp/shots/<name>.png`（DevTools 协议，1280×720，600 帧兜底） |
+| `import` / `clean` | 仅导入 / 清 `logs/`、`Tests/_tmp/`（`-Full` 连 `.engine_data/`） |
+
+常用参数：`-Scene` `-Frames` `-NoImport` `-Name` `-ShotFrames` `-Camera` `-PlayerPos` `-Pitch` `-Yaw`
+`-GrowPlots` `-Interact` `-UseTool` `-Fertilize` `-Harvest` `-Seed` `-Tool` `-Cores` `-BossSeed` `-Ritual`
+`-BossTelegraph` `-BossPhase2` `-Result` `-Failure` `-Godot` `-SmokeTest` `-Full`。
+行为要点：`$env:APPDATA` 重定向到工程内 `.engine_data/`（`user://` 落工程内）；日志 `--log-file logs/<name>.log` +
+stdout 用 `cmd /c ... > file 2>&1`（GUI 子系统 exe 在沙箱内不能走管道），`--log-file` 必须插在 `--` 之前；
+每次运行先校验引擎版本 `4.8.*`。
+
+## 7. 4.8 环境噪声白名单
+
+以下 4 条允许出现，单独统计、不计工程错误：
+
+1. `Failed to read the root certificate store` — 沙箱禁读系统证书库；
+2. `editor_settings-4.8.tres` 保存失败 — 自包含版编辑器缓存目录只读，仅 `--import` 退出时；
+3. `editor_doc_cache-4.8.res` 读写失败 — 4.8 编辑器文档缓存连带报错；
+4. `Condition "p_image.is_null()"` — 4.8 编辑器帮助面板在只读安装目录下的连带报错。
+
+**除上述 4 条外，任何 `ERROR:` / `SCRIPT ERROR:` / `Parse Error:` / `USER ERROR:` 或崩溃关键词均判 FAIL。**
+
+## 8. 测试矩阵
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check                                        # 主场景 60 帧
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames 600 -NoImport
+```
+
+| # | 测试场景 | 断言要点 |
+|---|---|---|
+| 1 | `m1_movement_test` | 跳高≈1.2m、滞空≈0.64s、走速 4.5、冲刺 7.2 |
+| 2 | `m2_growth_test` | 状态时间线（发芽5 / 窗口5 / 预警5）、缺水×1.5、施肥上限、虫害概率、品质公式、收割价 |
+| 3 | `m2_plot_test` | 种子消耗、浇水 / 施肥上限、HUD 文本、收割金币、怪物提示、瞄准解析 |
+| 4 | `m3_combat_test` | HP 扣血 / 钳制、怪物死亡、地块变异生成怪物、击杀清空 + 掉核心、瞄准解析安全 |
+| 5 | `m3_economy_test` | 核心价值公式、回收结算、商店购买 / 金币 / 初始库存 0 |
+| 6 | `m3_loop_test` | 端到端经济闭环（150→买种→种→打→回收→买霰弹枪 + 霸主种子），断言用实际核心价值之和 |
+| 7 | `m4_ritual_test` | 仪式顺序 / 消耗 / 5s 破土 / HP3000 / 击败复位 / 结算面板打开 |
+| 8 | `m4_boss_test` | 一阶段命中、暴露伤害×3、二阶段 + 召唤 2 怪、暴露窗口 1.8s、击败释放 |
+| 9 | `m4_result_test` | 评级阈值（S/A/B/C）、面板开关 / 暂停 / 文案 |
+| 10 | `m5_run_flow_test` | `reset_run` 全字段、失败面板、玩家死亡接线 |
+
+测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS 是 M1 硬门槛**
+（已完成：10/10 PASS、178 条断言 OK、0 FAIL，commit `4790c96`；分项断言数见 [VS_PLAN.md](VS_PLAN.md) §4）。
+
+## 9. 构建与导出：`tools/build_exe.ps1`
+
+参数：`-Preset`（`Windows Desktop`）、`-ExeName`（`SowMelons`）、`-Version`（`1.0.0-demo`）、`-Godot`、
+`-OutDir`（`build`）、`-DistDir`（`dist`）、`-RebuildIcon`、`-NoImport`、`-NoSmokeTest`、`-NoZip`。
+流程（5 步）：图标（缺失 / 过期时渲染 `icon.svg` → ICO，需 Python + Pillow）→ headless 导入 → headless 导出
+release（`embed_pck=true` 单文件 exe）→ 窗口冒烟测试（实拍一张截图 + 扫日志）→ 打包
+`dist/SowMelons-win64-v<Version>.zip`（exe + `PLAY.txt`）；同样先校验引擎 `4.8.*`。
+`export_presets.cfg`：Windows Desktop / x86_64 / `embed_pck` / D3D12；`application/icon="res://icon.ico"`。
+
+## 10. 性能与视觉验收预算
+
+1080p 60 FPS；单场景 draw call < 800；每模型材质 ≤ 2；纹理 ≤ 1024（UI 除外）；同时粒子 < 300；不透明优先。
+视觉验收：`dev.ps1 shot -Name <name>` → `read_image` 自查 + 用户试玩；留证截图复制到 `docs/images/`。
+`DevTools` 截图协议参数（`--` 之后）：`--shot`、`--shot-frames`、`--shot-camera`、`--player-pos`、
+`--pitch` / `--yaw`、`--grow-plots`、`--interact` / `--use-tool` / `--fertilize` / `--harvest`、
+`--seed` / `--tool` / `--cores` / `--boss-seed` / `--ritual` / `--boss-telegraph` / `--boss-phase2` /
+`--result` / `--failure`。
+
+## 11. 已知限制与待验证项
+
+| 项 | 状态 | 责任 |
+|---|---|---|
+| M1 10 个测试全绿 | 已完成：10/10 PASS（178 断言，0 FAIL，commit `4790c96`） | — |
+| 用户实机手感试玩 | 待用户执行 `dev.ps1 run` 确认 | 用户 |
+| 源码许可（README） | 待定 | 用户 |
+| 正式音乐 / 音效与 AudioBus | 推迟到音频正式接入里程碑；M1 保持旧 `Sfx` 实现（D-007） | 执行 AI |
