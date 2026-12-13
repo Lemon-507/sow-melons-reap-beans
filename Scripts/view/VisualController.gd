@@ -28,8 +28,11 @@ const EVENT_SIGNALS: Array[StringName] = [
 	&"mutated",
 	&"monster_killed",
 	&"exposed",
+	&"exposed_changed",
 	&"phase_changed",
 	&"spawned",
+	&"telegraph_requested",
+	&"telegraph_cleared",
 ]
 
 ## 逻辑实体根（默认父节点）

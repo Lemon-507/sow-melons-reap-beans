@@ -93,6 +93,8 @@
 - 冻结风格，之后 M3 才批量下载/量产。
 ## 7. M3 批量资产下载清单（美术方向已冻结：路线 B Low-poly 低模平色）
 
+> **M3 非资产脚手架已就绪**（2026-12-13）：四工具 ViewModel 框架（`TOOL_MODELS` 映射，喷壶到货加一条即可）、BOSS 包装壳（`BossVisual` 占位，换模型不改逻辑）、环境美术插槽（`Scenes/World/LevelArtRoot.tscn`，M4 用户布局用）、害虫三层迁移。**P0 资产到货即可开始 M3 首批接入。**
+
 > 只下 **P0** 三样即可开始 M3 第一批；每包放 `Assets/_inbox/<pack名>/` + `SOURCE.txt`。
 > 所有资产必须：低多边形扁平色、`.glb` 优先、贴图 ≤512（硬上限 1024）、成套同作者、许可 CC0/明确 CC-BY。
 > 参考候选：Quaternius（https://quaternius.com）、Kenney 3D kits（https://kenney.nl/assets/category:3D）、Poly Pizza 筛 CC0（https://poly.pizza）。

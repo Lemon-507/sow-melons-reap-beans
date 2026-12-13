@@ -4,7 +4,7 @@ extends Interactable
 ## 普通地块 2x2m 单株，boss 地块 3x3m 专用（M4 养育仪式，M2 仍为占位）。
 ## 逻辑在 CropGrowth（纯 RefCounted），这里只做：推进时间、灰盒视觉、E 交互、HUD 提示。
 
-const PEST_SCRIPT := preload("res://Scripts/world/Pest.gd")
+const PEST_SCENE := preload("res://Scenes/Props/Pest.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
 const CORE_SCENE := preload("res://Scenes/Props/CorePickup.tscn")
 ## 瞄准信息用的碰撞层（与物理层分开）
@@ -186,29 +186,8 @@ func _on_crop_state_changed(new_state: int) -> void:
 
 func _spawn_pests(count: int) -> void:
 	for index in range(count):
-		var pest := Area3D.new()
-		pest.set_script(PEST_SCRIPT)
-		pest.collision_layer = 2
-		pest.collision_mask = 0
-		pest.monitoring = false
-		pest.monitorable = true
-
-		var mesh_instance := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.1
-		sphere.height = 0.2
-		mesh_instance.mesh = sphere
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.9, 0.15, 0.15)
-		mesh_instance.material_override = material
-		pest.add_child(mesh_instance)
-
-		var collision := CollisionShape3D.new()
-		var shape := SphereShape3D.new()
-		shape.radius = 0.18
-		collision.shape = shape
-		pest.add_child(collision)
-
+		# 视觉/碰撞都在 Pest.tscn（三层拆分：逻辑根 Area3D + Visual 子场景）
+		var pest := PEST_SCENE.instantiate()
 		add_child(pest)
 		var start_angle := TAU * float(index) / float(maxi(count, 1))
 		pest.call("setup", self, global_position + Vector3(0.0, 0.3, 0.0), start_angle)

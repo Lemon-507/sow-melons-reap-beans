@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/view/BossVisual.gd" id="1_visual"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_boss_placeholder"]
+albedo_color = Color(0.6, 0.15, 0.15, 1)
+
+[sub_resource type="CapsuleMesh" id="Mesh_boss_placeholder"]
+material = SubResource("Mat_boss_placeholder")
+radius = 1.2
+height = 3.2
+
+[node name="BossVisual" type="Node3D"]
+script = ExtResource("1_visual")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Placeholder" type="MeshInstance3D" parent="Model"]
+mesh = SubResource("Mesh_boss_placeholder")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

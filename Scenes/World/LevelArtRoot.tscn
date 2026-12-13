@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[node name="LevelArtRoot" type="Node3D"]
+
+[node name="Ground" type="Node3D" parent="."]
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="Covers" type="Node3D" parent="."]
+
+[node name="Platforms" type="Node3D" parent="."]
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="Decor" type="Node3D" parent="."]

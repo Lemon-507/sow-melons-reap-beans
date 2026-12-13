@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/world/Pest.gd" id="1_pest"]
+
+[sub_resource type="SphereShape3D" id="Shape_pest"]
+radius = 0.18
+
+[sub_resource type="StandardMaterial3D" id="Mat_pest"]
+albedo_color = Color(0.9, 0.15, 0.15, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_pest"]
+material = SubResource("Mat_pest")
+radius = 0.1
+height = 0.2
+
+[node name="Pest" type="Area3D"]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("1_pest")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_pest")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("Mesh_pest")

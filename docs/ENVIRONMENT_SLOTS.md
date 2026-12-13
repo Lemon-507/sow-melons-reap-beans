@@ -1,0 +1,49 @@
+# 环境美术插槽（ENVIRONMENT_SLOTS，M4 布局用）
+
+> 目的：让**你（用户）在 M4 亲手设计/摆放环境美术**时，与玩法碰撞、逻辑对象彻底解耦：
+> 碰撞和玩法实例留在 `Level01` 的 `Geometry` / `Props`，美术模型放进 `LevelArtRoot` 的命名插槽。
+> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。
+
+## 1. 插槽场景
+
+`Scenes/World/LevelArtRoot.tscn`（纯视觉 Node3D，无碰撞/无脚本）：
+
+```text
+LevelArtRoot (Node3D)
+├── Ground        ← 地面/地表美术（草地、泥土、石板）
+├── Walls         ← 围墙/边界美术
+├── Covers        ← 掩体美术（对应 Level01 Geometry/CoverA..G）
+├── Platforms     ← 高台/台阶美术（对应 PlatformA/B、StepA/B）
+├── Interactables ← 商店/回收站/地块的外观装饰（逻辑实例仍留在 Props）
+└── Decor         ← 纯装饰（植被、石头、货箱、灯）
+```
+
+## 2. 使用流程（M4 Art Pass）
+
+1. 在 `Level01` 根下实例化 `LevelArtRoot.tscn`（或你设计的新关卡场景）；
+2. 按 `Level01/Geometry` 的碰撞位置，把环境套件模型放进对应插槽（模型位置/旋转自由，**碰撞不动**）；
+3. 需要换环境风格时只替换插槽内的模型/材质，不碰 `Geometry`（碰撞）与 `Props`（玩法实例）；
+4. 改完通知 AI 做回归：`dev.ps1 check` + 10 个玩法测试 + `arch_layers_test` + 截图对比 + 性能预算检查。
+
+## 3. 硬性约束（保证玩法判定不变）
+
+| 项 | 约束 |
+|---|---|
+| 碰撞 | 玩法碰撞全部留在 `Level01/Geometry`（layer 1）与地块 `AimArea`（layer 4）；**ArtRoot 内不得放碰撞体** |
+| 高度语义 | 地面顶面 y=0；围墙 ≥1.5m（> 跳高 1.2m 防跳出）；boss 高台 1.5m、台阶 0.5m；掩体 0.5–1m |
+| 尺寸 | 环境套件模型尺寸与原灰盒不一致时，**缩放视觉模型**适配，不缩放碰撞（保持交互距离/判定） |
+| 性能 | 1080p 60FPS；单场景 draw call <800；每模型材质 ≤2、贴图 ≤1024²；粒子同时 <300 |
+| 风格 | 必须符合 [ART_BIBLE.md](ART_BIBLE.md)（路线 B：Low-poly 低模平色，已冻结） |
+| 许可 | 每件环境资产登记 [CREDITS.md](../Assets/Licenses/CREDITS.md)（CC0 / 明确 CC-BY） |
+
+## 4. AI 的职责边界
+
+- **不做**：替你决定关卡布局/美术构图（M4 由你亲手设计，D-009）；
+- **做**：资产导入/验收/登记、Visual 插槽接线、碰撞与逻辑保持、回归测试、截图、性能预算检查、commit。
+
+## 5. 当前状态 / 待办
+
+- [x] 插槽场景 `LevelArtRoot.tscn` 建立（空插槽，等待美术）
+- [ ] P0 环境套件下载（见 [ASSET_LIST.md](ASSET_LIST.md) §7）
+- [ ] 环境套件接入：先用灰盒尺寸比对 → 填插槽 → 截图与 60FPS/预算检查
+- [ ] M4：你亲手布局 → AI 回归验证
