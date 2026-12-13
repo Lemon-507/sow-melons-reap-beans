@@ -1,7 +1,7 @@
 # 技术规格（TECH_SPEC）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片（Godot 4.8）
-> 更新：2026-12-12 · 状态：M0（`ba2b198`）、M1（`4790c96`）已完成 · `check` PASS（0 project errors）、10/10 测试 PASS（178 断言、0 FAIL）
+> 更新：2026-12-13 · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成 · `check` PASS（0 project errors）、11/11 测试 PASS（208 断言、0 FAIL）
 > 相关：[VS_PLAN.md](VS_PLAN.md)（里程碑 / 映射）· [DECISIONS.md](DECISIONS.md)（决策来源）
 
 ## 1. 引擎与固定版本（D-002）

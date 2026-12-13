@@ -25,7 +25,7 @@
 |---|---|---|---|
 | M0 基建 | 工程骨架、固定引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | 0.5–1 天 | ✅ 完成 |
 | M1 玩法移植 | 逻辑 / 资源 / 测试 / 灰盒关卡按 v0.5.0 移植 | 1–2 天 | ✅ 完成（commit `4790c96`） |
-| M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 快豆 4 阶段 + 1 豆怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | 🚧 四件套 4/4 + 1 音效已接入、11/11 测试 PASS；待用户确认风格冻结 + 试玩反馈（见 `docs/ASSET_LIST.md`、`docs/ART_BIBLE.md`） |
+| M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 快豆 4 阶段 + 1 豆怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | ✅ 完成（2026-12-13）：四件套 4/4 + 音效接入、11/11 测试 PASS、试玩反馈已修；**风格已冻结（路线 B，ART_BIBLE）** |
 | M3 资产量产 | 工具 / 作物 / 怪物 / BOSS / 环境 / UI 成套资产 + 登记 | 1–2 周 | ⏳ 未开始 |
 | M4 场景 Art Pass | 灰盒坐标 → 美术布局，光照 / 雾 / 后处理 / HDRI | 3–5 天 | ⏳ 未开始 |
 | M5 体验打磨 | 动画 / VFX / 音频接入、武器手感、菜单 / Credits | 3–5 天 | ⏳ 未开始 |
@@ -84,7 +84,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `m5_run_flow_test` | 20 | PASS |
 | **合计** | **178** | **10/10 PASS，0 FAIL** |
 
-**当前状态**：M1 已验收并提交（`4790c96`）；仅待用户实机试玩确认手感。
+**当前状态**：M1 已验收（`4790c96`）；M2 已完成并冻结风格（2026-12-13）；下一步 M3 资产量产（下载清单见 `docs/ASSET_LIST.md` §7）。
 
 ## 5. M1 移植映射表（与 BOOTSTRAP §3.1 对应）
 
@@ -109,7 +109,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 
 ## 6. M2–M6 验收要点
 
-- **M2**：四件套跑通 GLB 导入规范 / 动画命名 / 材质与贴图预算 / 许可登记；按 D-008 完成
+- **M2（已完成 2026-12-13）**：四件套跑通 GLB 导入规范 / 动画命名 / 材质与贴图预算 / 许可登记；按 D-008 完成
   「逻辑实例 / Visual 子场景 / 碰撞」三层拆分与 `VisualController` 信号桥（脚手架已落地：
   `Scripts/view/VisualController.gd` + `PlotVisual` + `Tests/arch_layers_test`，契约见
   [`docs/ARCH_LAYERS.md`](ARCH_LAYERS.md)）；产出 `docs/ART_BIBLE.md`、

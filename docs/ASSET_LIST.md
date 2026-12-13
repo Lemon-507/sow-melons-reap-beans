@@ -1,6 +1,6 @@
 # M2 素材下载清单（四件套 Spike）
 
-> 用途：M2「美术管线 Spike」只需验证**四件套 + 1 音效**，用于定风格、跑通 GLB→Godot 管线，**先不要批量下载**。
+> 用途：M2「美术管线 Spike」四件套已验证完成（2026-12-13）；本文件同时作为 **M3 批量资产下载清单**（§7）。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git），
 > 并写一行 `SOURCE.txt`（来源页 URL + 作者 + 许可 + 下载日期）。我负责导入、整理、登记 CREDITS。
 > 许可红线：只收 **CC0** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
@@ -82,7 +82,7 @@
    采用/试用的单个资产由我在验收后复制到 `Assets/Models|Textures|Audio/...` 对应类别目录。
 5. **不要**改工程内场景/代码；素材我来导入。下载完告诉我包名清单即可。
 
-## 6. 到货后我做什么（M2 验收）
+## 6. 到货后我做什么（M2 已完成，M3 流程相同）
 
 - 用 `tools/probe_glb.gd` 对每件资产做 headless 只读验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / AABB 尺寸）；
 - 导入 4 件套 + 1 音效，验证：GLB 导入规范、动画命名（`idle/move/attack/hit/death/grow`）、
@@ -91,3 +91,23 @@
 - 灰盒 vs 美术对比截图（`dev.ps1 shot`），60 FPS 预算检查；
 - 输出 `docs/ART_BIBLE.md`（色板 5–7 色、光照方向、材质粗糙度区间）+ `docs/ART_PIPELINE.md`；
 - 冻结风格，之后 M3 才批量下载/量产。
+## 7. M3 批量资产下载清单（美术方向已冻结：路线 B Low-poly 低模平色）
+
+> 只下 **P0** 三样即可开始 M3 第一批；每包放 `Assets/_inbox/<pack名>/` + `SOURCE.txt`。
+> 所有资产必须：低多边形扁平色、`.glb` 优先、贴图 ≤512（硬上限 1024）、成套同作者、许可 CC0/明确 CC-BY。
+> 参考候选：Quaternius（https://quaternius.com）、Kenney 3D kits（https://kenney.nl/assets/category:3D）、Poly Pizza 筛 CC0（https://poly.pizza）。
+
+| 优先级 | 类别 | 需求 | 候选（需逐条核实许可） | 用途 |
+|---|---|---|---|---|
+| **P0** | BOSS 模型 | 1 个大型低模怪物/巨型蔬菜，静态即可（3–4m 由包装放大） | Quaternius 怪物/巨型包；Poly Pizza 搜 monster/boss 筛 CC0 | M4 两阶段 BOSS（程序化动作 + 预警贴花） |
+| **P0** | 环境套件 | 地面/围栏/高台/掩体/商店/回收站/装饰 一套 | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | M3 场景美术（碰撞沿用旧尺寸） |
+| **P0** | 喷壶 viewmodel | 1 个低模浇水壶/喷壶（第一人称） | Kenney 3D 道具 / Poly Pizza 筛 CC0 | 玩家第 2 工具 viewmodel |
+| P1 | 正式霰弹枪 / 锄头 | 替换 Assault_Rifle / Pitchfork 占位（若占位造型可接受可保留） | Kenney Blaster Kit（CC0）；Poly Pizza CC0 | 玩家 3/4 工具 viewmodel |
+| P1 | 肉瓜作物模型 | 圆瓜/果实类低模，4 阶段用缩放/换色 | Quaternius 植物/食物包；Kenney Food Kit（CC0） | 第 2 种作物（瓜怪前身） |
+| P1 | 瓜怪模型 | 圆胖怪物/角色，与豆怪同风格（同角色换色也可） | Quaternius 怪物包；Poly Pizza 筛 CC0 | 第 2 种怪物 |
+| P1 | 害虫模型 | 小虫/甲虫低模（或 M3 用程序化小球 + 贴图，后续再换） | Kenney / Poly Pizza CC0 | 虫害玩法视觉 |
+| P2（M5） | UI 套件 + 字体 | Kenney UI Pack（CC0）+ Google Fonts（OFL） | Kenney、Google Fonts | 菜单/HUD/Credits |
+| P2（M5） | 正式音效 + 音乐 | 射击/受击/回收/UI/农务 等 ~25 音效 + 循环音乐（CC0） | Kenney Audio（CC0）、Freesound 筛 CC0 | 音频正式接入 + AudioBus |
+
+**M3 实施顺序（建议）**：P0 到货 → 环境套件先替换灰盒（M4 Art Pass 你亲手布局）→ 喷壶/霰弹枪 viewmodel → 肉瓜/瓜怪 → 害虫 → BOSS（M4）。
+**注意**：M3 资产量大，按类别一批一批下、一批批验收，不要一次性下载全部；风格不符的宁可换件（D-013）。

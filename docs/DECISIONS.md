@@ -96,3 +96,14 @@ M2 四件套按以下映射接入（三层拆分，逻辑零改动）：
 - **+1 音效**：Kenney Voiceover Pack: Fighter（CC0）`kill_it.ogg` → 击杀确认音占位，经 `VisualController.event_sfx = {"died": "kill_it"}` → `Sfx.play_by_name()` 接入。
 - 许可：Kenney 两包 CC0 已确认；Pistol/Carrot Character 的 Poly Pizza 页面许可文本待补（已按保守署名先登记）。
 - 风格：按 `docs/ART_BIBLE.md` 拟选路线 B（Low-poly 低模平色），**待用户确认后冻结**，M3 起不中途换路线。
+## D-013 美术风格冻结（路线 B：Low-poly 低模平色）
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（用户确认"美术方向允许冻结"）
+
+M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模平色」，细则以 `docs/ART_BIBLE.md` 为准（5–7 色色板、单主光、材质 Roughness 0.4–0.9、贴图 ≤1024²、模型低多边形、动画命名规范）。M3–M6 的资产采购/制作必须匹配该方向，**不中途换风格路线**。变更须用户明确决策并记入本文件。冻结的是视觉方向，不冻结玩法/数值/关卡布局/UI 文案。例外：M2 占位资产（Pistol / Carrot Character）在 M3 可替换为同风格且许可明确的素材。
+
+## D-014 许可文本缺失资产的处理（Pistol / Carrot Character）
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（用户确认官网信息仅此）
+
+`Pistol`（Quaternius）与 `Carrot Character`（Polygonal Mind）的 Poly Pizza 素材页**只提供作者、来源 URL 与免费标识，没有可复制的许可文本行**（`Assets/_inbox/SOURCE.txt` 已留档）。处理：① 保留作者/来源 URL/下载日期作为证据；② 游戏内 Credits、README、发布说明按**最保守的 CC-BY 3.0 方式署名**（若实际为 CC0，多署名不违规）；③ 仅用于本项目，不再分发原始素材文件；④ 风险登记：若发布平台要求更严格许可证明，M6 前替换为许可文本明确的同类 CC0 资产（占位替换不影响逻辑/工程）。不再要求用户补文本。
