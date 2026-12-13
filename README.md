@@ -10,7 +10,7 @@
 | M0 基建 | 固定 Godot 4.8 引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | ✅ 完成（commit `ba2b198`，`check` PASS，0 project errors） |
 | M1 玩法移植 | 旧仓 v0.5.0 逻辑 / 灰盒几何 / 资源 / 10 个测试移植 | ✅ 完成（commit `4790c96`：10/10 测试 PASS / 178 断言 / 0 FAIL，`check` PASS） |
 | M2 美术管线 Spike | 四件套资产管线 + 逻辑/视觉/碰撞三层拆分（D-008） | ✅ 完成（四件套 4/4 + 音效接入；风格已冻结路线 B；11/11 测试 PASS） |
-| M3 资产量产 | 工具 / 作物 / 怪物 / BOSS / 环境 / UI 成套资产（美术方向已冻结） | 🚧 脚手架就绪（四工具 ViewModel 框架 / BOSS 包装壳 / 害虫迁移 / 环境插槽）；待 P0 资产下载 |
+| M3 资产量产 | 工具 / 作物 / 怪物 / BOSS / 环境 / UI 成套资产（美术方向已冻结） | 🚧 进行中：四工具 ViewModel 齐全（含喷壶）、BOSS 霸主植物已接入；环境套件暂缓 |
 | M4–M6 | Art Pass → 体验打磨 → 作品集包装 | ⏳ 未开始 |
 
 > 里程碑与 M1 映射见 [docs/VS_PLAN.md](docs/VS_PLAN.md)，技术规格见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md)；旧仓 `D:\GameDev\sow-melons`（tag `v0.5.0`）只读，仅作移植来源与回归基准。

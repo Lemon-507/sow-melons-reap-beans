@@ -107,3 +107,4 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 **日期** 2026-12-13 ｜ **状态** 已采纳（用户确认官网信息仅此）
 
 `Pistol`（Quaternius）与 `Carrot Character`（Polygonal Mind）的 Poly Pizza 素材页**只提供作者、来源 URL 与免费标识，没有可复制的许可文本行**（`Assets/_inbox/SOURCE.txt` 已留档）。处理：① 保留作者/来源 URL/下载日期作为证据；② 游戏内 Credits、README、发布说明按**最保守的 CC-BY 3.0 方式署名**（若实际为 CC0，多署名不违规）；③ 仅用于本项目，不再分发原始素材文件；④ 风险登记：若发布平台要求更严格许可证明，M6 前替换为许可文本明确的同类 CC0 资产（占位替换不影响逻辑/工程）。不再要求用户补文本。
+**后续更新（2026-12-13 晚）**：用户更新 `Assets/_inbox/SOURCE.txt`，其中明确 **Pistol（Quaternius）/ Carrot Character（Polygonal Mind）/ Pumpkin（CreativeTrio）** 属于素材站 **Public domain（CC0）** 区段，另新增 **Water Can（Zoe XR，CC-BY 3.0）**。故 D-014 的"许可文本缺失"风险已解除：现工程内全部第三方素材均为 CC0/Public domain 或明确 CC-BY 3.0；CREDITS 保留作者/来源署名作为礼节（多署名不违规），后续新资产按同一规则登记。

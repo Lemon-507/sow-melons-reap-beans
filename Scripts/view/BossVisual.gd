@@ -12,6 +12,14 @@ const PHASE_TWO_COLOR := Color(0.75, 0.2, 0.45, 1)
 const HURT_COLOR := Color(1.0, 0.5, 0.5, 1)
 const EXPOSED_COLOR := Color(1.0, 0.7, 0.15, 1)
 
+## M3：正式 BOSS 模型（霸主植物 = Pumpkin）运行时加载；资产缺失时回退占位胶囊（干净 clone 也能启动）
+@export var model_path := "res://Assets/Models/Boss/Pumpkin/Pumpkin.glb"
+## 视觉目标高度（米）；逻辑碰撞胶囊高 3.2m（半径 1.2），视觉略小避免穿帮
+@export var target_height := 2.6
+## 实体原点（胶囊中心）距地面 1.6m → 模型底部对齐到 -1.6
+@export var bottom_offset := -1.6
+@export var model_yaw_degrees := 0.0
+
 var entity: Node3D = null
 
 var _model: Node3D = null
@@ -22,6 +30,8 @@ var _flash_timer := 0.0
 var _line: MeshInstance3D = null
 var _circles: Array[MeshInstance3D] = []
 var _circle_mesh: CylinderMesh = null
+var _model_materials: Array[StandardMaterial3D] = []
+var _model_base_colors: Array[Color] = []
 
 
 func _ready() -> void:
@@ -32,6 +42,57 @@ func _ready() -> void:
 		if placeholder != null and placeholder.material_override is StandardMaterial3D:
 			_material = (placeholder.material_override as StandardMaterial3D).duplicate(true) as StandardMaterial3D
 			placeholder.material_override = _material
+		_load_model(placeholder)
+
+
+## 运行时加载正式 BOSS 模型并按 AABB 自动缩放/对齐（模型内部单位差异由这里归一）
+func _load_model(placeholder: Node3D) -> void:
+	if _model == null or not ResourceLoader.exists(model_path):
+		return
+	var scene := load(model_path) as PackedScene
+	if scene == null:
+		return
+	var instance := scene.instantiate() as Node3D
+	if instance == null:
+		return
+	if placeholder != null:
+		placeholder.visible = false  # 先隐藏占位，避免参与尺寸测量
+	instance.rotation_degrees = Vector3(0.0, model_yaw_degrees, 0.0)
+	_model.add_child(instance)
+	var box := _aabb_in_space(instance, _model)
+	if box.size.y <= 0.0001:
+		return
+	var scale_factor := target_height / box.size.y
+	instance.scale = Vector3.ONE * scale_factor
+	# 重新测量（含缩放）后把“脚底”对齐实体原点下方 bottom_offset、水平居中
+	var box2 := _aabb_in_space(instance, _model)
+	instance.position = Vector3(
+		-(box2.position.x + box2.size.x * 0.5),
+		bottom_offset - box2.position.y,
+		-(box2.position.z + box2.size.z * 0.5)
+	)
+
+
+## 指定子树在 parent 空间下的合并包围盒（只量正式模型，不含隐藏占位）
+func _aabb_in_space(root: Node, space: Node3D) -> AABB:
+	var box := AABB()
+	var has_box := false
+	var inverse := space.global_transform.affine_inverse()
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			if mi.mesh != null:
+				var local_box: AABB = inverse * mi.global_transform * mi.mesh.get_aabb()
+				if not has_box:
+					box = local_box
+					has_box = true
+				else:
+					box = box.merge(local_box)
+		for child in node.get_children():
+			stack.append(child)
+	return box
 
 
 ## 由 VisualController 注入逻辑实体（只读：global_position 用于预警贴地定位）
@@ -95,13 +156,40 @@ func _refresh_color() -> void:
 	if _material == null:
 		return
 	if _flash_timer > 0.0:
+		_apply_model_tint(HURT_COLOR, 0.7)
 		return
 	if _exposed:
 		_material.albedo_color = EXPOSED_COLOR
+		_apply_model_tint(EXPOSED_COLOR, 0.55)
 	elif _phase == 2:
 		_material.albedo_color = PHASE_TWO_COLOR
+		_apply_model_tint(PHASE_TWO_COLOR, 0.35)
 	else:
 		_material.albedo_color = BASE_COLOR
+		_apply_model_tint(Color.WHITE, 0.0)
+
+
+## 递归收集正式模型材质（副本），用于阶段/暴露/受击染色
+func _collect_model_materials(root: Node) -> void:
+	for child in root.get_children():
+		if child is MeshInstance3D:
+			var mi := child as MeshInstance3D
+			if mi.mesh != null:
+				for surface in range(mi.mesh.get_surface_count()):
+					var active := mi.get_active_material(surface)
+					if active is StandardMaterial3D:
+						var material := (active as StandardMaterial3D).duplicate(true) as StandardMaterial3D
+						mi.set_surface_override_material(surface, material)
+						_model_materials.append(material)
+						_model_base_colors.append(material.albedo_color)
+		_collect_model_materials(child)
+
+
+func _apply_model_tint(tint: Color, strength: float) -> void:
+	for index in range(_model_materials.size()):
+		var material := _model_materials[index]
+		var base: Color = _model_base_colors[index]
+		material.albedo_color = base if strength <= 0.0 else base.lerp(tint, strength)
 
 
 func _spawn_death_bursts() -> void:

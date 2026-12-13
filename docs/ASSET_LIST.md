@@ -93,7 +93,13 @@
 - 冻结风格，之后 M3 才批量下载/量产。
 ## 7. M3 批量资产下载清单（美术方向已冻结：路线 B Low-poly 低模平色）
 
-> **M3 非资产脚手架已就绪**（2026-12-13）：四工具 ViewModel 框架（`TOOL_MODELS` 映射，喷壶到货加一条即可）、BOSS 包装壳（`BossVisual` 占位，换模型不改逻辑）、环境美术插槽（`Scenes/World/LevelArtRoot.tscn`，M4 用户布局用）、害虫三层迁移。**P0 资产到货即可开始 M3 首批接入。**
+'> **M3 非资产脚手架已就绪**（2026-12-13）：四工具 ViewModel 框架、BOSS 包装壳、环境美术插槽（`Scenes/World/LevelArtRoot.tscn`，M4 用户布局用）、害虫三层迁移。
+>
+> **M3 首批到货状态（2026-12-13 晚）**：
+> - ✅ **BOSS 霸主植物** = `Pumpkin.glb`（CreativeTrio，Public domain/CC0）→ 已接入 BossVisual（自动归一 2.6m + 贴地 + 材质染色）
+> - ✅ **喷壶 viewmodel** = `WaterCan.glb`（Zoe XR，CC-BY 3.0）→ 已加入 `TOOL_MODELS["watering_can"]`
+> - ⏸ **环境套件**：用户暂缓（M4 亲手布局前再下载）
+> - 下一步 P1：正式霰弹枪/锄头、肉瓜作物、瓜怪、害虫（可随时继续下载）'
 
 > 只下 **P0** 三样即可开始 M3 第一批；每包放 `Assets/_inbox/<pack名>/` + `SOURCE.txt`。
 > 所有资产必须：低多边形扁平色、`.glb` 优先、贴图 ≤512（硬上限 1024）、成套同作者、许可 CC0/明确 CC-BY。

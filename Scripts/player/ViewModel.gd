@@ -38,6 +38,16 @@ const TOOL_MODELS := {
 		"offset": Vector3.ZERO,
 		"recoil": false,
 	},
+	"watering_can": {
+		"path": "res://Assets/Models/Weapons/WateringCan/WaterCan.glb",
+		"scale": 0.05,
+		"yaw": -90.0,
+		"pitch": -12.0,
+		"center": true,
+		"target_center": Vector3(0.15, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
 	# "watering_can": 缺失（P0 待下载）→ 无模型时自动隐藏，工具逻辑照常
 }
 

@@ -39,6 +39,8 @@
 | CarrotCharacter.glb | 3272 | 1 | 1 贴图/无/无 | 外层 ×0.24（内部子节点 ×100 → 高 ≈1.38m）+ Visual 垂直 −0.8m（怪物体原点=胶囊中心，距地 0.8m） | 豆怪/瓜怪 |
 | spark_04.png + KillBurst | 28 粒子 | 1 | 512² 贴图 | — | 击杀 VFX |
 | kill_it.ogg | — | — | ogg（≈0.5s） | — | 击杀音效占位 |
+| Pumpkin.glb | 711 | 1 | 1 贴图/无/无 | 运行时自动归一：目标高 2.6m（内部子节点 ×100；AABB 底部对齐胶囊底 −1.6m） | BOSS 霸主植物 |
+| WaterCan.glb | 566 | 1 | 无/无/无 | 外层 ×0.05（模型 AABB 长 6.28 单位 → 约 0.31m），按包围盒中心摆放 | 喷壶 viewmodel |
 
 ## 3. 性能预算核对（BOOTSTRAP §4.7）
 
@@ -50,6 +52,6 @@
 
 1. **Pistol 3 材质** → M3 材质合并（或保留并记录例外）。
 2. **无骨骼动画** → 豆怪用程序化 bobbing/受击闪红；M3 换带 `idle/move/attack` 动画的怪物包后删程序化。
-3. **许可证文本**：Pistol（Free/CC0 用户确认）与 Carrot Character（Polygonal Mind）需补 Poly Pizza 页面许可文本，补齐后更新 CREDITS。
+3. ~~许可证文本~~ 已解决（2026-12-13 晚）：Pistol / Carrot Character / Pumpkin 为 Public domain（CC0），Water Can 为 CC-BY 3.0；全部登记 CREDITS。
 4. **ViewModel 手感**：后坐力用临界阻尼弹簧（k=250/c=22，注速 1.0 m/s，位移上限 0.05m）避免高频抖动频闪；M5 再做武器手感打磨（克制）。
 5. 模型朝向若后续发现反转，只需改对应 Visual 包装场景，不动逻辑。

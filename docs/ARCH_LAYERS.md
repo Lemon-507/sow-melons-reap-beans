@@ -60,11 +60,11 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 | `Plot`（地块） | ✅ 已完成（M2） | 视觉=胡萝卜 4 阶段（`PlotVisual`，按逻辑信号缩放/换色）；AimArea 仍由逻辑层 `_ready` 创建 |
 | `Monster`（豆怪/瓜怪） | ✅ 已完成（M2） | 视觉=Carrot Character + 程序化动作 + KillBurst 死亡粒子 + 击杀音效（`VisualController.event_sfx`） |
 | `BossPlot` | ⏳ 待迁移 | 种子球视觉仍在逻辑脚本内 |
-| `Boss` | ✅ 已完成（M3 包装壳） | `BossVisual` 占位胶囊 + 信号驱动颜色状态/贴地预警（红线红圈）/死亡粒子；M4 替换 Model 下占位模型即可，逻辑零改动 |
+| `Boss` | ✅ 已完成（M3：正式模型已接入） | `BossVisual` 运行时加载 `Pumpkin.glb`（霸主植物，自动归一 2.6m + 贴地 + 材质染色：阶段/暴露/受击）+ 信号驱动贴地预警/死亡粒子；占位胶囊保留为资产缺失回退；逻辑零改动 |
 | `Pest`（害虫） | ✅ 已完成（M3） | `Scenes/Props/Pest.tscn`：Area3D 逻辑根（layer 2）+ Visual 红球；Plot 改为实例化场景 |
 | `CorePickup` | ⏳ 待迁移 | 简单发光球，可并入 M3 一批 |
 | `RecycleStation` / `ShopTerminal` | ⏳ 可后置 | 纯交互站，无动画需求；结构补齐即可 |
-| 玩家 `ViewModel` | ✅ 已完成（M2 四件套 #1 + M3 四工具框架） | `Scripts/player/ViewModel.gd` 的 `TOOL_MODELS` 映射：pistol / shotgun（步枪占位）/ hoe（草叉占位）；喷壶模型待 P0 到货后加一条映射；纯视觉，挂相机下，不属实体三层结构 |
+| 玩家 `ViewModel` | ✅ 已完成（M2 四件套 #1 + M3 四工具齐全） | `Scripts/player/ViewModel.gd` 的 `TOOL_MODELS` 映射：pistol / shotgun（步枪占位）/ hoe（草叉占位）/ watering_can（WaterCan 正式模型）；纯视觉，挂相机下，不属实体三层结构 |
 
 ## 6. 回归守卫
 
