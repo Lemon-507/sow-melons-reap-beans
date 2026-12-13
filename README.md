@@ -61,6 +61,8 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 | `docs/TECH_SPEC.md` | 引擎 / 目录 / 编码 / CLI 契约 / 测试矩阵 / 白名单 / 构建 |
 | `docs/DECISIONS.md` | 关键决策 D-001 ~ D-007 |
 | `docs/ASSET_LIST.md` | M2 四件套素材下载清单（候选来源 / 许可 / 交付规格） |
+| `docs/HANDOFF.md` | 现状快照（给下一位执行 AI 的交接） |
+| `docs/NEXT_SESSION_PROMPT.md` | 可直接粘贴给新会话的完整启动上下文 |
 | `docs/ARCH_LAYERS.md` | 三层拆分架构契约（逻辑 / Visual / 碰撞，D-008）与迁移状态 |
 | `docs/ART_BIBLE.md` / `docs/ART_PIPELINE.md` | 风格草案（待冻结）与 M2 资产管线验证结果 |
 | `docs/audits/` | 独立验证报告：`M0_AUDIT.md`（静态）· `M1_AUDIT.md`（动态，含 178 断言复核） |
