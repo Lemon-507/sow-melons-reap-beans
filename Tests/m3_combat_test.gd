@@ -18,6 +18,7 @@ func _ready() -> void:
 	RunState.seed_stock["bean"] = 3
 
 	RunState.selected_seed_id = "bean"
+	_test_weapon_stats()
 	_test_run_state_health()
 	_test_monster_stats()
 	_test_plot_monster_kill()
@@ -25,6 +26,21 @@ func _ready() -> void:
 	print("[m3_combat_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
+
+## D-017：武器参数锁定（手枪 15/6 发点按；步枪 15/30 发 0.2s 可长按；草叉 10 伤害）
+func _test_weapon_stats() -> void:
+	var pistol: Dictionary = PlayerTool.WEAPONS["pistol"]
+	var rifle: Dictionary = PlayerTool.WEAPONS["rifle"]
+	_expect_int("pistol damage", int(pistol["damage"]), 15)
+	_expect_int("pistol magazine", int(pistol["magazine"]), 6)
+	_expect_bool("pistol semi-auto", bool(pistol.get("auto", true)), false)
+	_expect_int("rifle damage", int(rifle["damage"]), 15)
+	_expect_int("rifle magazine", int(rifle["magazine"]), 30)
+	_expect_bool("rifle auto-fire", bool(rifle.get("auto", false)), true)
+	_expect("rifle fire interval", float(rifle["cooldown"]), 0.2, 0.001)
+	_expect_int("melee pitchfork damage", PlayerTool.MELEE_DAMAGE, 10)
+	_expect_int("melee range (cm)", int(round(PlayerTool.MELEE_RANGE * 100.0)), 220)
+	_expect_int("melee cooldown (ms)", int(round(PlayerTool.MELEE_COOLDOWN * 1000.0)), 600)
 
 func _test_run_state_health() -> void:
 	RunState.reset_health()
@@ -108,3 +124,8 @@ func _expect_contains(label: String, actual: String, expected_part: String) -> v
 	if not ok:
 		_failed = true
 	print("[m3_combat_test] %s %s: \"%s\" contains \"%s\"" % ["OK  " if ok else "FAIL", label, actual, expected_part])
+func _expect(label: String, actual: float, expected: float, tolerance: float) -> void:
+	var ok := absf(actual - expected) <= tolerance
+	if not ok:
+		_failed = true
+	print("[m3_combat_test] %s %s: %.3f (expected %.3f +- %.3f)" % ["OK  " if ok else "FAIL", label, actual, expected, tolerance])

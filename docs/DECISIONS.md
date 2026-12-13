@@ -127,3 +127,13 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 **日期** 2026-12-13 ｜ **状态** 已采纳
 
 现象：`tools/dev.ps1 import` 在导入完成后报 `Cannot convert value "PSCustomObject" to type "SwitchParameter"`（`check` 子命令正常）。根因定位为 `import` 分支在脚本作用域把导入结果赋给 `$result`，与当前 PowerShell 环境（用户 profile）中的同名变量类型约束冲突；改为局部变量名 `$importRun` 后恢复正常（`check`/`import` 均 PASS）。后续脚本避免在脚本作用域使用 `$result` 等通用变量名。
+## D-017 武器参数调整（草叉/手枪/步枪）
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（用户确认）
+
+在 D-015 武器链基础上调整手感参数（实现于 `PlayerTool.WEAPONS` / `MELEE_*`）：
+- **草叉**：伤害 15 → **10**（范围 2.2m / 冷却 0.6s 不变）。
+- **手枪**：伤害 10 → **15**；弹夹 12 → **6 发**；**只能点按开火**（`auto=false`，按住左键不会连发）。
+- **步枪**：弹夹 8 → **30 发**；伤害 25 → **15**；开火间隔 0.45s → **0.2s**；**可长按连发**（`auto=true`，物理帧检测按住左键并按冷却连射）。
+实现：`PlayerTool._auto_fire_if_held()` 仅在鼠标捕获、当前武器 `auto=true` 时于物理帧触发开火；
+手枪仍走按下的输入事件单发。测试在 `m3_combat_test` 锁定上述数值与 auto 标记。

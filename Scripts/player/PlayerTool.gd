@@ -7,8 +7,8 @@ class_name PlayerTool
 ## - 1~4（hotbar_N）：草叉 / 喷壶 / 手枪 / 步枪（手枪需商店购买，步枪需 300 金 + 1 个豆怪核心）
 ## - 每帧：相机射线读取瞄准地块状态（水/肥/虫/怪物 HP）推给 HUD；武器弹药显示
 ##
-## 武器参数（D-015）：手枪 10 伤害/12 发/换弹 1.2s；步枪 25 伤害/8 发/换弹 1.6s；
-## 草叉近战 15 伤害 / 2.2m / 0.6s 冷却。
+## 武器参数（D-015/D-017）：手枪 15 伤害/6 发/换弹 1.2s（只能点按）；
+## 步枪 15 伤害/30 发/0.2s 开火间隔（可长按连发）；草叉近战 10 伤害 / 2.2m / 0.6s 冷却。
 
 @export var player: CharacterBody3D
 @export var camera: Camera3D
@@ -25,27 +25,31 @@ const AIM_MASK := 6
 
 const WEAPONS := {
 	"pistol": {
-		"damage": 10,
+		"damage": 15,
 		"pellets": 1,
 		"spread": 0.0,
 		"range": 40.0,
 		"cooldown": 0.18,
-		"magazine": 12,
+		"magazine": 6,
 		"reload": 1.2,
+		# D-017：手枪只能点按开火（不允许长按连发）
+		"auto": false,
 	},
 	"rifle": {
-		"damage": 25,
+		"damage": 15,
 		"pellets": 1,
 		"spread": 0.0,
 		"range": 40.0,
-		"cooldown": 0.45,
-		"magazine": 8,
+		"cooldown": 0.2,
+		"magazine": 30,
 		"reload": 1.6,
+		# D-017：步枪可长按连发
+		"auto": true,
 	},
 }
 
-## 草叉近战参数（D-015）
-const MELEE_DAMAGE := 15
+## 草叉近战参数（D-015；D-017 伤害 15 → 10）
+const MELEE_DAMAGE := 10
 const MELEE_RANGE := 2.2
 const MELEE_COOLDOWN := 0.6
 
@@ -78,8 +82,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_tick_weapon(delta)
+	_auto_fire_if_held()
 	_update_aim_info()
 	_update_ammo_hud()
+
+
+## D-017：长按开火（仅 auto=true 的武器；手枪只能点按，走 _unhandled_input 的按下事件）
+func _auto_fire_if_held() -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	var tool_id := RunState.current_tool_id
+	if not WEAPONS.has(tool_id):
+		return
+	if not bool(WEAPONS[tool_id].get("auto", false)):
+		return
+	if Input.is_action_pressed("tool_use"):
+		_fire_weapon(tool_id)
 
 
 ## 使用当前工具（左键与自动化截图/测试共用入口）

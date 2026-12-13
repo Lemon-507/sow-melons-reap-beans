@@ -114,7 +114,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 | 1 | `m1_movement_test` | 跳高≈1.2m、滞空≈0.64s、走速 4.5、冲刺 7.2 |
 | 2 | `m2_growth_test` | 状态时间线（发芽5 / 窗口5 / 预警5）、缺水×1.5、施肥上限、虫害概率、品质公式、收割价（D-015 后仅快豆） |
 | 3 | `m2_plot_test` | 种子消耗、浇水 / 施肥上限、HUD 文本、收割金币、怪物提示、瞄准解析 |
-| 4 | `m3_combat_test` | HP 扣血 / 钳制、怪物死亡、地块变异生成怪物、击杀清空 + 掉核心、瞄准解析安全 |
+| 4 | `m3_combat_test` | HP 扣血 / 钳制、怪物死亡、地块变异生成怪物、击杀清空 + 掉核心、瞄准解析安全；D-017 武器参数锁定（草叉 10 / 手枪 15+6 发点按 / 步枪 15+30 发 0.2s 长按） |
 | 5 | `m3_economy_test` | 核心价值公式、蘑菇出售（20/朵）、回收结算、商店（手枪 150 / 步枪 300+核心且消耗、初始 0 金、初始装备草叉+喷壶） |
 | 6 | `m3_loop_test` | 端到端经济闭环（D-015：0 金→采蘑菇卖钱→买种→种→打→核心→买手枪→步枪消耗核心→卖剩余核心），断言用实际核心价值 |
 | 7 | `m4_ritual_test` | 仪式顺序 / 消耗 / 5s 破土 / HP3000 / 击败复位 / 结算面板打开 |
@@ -125,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 
 测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS 是 M1 硬门槛**
 （已完成：10/10 PASS、178 条断言 OK、0 FAIL，commit `4790c96`；分项断言数见 [VS_PLAN.md](VS_PLAN.md) §4）。
-M2 起同一入口跑 `arch_layers_test`（D-015 改版后当前 11/11 PASS、264 条断言、0 FAIL；arch 测试 58 断言，覆盖 Plot/Monster/Boss/Pest/Mushroom）作为三层拆分回归守卫。
+M2 起同一入口跑 `arch_layers_test`（D-015/D-017 后当前 11/11 PASS、274 条断言、0 FAIL；arch 测试 58 断言，覆盖 Plot/Monster/Boss/Pest/Mushroom）作为三层拆分回归守卫。
 
 ## 9. 构建与导出：`tools/build_exe.ps1`
 
