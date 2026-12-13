@@ -33,14 +33,14 @@ tools/           dev.ps1  build_exe.ps1  gen_app_icon.gd  gen_placeholder_audio.
                  engine/（固定引擎，不入 git）
 Scripts/autoload/  RunState.gd  Sfx.gd  DevTools.gd
 Scripts/systems/   CropData.gd  CropGrowth.gd（纯逻辑）
-Scripts/player/    PlayerController.gd  InteractionComponent.gd  PlayerTool.gd（ViewModel.gd 待 M2）
+Scripts/player/    PlayerController.gd  InteractionComponent.gd  PlayerTool.gd  ViewModel.gd（第一人称枪视觉）
 Scripts/world/     Interactable.gd Plot.gd BossPlot.gd Monster.gd Boss.gd Pest.gd
                    SporeProjectile.gd CorePickup.gd RecycleStation.gd ShopTerminal.gd
-Scripts/view/      VisualController.gd  PlotVisual.gd（M2 三层拆分：逻辑信号 → 视觉/音频桥）
+Scripts/view/      VisualController.gd  PlotVisual.gd  MonsterVisual.gd  OneShotVFX.gd（M2 三层拆分：逻辑信号 → 视觉/音频/粒子桥）
 Scripts/ui/        HUD.gd  ShopPanel.gd  ResultPanel.gd（MainMenu / PauseMenu 待 M5）
-Scenes/World/Level01.tscn   Scenes/Player/Player.tscn
+Scenes/World/Level01.tscn   Scenes/Player/Player.tscn   Scenes/Player/ViewModel.tscn   Scenes/VFX/KillBurst.tscn
 Scenes/Props/      Plot BossPlot Monster Boss SporeProjectile CorePickup RecycleStation ShopTerminal（Pest 由 Plot 程序化生成）
-Scenes/Props/Visual/  PlotVisual.tscn（实体 Visual 子场景，M2 起；无碰撞，只读逻辑状态）
+Scenes/Props/Visual/  PlotVisual.tscn  MonsterVisual.tscn（实体 Visual 子场景，M2 起；无碰撞，只读逻辑状态）
 Scenes/UI/         HUD ShopPanel ResultPanel（MainMenu / PauseMenu 待 M5）
 Assets/_inbox/     用户下载的原始素材包（不入 git，导入后归档）
 Assets/Models/{Characters,Weapons,Crops,Monsters,Boss,Environment,Props}/  Textures/ Materials/ VFX/ Fonts/
@@ -125,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 
 测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS 是 M1 硬门槛**
 （已完成：10/10 PASS、178 条断言 OK、0 FAIL，commit `4790c96`；分项断言数见 [VS_PLAN.md](VS_PLAN.md) §4）。
-M2 起同一入口跑 `arch_layers_test`（当前 11/11 PASS、196 条断言、0 FAIL）作为三层拆分回归守卫。
+M2 起同一入口跑 `arch_layers_test`（当前 11/11 PASS、208 条断言、0 FAIL；arch 测试 30 断言）作为三层拆分回归守卫。
 
 ## 9. 构建与导出：`tools/build_exe.ps1`
 

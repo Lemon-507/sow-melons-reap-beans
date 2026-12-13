@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/player/PlayerController.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://Scripts/player/InteractionComponent.gd" id="2_interact"]
 [ext_resource type="Script" path="res://Scripts/player/PlayerTool.gd" id="3_tool"]
+[ext_resource type="PackedScene" path="res://Scenes/Player/ViewModel.tscn" id="4_viewmodel"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.35
@@ -21,6 +22,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Head"]
 fov = 70.0
+
+[node name="ViewModel" parent="Head/Camera3D" instance=ExtResource("4_viewmodel")]
 
 [node name="Interaction" type="Node" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("2_interact")

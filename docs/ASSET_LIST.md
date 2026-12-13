@@ -5,36 +5,35 @@
 > 并写一行 `SOURCE.txt`（来源页 URL + 作者 + 许可 + 下载日期）。我负责导入、整理、登记 CREDITS。
 > 许可红线：只收 **CC0** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 
-## 0. 当前到货状态与资产映射（2026-12-13）
+## 0. 当前到货状态与资产映射（2026-12-13，M2 四件套已全部接入）
 
 **四件套定义（BOOTSTRAP §6 M2）**：① 1 把玩家枪 viewmodel ② 快豆作物 4 阶段 ③ 1 个豆怪 ④ 1 个 VFX；
 另加 **1 个音效**（= 4 类美术资产 + 1 音效，**不是"4 把武器"**）。
 
-| # | 四件套类别 | 状态 | 已到货资产 / 技术档案 |
+| # | 四件套类别 | 状态 | 落地资产 / 技术档案 |
 |---|---|---|---|
-| 1 | 玩家枪 viewmodel（1 把） | ✅ 已到（2 选 1） | **`Pistol.glb`（首选，初始武器手枪）**：968 tris、3 材质、无贴图/动画/骨骼、AABB 0.0182×0.0031×0.0120（缩放≈12 至枪长 0.22m）、Godot 4.8 导入 PASS；`Assault_Rifle.glb`（备选）：968 tris、3 材质、AABB 0.272×1.495×4.627（缩放≈0.195 至 0.9m）、导入 PASS |
-| 2 | 快豆 4 阶段 | ✅ 已到 | **`Carrot.glb`（用户指定套用）**：598 tris、2 材质、无贴图/动画、AABB 1.212×4.335×0.940（按株高 ~1.0m 缩放≈0.23；4 阶段用缩放/换色实现） |
-| 3 | 豆怪 | ⏳ 缺 | 优先自带 `idle/move/attack` 动画的包 |
-| 4 | VFX | ⏳ 缺 | Kenney Particle Pack（CC0） |
-| 5 | 音效（射击） | ⏳ 缺 | Kenney Audio / Freesound CC0；管线可先用自有占位 `shot.wav` 打通 |
+| 1 | 玩家枪 viewmodel | ✅ 已接入 | **`Pistol.glb`**（Quaternius，Free/CC0）→ `Scenes/Player/ViewModel.tscn`：968 tris、3 材质、无贴图/动画；包装缩放 ×0.121（模型内部 ×100）；含晃动/后坐力（只读逻辑+订阅 `tool_used`） |
+| 2 | 快豆 4 阶段 | ✅ 已接入 | **`Carrot.glb`**（Poly by Google，CC-BY 3.0）→ `PlotVisual`：598 tris、2 材质；发芽/成长/成熟/变异预警 4 阶段按逻辑信号缩放 + 换色，成熟株高 0.85m |
+| 3 | 豆怪 | ✅ 已接入 | **`CarrotCharacter.glb`**（Polygonal Mind，许可文本待补）→ `MonsterVisual`：3272 tris、1 贴图、无骨骼动画 → 程序化浮动/受击闪红/死亡粒子；三层拆分已迁移（`Monster.tscn`） |
+| 4 | VFX | ✅ 已接入 | **Kenney Particle Pack（CC0）`spark_04.png`**（512²）→ `Scenes/VFX/KillBurst.tscn`（28 粒子一次性击杀特效），怪物 died 时生成 |
+| 5 | 音效 | ✅ 已接入 | **Kenney Voiceover Pack: Fighter（CC0）`kill_it.ogg`** → 击杀确认音占位；经 `VisualController.event_sfx` → `Sfx.play_by_name()` 接入（headless 静音） |
 
-**额外到货（不属 M2 四件套，M3 备用）**：
+**额外到货（不属 M2 四件套，M3 用）**：
 
 | 文件 | 映射 | 技术档案 |
 |---|---|---|
-| `Pitchfork.glb`（草叉） | M3 锄头（近战工具）viewmodel 占位 | 600 tris、4 材质、无贴图/动画、AABB 1.021×0.205×6.629（按叉长 ~1.6m 缩放≈0.24）、导入 PASS |
-| `Assault_Rifle.glb`（步枪） | M3 霰弹枪 viewmodel 占位（游戏无"步枪"槽位） | 见上 |
+| `Assault_Rifle.glb`（Zsky，CC-BY 3.0） | M3 霰弹枪 viewmodel 占位 | 968 tris、3 材质、AABB 0.272×1.495×4.627（外层 ×0.195 至 0.9m） |
+| `Pitchfork.glb`（Poly by Google，CC-BY 3.0） | M3 锄头（近战工具）viewmodel 占位 | 600 tris、4 材质、AABB 1.021×0.205×6.629（外层 ×0.24 至 1.6m） |
 
-**游戏武器槽位 vs 资产**（MVP 槽位：手枪 / 喷壶 / 锄头 / 霰弹枪）：
-`Pistol`→手枪；`Pitchfork`→锄头；`Assault_Rifle`→霰弹枪（占位，M3 换正式霰弹枪模型）；`喷壶`模型待 M3 补。
+**游戏武器槽位 vs 资产**（MVP 槽位：手枪 / 喷壶 / 锄头 / 霰弹枪）：`Pistol`→手枪（M2 已接入）；
+`Pitchfork`→锄头（M3）；`Assault_Rifle`→霰弹枪占位（M3 换正式模型）；`喷壶`模型待 M3 补。
 
-**许可状态**：Assault Rifle / Pitchfork = **CC-BY 3.0 已确认**（须署名）；
-Pistol / Carrot = **待用户补许可行**（`SOURCE.txt` 缺该行；确认前不进入构建，仅本地验证）。
+**许可状态**：Kenney 两包 CC0 已确认；Carrot / Pitchfork / Assault_Rifle CC-BY 3.0 已登记；
+**Pistol（Free/CC0，用户确认）与 Carrot Character（Polygonal Mind）页面许可文本待补**（已保守署名，补后更新 CREDITS）。
+**风格**：拟按路线 B（Low-poly 低模平色）冻结，见 [ART_BIBLE.md](ART_BIBLE.md)（待用户确认）。
 
-> 已到货资产会被复制到 `Assets/Models/...`（本地，不入 git），原始包留在 `Assets/_inbox/`；
-> 每件到货后用 `tools/probe_glb.gd` 只读探针验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / 尺寸），再登记 CREDITS。
-> 示例：`tools/engine/godot.exe --headless --path . --script res://tools/probe_glb.gd -- res://Assets/Models/Weapons/Pistol/Pistol.glb`
-
+> 已到货资产复制到 `Assets/Models|Textures|Audio/...`（本地，不入 git），原始包留在 `Assets/_inbox/`；
+> 每件到货用 `tools/probe_glb.gd` 只读探针验收。管线细节见 [ART_PIPELINE.md](ART_PIPELINE.md)。
 ## 1. 先定风格路线（三选一，M2 冻结）
 
 | 路线 | 特征 | 候选来源 | 适配度 |

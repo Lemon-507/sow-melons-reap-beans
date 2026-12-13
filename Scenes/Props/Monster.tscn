@@ -1,14 +1,8 @@
-[gd_scene format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Scripts/world/Monster.gd" id="1_monster"]
-
-[sub_resource type="StandardMaterial3D" id="Mat_monster"]
-albedo_color = Color(0.75, 0.22, 0.22, 1)
-
-[sub_resource type="CapsuleMesh" id="Mesh_monster"]
-material = SubResource("Mat_monster")
-radius = 0.4
-height = 1.6
+[ext_resource type="PackedScene" path="res://Scenes/Props/Visual/MonsterVisual.tscn" id="2_visual"]
+[ext_resource type="Script" path="res://Scripts/view/VisualController.gd" id="3_visual_controller"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_monster"]
 radius = 0.4
@@ -17,8 +11,19 @@ height = 1.6
 [node name="Monster" type="CharacterBody3D"]
 script = ExtResource("1_monster")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-mesh = SubResource("Mesh_monster")
+[node name="Visual" parent="." instance=ExtResource("2_visual")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("Shape_monster")
+
+[node name="VFXAnchor" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+
+[node name="AudioAnchor" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+
+[node name="VisualController" type="Node" parent="."]
+script = ExtResource("3_visual_controller")
+event_sfx = {
+"died": "kill_it"
+}

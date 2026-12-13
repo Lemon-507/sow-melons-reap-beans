@@ -4,6 +4,9 @@ extends CharacterBody3D
 ## 行为（MVP_SPEC §7.1）：追击玩家，近身 1.5m 攻击（冷却 1s / 1.5s）；瓜怪攻击带击退。
 ## 数值：HP 由 CropData.monster_hp 传入（30 / 80），其余见 STATS 常量表（M5 调平衡）。
 ## 死亡：通知地块（plot.on_monster_killed）后自行释放，地块负责掉落回收核心。
+##
+## 分层（D-008）：本脚本只做逻辑（AI/伤害/死亡），视觉在 Scenes/Props/Visual/MonsterVisual.tscn，
+## 通过 hurt / died 信号经 VisualController 驱动（M2 四件套 #3：豆怪 = Carrot Character 模型）。
 
 const STATS := {
 	"bean_monster": {
@@ -22,8 +25,9 @@ const STATS := {
 	},
 }
 
-const BASE_COLOR := Color(0.75, 0.22, 0.22)
-const HURT_COLOR := Color(1.0, 0.45, 0.45)
+## 逻辑 → 视觉层事件（D-008）
+signal hurt(amount: int, hp_left: int)
+signal died()
 
 var kind: String = "bean_monster"
 var hp: int = 30
@@ -33,9 +37,6 @@ var plot: Node = null
 var _stats: Dictionary = {}
 var _player: Node3D = null
 var _attack_timer: float = 0.0
-var _hurt_timer: float = 0.0
-var _material: StandardMaterial3D = null
-var _mesh: MeshInstance3D = null
 
 
 ## 由地块在 add_child 后调用
@@ -49,9 +50,6 @@ func setup(monster_kind: String, monster_hp: int, plot_node: Node) -> void:
 
 func _ready() -> void:
 	add_to_group("monsters")
-	_mesh = get_node_or_null("Mesh") as MeshInstance3D
-	if _mesh and _mesh.material_override is StandardMaterial3D:
-		_material = _mesh.material_override
 
 
 func get_hp() -> int:
@@ -63,12 +61,6 @@ func get_max_hp() -> int:
 
 
 func _physics_process(delta: float) -> void:
-	# 受击闪红
-	if _hurt_timer > 0.0:
-		_hurt_timer = maxf(_hurt_timer - delta, 0.0)
-		if _material:
-			_material.albedo_color = HURT_COLOR if _hurt_timer > 0.0 else BASE_COLOR
-
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 
@@ -107,12 +99,13 @@ func take_damage(amount: int) -> void:
 	if hp <= 0 or amount <= 0:
 		return
 	hp = maxi(hp - amount, 0)
-	_hurt_timer = 0.12
+	hurt.emit(amount, hp)
 	if hp <= 0:
 		_die()
 
 
 func _die() -> void:
+	died.emit()
 	if plot and plot.has_method("on_monster_killed"):
 		plot.call("on_monster_killed", self)
 	queue_free()

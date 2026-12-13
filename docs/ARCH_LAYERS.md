@@ -57,14 +57,14 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 
 | 实体 | 状态 | 备注 |
 |---|---|---|
-| `Plot`（地块） | ✅ 已完成（M2 脚手架参考实现） | 视觉=灰盒球体（M2 四件套替换为胡萝卜/作物模型）；AimArea 仍在逻辑层 `_ready` 创建 |
+| `Plot`（地块） | ✅ 已完成（M2） | 视觉=胡萝卜 4 阶段（`PlotVisual`，按逻辑信号缩放/换色）；AimArea 仍由逻辑层 `_ready` 创建 |
+| `Monster`（豆怪/瓜怪） | ✅ 已完成（M2） | 视觉=Carrot Character + 程序化动作 + KillBurst 死亡粒子 + 击杀音效（`VisualController.event_sfx`） |
 | `BossPlot` | ⏳ 待迁移 | 种子球视觉仍在逻辑脚本内 |
-| `Monster` | ⏳ 待迁移 | 已到货豆怪模型后接入 |
 | `Boss` | ⏳ 待迁移 | 状态机/预警视觉迁移风险最高，M2 后期处理 |
 | `Pest`（害虫） | ⏳ 待迁移 | 目前由 Plot.gd 程序化生成红球，后续独立 Pest 场景 |
 | `CorePickup` | ⏳ 待迁移 | 简单发光球，可并入 M3 一批 |
 | `RecycleStation` / `ShopTerminal` | ⏳ 可后置 | 纯交互站，无动画需求；结构补齐即可 |
-| 玩家 `ViewModel` | 🚧 M2 四件套 #1 | 第一人称枪 viewmodel（Pistol.glb 已验收），仅枪无手臂；见下阶段 |
+| 玩家 `ViewModel` | ✅ 已完成（M2 四件套 #1） | 第一人称 Pistol viewmodel（`Scenes/Player/ViewModel.tscn`；纯视觉，挂相机下，不属实体三层结构） |
 
 ## 6. 回归守卫
 

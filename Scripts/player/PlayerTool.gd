@@ -13,6 +13,9 @@ class_name PlayerTool
 @export var player: CharacterBody3D
 @export var camera: Camera3D
 
+## 逻辑 → 视觉层事件（D-008）：武器成功开火后广播，ViewModel 订阅做后坐力（纯视觉）
+signal tool_used(tool_id: String)
+
 ## 浇水/施肥的靠近判定距离（MVP_SPEC §6.2：2m 内）
 const WATER_RANGE := 2.0
 ## 瞄准信息射线长度
@@ -130,6 +133,7 @@ func _fire_weapon(weapon_id: String) -> void:
 	_ammo[weapon_id] = int(_ammo[weapon_id]) - 1
 	_fire_timer = float(stats["cooldown"])
 	Sfx.play_shot()
+	tool_used.emit(weapon_id)
 	if int(_ammo[weapon_id]) <= 0:
 		_start_reload(weapon_id)
 

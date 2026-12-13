@@ -84,3 +84,15 @@ M2 在四件套 Spike 的同时，把可交互/战斗实体拆成三层，服务
 - **M2 玩家枪 viewmodel**：首选 `Pistol.glb`（初始武器手枪，最贴近首屏体验）；`Assault_Rifle.glb` 留作 M3 霰弹枪占位 / M2 备选。
 - **`Pitchfork.glb`（草叉）**：映射 M3 锄头（近战工具）viewmodel 占位，不属 M2 四件套。
 - 许可：`Assault_Rifle` / `Pitchfork` 为 CC-BY 3.0（已登记、须署名）；`Pistol` / `Carrot` 许可待用户补 `SOURCE.txt` 行确认，确认前不进入构建。
+## D-012 M2 四件套落地：资产映射与接入方式
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（风格路线待用户确认冻结）
+
+M2 四件套按以下映射接入（三层拆分，逻辑零改动）：
+- **#1 枪 viewmodel**：`Pistol.glb`（Quaternius，Free/CC0）→ `Scenes/Player/ViewModel.tscn`（挂 `Head/Camera3D`，纯视觉；基础晃动 + `PlayerTool.tool_used` 后坐力；只读 `RunState.current_tool_id`，仅手枪显示）。
+- **#2 快豆 4 阶段**：`Carrot.glb`（Poly by Google，CC-BY 3.0）→ `PlotVisual`；4 阶段由逻辑信号驱动：发芽 0.30 / 成长 0.40→1.0 / 成熟 1.0 / 变异预警 1.0+抖动+红调；成熟株高 0.85m。
+- **#3 豆怪**：`CarrotCharacter.glb`（Polygonal Mind，许可文本待补）→ `MonsterVisual` + `Monster.gd` 迁移为三层契约（逻辑只发 `hurt/died` 信号；视觉做程序化浮动/受击闪红/死亡粒子；无骨骼动画）。
+- **#4 VFX**：Kenney Particle Pack（CC0）`spark_04.png` → `Scenes/VFX/KillBurst.tscn`（一次性粒子，怪物死亡时生成，播完自释放）。
+- **+1 音效**：Kenney Voiceover Pack: Fighter（CC0）`kill_it.ogg` → 击杀确认音占位，经 `VisualController.event_sfx = {"died": "kill_it"}` → `Sfx.play_by_name()` 接入。
+- 许可：Kenney 两包 CC0 已确认；Pistol/Carrot Character 的 Poly Pizza 页面许可文本待补（已按保守署名先登记）。
+- 风格：按 `docs/ART_BIBLE.md` 拟选路线 B（Low-poly 低模平色），**待用户确认后冻结**，M3 起不中途换路线。

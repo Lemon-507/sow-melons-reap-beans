@@ -8,12 +8,15 @@ extends Node
 const SHOT_PATH := "res://Assets/Audio/SFX/shot.wav"
 const HURT_PATH := "res://Assets/Audio/SFX/hurt.wav"
 const RECYCLE_PATH := "res://Assets/Audio/SFX/recycle.wav"
+## M2 四件套 #5：Kenney Voiceover Pack (Fighter) CC0 的击杀确认音（占位，M5 再换正式音效）
+const KILL_PATH := "res://Assets/Audio/SFX/kill_it.ogg"
 
 const VOICE_COUNT := 6
 
 var _shot: AudioStream = null
 var _hurt: AudioStream = null
 var _recycle: AudioStream = null
+var _kill: AudioStream = null
 var _players: Array[AudioStreamPlayer] = []
 
 
@@ -21,6 +24,7 @@ func _ready() -> void:
 	_shot = load(SHOT_PATH) as AudioStream
 	_hurt = load(HURT_PATH) as AudioStream
 	_recycle = load(RECYCLE_PATH) as AudioStream
+	_kill = load(KILL_PATH) as AudioStream
 	for index in range(VOICE_COUNT):
 		var player := AudioStreamPlayer.new()
 		add_child(player)
@@ -48,6 +52,8 @@ func play_by_name(sound_name: String) -> void:
 			play_hurt()
 		"recycle":
 			play_recycle()
+		"kill_it":
+			_play(_kill, -3.0)
 		_:
 			push_warning("[Sfx] 未知音效名: " + sound_name)
 

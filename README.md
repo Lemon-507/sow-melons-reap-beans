@@ -9,7 +9,7 @@
 |---|---|---|
 | M0 基建 | 固定 Godot 4.8 引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | ✅ 完成（commit `ba2b198`，`check` PASS，0 project errors） |
 | M1 玩法移植 | 旧仓 v0.5.0 逻辑 / 灰盒几何 / 资源 / 10 个测试移植 | ✅ 完成（commit `4790c96`：10/10 测试 PASS / 178 断言 / 0 FAIL，`check` PASS） |
-| M2 美术管线 Spike | 四件套资产管线 + 逻辑/视觉/碰撞三层拆分（D-008） | 🚧 进行中（三层拆分脚手架已落地；四件套 2/4，见 [docs/ASSET_LIST.md](docs/ASSET_LIST.md)） |
+| M2 美术管线 Spike | 四件套资产管线 + 逻辑/视觉/碰撞三层拆分（D-008） | 🚧 四件套 4/4 + 1 音效已接入（11/11 测试 PASS）；待风格冻结与试玩反馈 |
 | M3–M6 | 资产量产 → Art Pass → 体验打磨 → 作品集包装 | ⏳ 未开始 |
 
 > 里程碑与 M1 映射见 [docs/VS_PLAN.md](docs/VS_PLAN.md)，技术规格见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md)；旧仓 `D:\GameDev\sow-melons`（tag `v0.5.0`）只读，仅作移植来源与回归基准。
@@ -61,6 +61,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 | `docs/DECISIONS.md` | 关键决策 D-001 ~ D-007 |
 | `docs/ASSET_LIST.md` | M2 四件套素材下载清单（候选来源 / 许可 / 交付规格） |
 | `docs/ARCH_LAYERS.md` | 三层拆分架构契约（逻辑 / Visual / 碰撞，D-008）与迁移状态 |
+| `docs/ART_BIBLE.md` / `docs/ART_PIPELINE.md` | 风格草案（待冻结）与 M2 资产管线验证结果 |
 | `docs/audits/` | 独立验证报告：`M0_AUDIT.md`（静态）· `M1_AUDIT.md`（动态，含 178 断言复核） |
 | [Assets/Licenses/CREDITS.md](Assets/Licenses/CREDITS.md) | 第三方素材许可清单（逐文件） |
 | `Scenes/` `Scripts/` `Resources/` | 场景、GDScript、作物数据 `.tres` |
