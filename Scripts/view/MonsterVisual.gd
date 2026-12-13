@@ -7,6 +7,9 @@ extends Node3D
 ## 逻辑只通过 hurt / died 信号通知；本脚本不修改 HP / 速度 / 判定。
 
 const VFX_SCENE := preload("res://Scenes/VFX/KillBurst.tscn")
+## 怪物逻辑根是 CharacterBody3D，静止时原点在地面上方 0.8m（胶囊中心）；
+## 模型脚底在自身原点，所以 Visual 要下沉 0.8 让脚底贴地。
+const FEET_OFFSET := -0.8
 
 var entity: Node3D = null
 
@@ -34,7 +37,7 @@ func _process(delta: float) -> void:
 		speed = entity.velocity.length()
 	if _model != null:
 		var bob := absf(sin(_phase * 9.0)) * 0.05 * clampf(speed / 3.5, 0.0, 1.0)
-		_model.position.y = bob
+		_model.position.y = FEET_OFFSET + bob
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(_flash_timer - delta, 0.0)
 		_apply_tint(Color(1.0, 0.35, 0.3) if _flash_timer > 0.0 else Color.WHITE)
@@ -57,7 +60,7 @@ func _spawn_kill_burst() -> void:
 	var burst := VFX_SCENE.instantiate()
 	scene_root.add_child(burst)
 	if burst is Node3D:
-		var at := global_position + Vector3(0.0, 0.8, 0.0)
+		var at := global_position
 		(burst as Node3D).global_position = at
 
 

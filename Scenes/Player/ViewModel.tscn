@@ -9,4 +9,3 @@ script = ExtResource("1_script")
 [node name="Mount" type="Node3D" parent="."]
 
 [node name="Pistol" parent="Mount" instance=ExtResource("2_pistol")]
-transform = Transform3D(0, 0, -0.121, 0, 0.121, 0, 0.121, 0, 0, 0.0, 0.0, 0.065)
