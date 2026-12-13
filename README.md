@@ -10,12 +10,12 @@
 | M0 基建 | 固定 Godot 4.8 引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | ✅ 完成（commit `ba2b198`，`check` PASS，0 project errors） |
 | M1 玩法移植 | 旧仓 v0.5.0 逻辑 / 灰盒几何 / 资源 / 10 个测试移植 | ✅ 完成（commit `4790c96`：10/10 测试 PASS / 178 断言 / 0 FAIL，`check` PASS） |
 | M2 美术管线 Spike | 四件套资产管线 + 逻辑/视觉/碰撞三层拆分（D-008） | ✅ 完成（四件套 4/4 + 音效接入；风格已冻结路线 B；11/11 测试 PASS） |
-| M3 资产量产 | 工具 / 作物 / 怪物 / BOSS / 环境 / UI 成套资产（美术方向已冻结） | 🚧 进行中：四工具 ViewModel 齐全（含喷壶）、BOSS 霸主植物已接入；环境套件暂缓 |
+| M3 资产量产 | 武器/怪物/BOSS/环境/UI 成套资产（美术方向已冻结） | 🚧 进行中：武器链（草叉→手枪→步枪）与 BOSS 霸主植物已接入；环境套件暂缓 |
 | M4–M6 | Art Pass → 体验打磨 → 作品集包装 | ⏳ 未开始 |
 
-> 里程碑与 M1 映射见 [docs/VS_PLAN.md](docs/VS_PLAN.md)，技术规格见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md)；旧仓 `D:\GameDev\sow-melons`（tag `v0.5.0`）只读，仅作移植来源与回归基准。
+> **2026-12-13 玩法改版（D-015，用户授权）**：删除霰弹枪/肉瓜/瓜怪；武器链 **草叉 → 手枪 → 步枪**；初始 0 金，地上采蘑菇（每朵回收站卖 20 金）；手枪 150 金，步枪 300 金 + 消耗 1 个豆怪核心。详见 [docs/DECISIONS.md](docs/DECISIONS.md) D-015。\n>\n> 里程碑与 M1 映射见 [docs/VS_PLAN.md](docs/VS_PLAN.md)，技术规格见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md)；旧仓 `D:\GameDev\sow-melons`（tag `v0.5.0`）只读，仅作移植来源与历史回归基准。
 >
-> **M1 验收证据**：`check` 工程错误 0 条（唯一噪声为白名单内证书库读取）；10/10 headless 测试 PASS（178 断言、0 FAIL）；57/57 移植文件与旧仓 v0.5.0 逐字节一致（`CropGrowth.gd` / `CropData.gd` / `RunState.gd` SHA256 相同）；灰盒截图 `docs/images/m1_{overview,spawn_view,interact_plot}.png`；用户实机手感试玩待执行（`dev.ps1 run`）。
+> **M1 验收证据（历史，D-015 改版后测试已更新）**：`check` 工程错误 0 条（唯一噪声为白名单内证书库读取）；M1 当时 10/10 headless 测试 PASS（178 断言、0 FAIL）；57/57 移植文件与旧仓 v0.5.0 逐字节一致（`CropGrowth.gd` / `CropData.gd` / `RunState.gd` SHA256 相同）；灰盒截图 `docs/images/m1_{overview,spawn_view,interact_plot}.png`；用户实机手感试玩待执行（`dev.ps1 run`）。
 
 ## 快速开始
 
@@ -36,10 +36,10 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 | 操作 | 按键 | 说明 |
 |---|---|---|
 | 移动 / 冲刺 / 跳跃 | `WASD` / `Shift` / `Space` | 走速 4.5 m/s；冲刺 ×1.6；跳高 1.2 m（含 coyote / 缓冲） |
-| 交互 / 拾取 | `E` | 种植、收割、回收站、商店、BOSS 仪式 |
-| 使用工具 | 鼠标左键 | 喷壶浇水 / 手枪 / 霰弹枪 / 锄头 |
+| 交互 / 拾取 | `E` | 种植、收割、回收站（卖核心/蘑菇）、商店、BOSS 仪式 |
+| 使用工具 | 鼠标左键 | 草叉近战 / 手枪 / 步枪 / 喷壶浇水 |
 | 切换种子 / 施肥 | `Q` / `F` | `Q` 循环种子；`F` 消耗肥料 +10 品质（每株最多 2 次） |
-| 快捷栏 | `1` `2` `3` `4` | 手枪 / 喷壶 / 锄头 / 霰弹枪 |
+| 快捷栏 | `1` `2` `3` `4` | 草叉 / 喷壶 / 手枪 / 步枪（手枪需购买；步枪需 300 金 + 1 个豆怪核心） |
 | 重开整局 | `R` | 死亡 / 通关后重置整局 |
 | 关闭面板 | `ESC` | 关闭商店 / 通关结算（失败面板不可关闭） |
 

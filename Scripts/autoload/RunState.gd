@@ -1,28 +1,30 @@
 extends Node
-## 单局状态（M2 最小版）
+## 单局状态（M3 改版后）
 ##
-## M2 只包含金币、临时测试种子库存、当前选中种子；M3 扩充武器/HP，M5 加计时。
+## 设计变更 D-015（用户授权）：删除霰弹枪与肉瓜；武器链 = 草叉 → 手枪 → 步枪；
+## 初始 0 金、草叉+喷壶；地上随机刷新小蘑菇，采集后在回收站每朵卖 20 金；
+## 手枪 150 金商店购买；步枪 300 金且必须持有 1 个豆怪核心（购买时消耗）。
 ## 金币与库存都是运行时状态，不做存档（MVP_SPEC §1 明确无存档）。
 
 signal seed_changed()
 signal health_changed(current: int, max_hp: int)
 
+## 作物数据（改版后只有快豆）
 const CROPS := {
 	"bean": preload("res://Resources/Crops/bean.tres"),
-	"melon": preload("res://Resources/Crops/melon.tres"),
 }
-const SEED_ORDER: Array[String] = ["bean", "melon"]
-## 装备槽顺序（1~4 切换）；霰弹枪 M3 商店购买
-const TOOL_SLOTS: Array[String] = ["pistol", "watering_can", "hoe", "shotgun"]
+const SEED_ORDER: Array[String] = ["bean"]
+## 装备槽顺序（1~4 切换）：1 草叉 / 2 喷壶 / 3 手枪 / 4 步枪
+const TOOL_SLOTS: Array[String] = ["pitchfork", "watering_can", "pistol", "rifle"]
 const TOOL_NAMES := {
-	"pistol": "手枪",
+	"pitchfork": "草叉",
 	"watering_can": "喷壶",
-	"hoe": "锄头",
-	"shotgun": "霰弹枪",
+	"pistol": "手枪",
+	"rifle": "步枪",
 }
 
-## 初始金币（MVP_SPEC §10）
-var gold: int = 150
+## 改版后初始金币 0：靠采集蘑菇/卖作物启动（D-015）
+var gold: int = 0
 ## 玩家生命（MVP_SPEC §7.2；死亡/重开完整逻辑 M5）
 const MAX_HP := 100
 var hp: int = MAX_HP
@@ -31,24 +33,28 @@ var run_time: float = 0.0
 var run_active: bool = true
 ## 背包中的回收核心价值列表（M3：每个核心已在掉落时按品质算好金币）
 var core_values: Array[int] = []
-## M3 起种子/肥料全部从商店购买（规格 §10 初始无种子）
-var seed_stock: Dictionary = {"bean": 0, "melon": 0, "boss": 0}
+## 背包中的蘑菇数量（M3 改版：地上刷新，回收站每朵 20 金）
+var mushroom_count: int = 0
+## M3 起种子/肥料全部从商店购买（初始无种子；仅快豆 + 霸主种子）
+var seed_stock: Dictionary = {"bean": 0, "boss": 0}
 var selected_seed_id: String = "bean"
-## 初始装备（MVP_SPEC §3.1：手枪/喷壶/锄头）；M2 默认拿喷壶方便照料
-var owned_tools: Array[String] = ["pistol", "watering_can", "hoe"]
-var current_tool_id: String = "watering_can"
-## M2 临时肥料库存（M3 起改为商店购买）
+## 初始装备（D-015：草叉 + 喷壶；手枪需购买）
+var owned_tools: Array[String] = ["pitchfork", "watering_can"]
+var current_tool_id: String = "pitchfork"
 var fertilizer_count: int = 0
 
-## 商店商品（MVP_SPEC §8）
+## 商店商品（D-015 改版）
 const SHOP_ITEMS := {
 	"boss_seed": {"name": "霸主种子", "price": 250, "desc": "M4 boss 专用"},
-	"shotgun": {"name": "霰弹枪", "price": 150, "desc": "5 弹丸 × 8 伤害"},
+	"pistol": {"name": "手枪", "price": 150, "desc": "10 伤害 / 12 发 / 换弹 1.2s"},
+	"rifle": {"name": "步枪", "price": 300, "desc": "25 伤害 / 8 发；需持有 1 个豆怪核心（购买消耗）"},
 	"fertilizer": {"name": "肥料", "price": 15, "desc": "施肥 +10 品质"},
 	"medkit": {"name": "医疗包", "price": 30, "desc": "立即回 50 HP"},
 	"bean_seed": {"name": "快豆种子", "price": 20, "desc": "快豆 ×1"},
-	"melon_seed": {"name": "肉瓜种子", "price": 45, "desc": "肉瓜 ×1"},
 }
+
+## 蘑菇单价（回收站出售）
+const MUSHROOM_PRICE := 20
 
 
 func get_crop(id: String) -> CropData:
@@ -79,6 +85,27 @@ func add_gold(amount: int) -> void:
 	gold = maxi(gold + amount, 0)
 
 
+## 采集蘑菇（D-015）：进背包，回收站出售
+func add_mushroom(count: int = 1) -> void:
+	mushroom_count = maxi(mushroom_count + count, 0)
+
+
+## 蘑菇总价值（回收站结算用）
+func mushroom_total_gold() -> int:
+	return mushroom_count * MUSHROOM_PRICE
+
+
+## 回收站出售全部蘑菇，返回 {count, gold}
+func sell_mushrooms() -> Dictionary:
+	var count := mushroom_count
+	if count <= 0:
+		return {"count": 0, "gold": 0}
+	var total := count * MUSHROOM_PRICE
+	mushroom_count = 0
+	add_gold(total)
+	return {"count": count, "gold": total}
+
+
 ## 受到伤害（M3-S1）；返回剩余 HP
 func damage(amount: int) -> int:
 	if amount <= 0:
@@ -102,12 +129,13 @@ func reset_health() -> void:
 
 ## M5：重开整局时重置所有单局状态（金币/库存/装备/计时/血量）
 func reset_run() -> void:
-	gold = 150
+	gold = 0
 	core_values.clear()
-	seed_stock = {"bean": 0, "melon": 0, "boss": 0}
+	mushroom_count = 0
+	seed_stock = {"bean": 0, "boss": 0}
 	selected_seed_id = "bean"
-	owned_tools = ["pistol", "watering_can", "hoe"]
-	current_tool_id = "watering_can"
+	owned_tools = ["pitchfork", "watering_can"]
+	current_tool_id = "pitchfork"
 	fertilizer_count = 0
 	run_time = 0.0
 	run_active = true
@@ -149,7 +177,7 @@ func recycle_cores() -> Dictionary:
 	return {"count": count, "gold": total}
 
 
-## 消耗 1 个回收核心（M4 boss 养育仪式投喂；其价值一并消耗）
+## 消耗 1 个回收核心（M4 boss 养育仪式投喂 / D-015 步枪购买门槛）
 func consume_core() -> bool:
 	if core_values.is_empty():
 		return false
@@ -175,31 +203,36 @@ func compute_rating() -> String:
 	return "C"
 
 
-## 商店购买（M3）：成功返回空字符串，失败返回给玩家看的原因
+## 商店购买（M3 改版）：成功返回空字符串，失败返回给玩家看的原因
 func buy_item(item_id: String) -> String:
 	var item: Dictionary = SHOP_ITEMS.get(item_id, {})
 	if item.is_empty():
 		return "未知商品"
+	if item_id in ["pistol", "rifle"] and owned_tools.has(item_id):
+		return "已拥有%s" % str(item["name"])
+	# 步枪门槛：必须持有 1 个豆怪核心（购买时消耗，D-015）
+	if item_id == "rifle" and core_count() <= 0:
+		return "需要 1 个豆怪核心（击败变异怪掉落）才能购买步枪"
 	var price: int = int(item["price"])
-	if item_id == "shotgun" and owned_tools.has("shotgun"):
-		return "已拥有霰弹枪"
 	if gold < price:
 		return "金币不足（需要 %d 金）" % price
 	gold -= price
 	match item_id:
 		"boss_seed":
 			seed_stock["boss"] = seed_count("boss") + 1
-		"shotgun":
-			owned_tools.append("shotgun")
-			select_tool_by_id("shotgun")
+		"pistol":
+			owned_tools.append("pistol")
+			select_tool_by_id("pistol")
+		"rifle":
+			consume_core()
+			owned_tools.append("rifle")
+			select_tool_by_id("rifle")
 		"fertilizer":
 			fertilizer_count += 1
 		"medkit":
 			heal(50)
 		"bean_seed":
 			seed_stock["bean"] = seed_count("bean") + 1
-		"melon_seed":
-			seed_stock["melon"] = seed_count("melon") + 1
 	return ""
 
 
@@ -220,15 +253,15 @@ func cycle_seed() -> void:
 func get_seed_info_text() -> String:
 	var crop := selected_crop()
 	var tool_name := current_tool_name()
-	if crop == null:
-		return "工具：%s [1-4]   种子：无 [Q]   核心 %d   肥料 %d" % [tool_name, core_count(), fertilizer_count]
-	return "工具：%s [1-4]   种子：%s x%d [Q]   核心 %d   肥料 %d" % [
+	var base := "工具：%s [1-4]   种子：%s x%d [Q]   核心 %d   蘑菇 %d   肥料 %d" % [
 		tool_name,
-		crop.display_name,
+		crop.display_name if crop != null else "无",
 		seed_count(selected_seed_id),
 		core_count(),
+		mushroom_count,
 		fertilizer_count,
 	]
+	return base
 
 
 ## 当前工具显示名

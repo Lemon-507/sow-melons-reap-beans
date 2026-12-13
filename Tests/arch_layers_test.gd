@@ -9,6 +9,7 @@ extends Node
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
+const MUSHROOM_SCENE := preload("res://Scenes/Props/Mushroom.tscn")
 const PEST_SCENE := preload("res://Scenes/Props/Pest.tscn")
 
 var _failed: bool = false
@@ -22,6 +23,7 @@ func _ready() -> void:
 	_check_common(BOSS_SCENE, "Boss.tscn")
 	_check_boss_contract(BOSS_SCENE)
 	_check_pest_contract(PEST_SCENE)
+	_check_mushroom_contract(MUSHROOM_SCENE)
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -95,6 +97,19 @@ func _check_pest_contract(scene: PackedScene) -> void:
 	_expect(pest.has_method("get_aim_plot"), "Pest.tscn 保留瞄准解析 get_aim_plot()")
 	pest.queue_free()
 
+
+## 小蘑菇：轻量采集物（Area3D 逻辑根 + Visual，碰撞层 2，属于 mushrooms 组）
+func _check_mushroom_contract(scene: PackedScene) -> void:
+	var mushroom: Node = scene.instantiate()
+	add_child(mushroom)
+	_expect(mushroom is Area3D, "Mushroom.tscn 逻辑根是 Area3D")
+	var visual: Node = mushroom.get_node_or_null("Visual")
+	_expect(visual != null, "Mushroom.tscn 有 Visual 子节点")
+	if visual != null:
+		_expect(not _has_collision(visual), "Mushroom.tscn Visual 层不含碰撞体")
+	_expect(mushroom.collision_layer == 2, "Mushroom.tscn 碰撞在 layer 2（实际 %d）" % mushroom.collision_layer)
+	_expect(mushroom.is_in_group("mushrooms"), "Mushroom.tscn 加入 mushrooms 组")
+	mushroom.queue_free()
 
 func _has_collision(node: Node) -> bool:
 	if node == null:

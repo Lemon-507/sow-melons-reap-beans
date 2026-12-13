@@ -5,10 +5,10 @@ extends Node
 ##          -Scene res://Tests/m2_growth_test.tscn -Frames 600 -NoImport
 ##
 ## 覆盖：阶段时间线（发芽 5s / 成长 / 成熟 5s 窗口 / 异变预警 5s / 怪物）、
-## 缺水 x1.5 耗时与品质扣分、施肥上限、虫害清理、care_score、提前收割价、肉瓜需水 2 格。
+## 缺水 x1.5 耗时与品质扣分、施肥上限、虫害清理、care_score、提前收割价（D-015 后仅快豆）。
 
 const BEAN: CropData = preload("res://Resources/Crops/bean.tres")
-const MELON: CropData = preload("res://Resources/Crops/melon.tres")
+
 
 var _failed: bool = false
 
@@ -17,7 +17,7 @@ func _ready() -> void:
 	_test_timeline(BEAN)
 	_test_water_penalty(BEAN)
 	_test_care_and_early_harvest(BEAN)
-	_test_melon_requirements(MELON)
+
 	_test_pest_spawn()
 	print("[m2_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
@@ -91,33 +91,9 @@ func _test_care_and_early_harvest(crop: CropData) -> void:
 	_expect_int("harvest on empty returns 0", g.harvest_early(), 0)
 
 
-func _test_melon_requirements(crop: CropData) -> void:
-	var g := CropGrowth.new()
-	g.plant(crop)
-	g.tick(5.1)
-	_expect_bool("melon water 1/2", g.water(), true)
-	# 5s 冷却内不能再浇
-	_expect_bool("melon water blocked by cooldown", g.water(), false)
-	g.tick(5.1)
-	_expect_bool("melon water 2/2", g.water(), true)
-	g.fertilize()
-	g.fertilize()
-	g.tick(25.1)
-	_expect_state("melon mature", g, CropGrowth.State.MATURE)
-	_expect_bool("melon watered_ok", g.watered_ok, true)
-	_expect_int("melon care_score", g.compute_care_score(), 100)
 
 
 func _test_pest_spawn() -> void:
-	# 肉瓜 pest_spawn_chance=1.0：必定生成 1~2 只，且数量与 pest_count 一致
-	var melon_rng := RandomNumberGenerator.new()
-	melon_rng.seed = 42
-	var melon_growth := CropGrowth.new()
-	melon_growth.plant(MELON)
-	melon_growth.tick(5.1)
-	var melon_pests := melon_growth.try_spawn_pests(melon_rng)
-	_expect_bool("melon pests in range", melon_pests >= 1 and melon_pests <= 2, true)
-	_expect_int("melon pest_count synced", melon_growth.pest_count, melon_pests)
 
 	# 快豆 pest_spawn_chance=0.4：多个种子下应同时出现"有虫/无虫"，验证概率分支
 	var spawned := 0

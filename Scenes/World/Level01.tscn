@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/UI/HUD.tscn" id="6_hud"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/ShopPanel.tscn" id="7_shop_panel"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/ResultPanel.tscn" id="8_result_panel"]
+[ext_resource type="Script" path="res://Scripts/systems/MushroomSpawner.gd" id="9_mushroom_spawner"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -104,6 +105,9 @@ environment = SubResource("Environment_main")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 shadow_enabled = true
+
+[node name="MushroomSpawner" type="Node3D" parent="."]
+script = ExtResource("9_mushroom_spawner")
 
 [node name="Geometry" type="Node3D" parent="."]
 

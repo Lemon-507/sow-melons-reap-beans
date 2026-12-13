@@ -17,7 +17,7 @@ var _gold_before_harvest: int = 0
 func _ready() -> void:
 	# M3 起初始库存为 0（商店购买）；测试直接注入库存
 	RunState.seed_stock["bean"] = 3
-	RunState.seed_stock["melon"] = 2
+
 	RunState.selected_seed_id = "bean"
 	RunState.fertilizer_count = 5
 	_plot = PLOT_SCENE.instantiate()
@@ -66,13 +66,14 @@ func _test_harvest_settlement() -> void:
 
 
 func _test_monster_placeholder() -> void:
-	RunState.select_seed("melon")
+	# D-015：仅快豆；浇水后 5s 发芽 + 25s 成长 + 5s 窗口 + 5s 预警 ≈ 42s 进入怪物
+	RunState.select_seed("bean")
 	_plot.interact(null)
-	# 肉瓜 30s；未浇水会 x1.5 延长，窗口 5s + 预警 5s，共推 150s 确保进入怪物
-	_plot.debug_advance(150.0)
+	_plot.water_crop()
+	_plot.debug_advance(42.0)
 	var prompt: String = str(_plot.get_prompt(null))
 	_expect_contains("monster prompt", prompt, "怪物")
-	_expect_contains("monster hp in prompt", prompt, "HP 80")
+	_expect_contains("monster hp in prompt", prompt, "HP 30")
 	_expect_contains("monster status", _plot.get_crop_status_text(), "怪物")
 	_plot.interact(null)
 

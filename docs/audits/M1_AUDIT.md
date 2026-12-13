@@ -13,6 +13,10 @@
 - **审计隔离**：未修改任何已跟踪文件；仅新建 `docs/audits/M0_AUDIT.md`、`docs/audits/M1_AUDIT.md`；
   引擎写 `logs/`、`.godot/`、`.engine_data/`、`Tests/_tmp/` 属允许范围。审计中导入生成、已清理的 untracked 文件见问题 M1-01。
 
+> ⚠️ 注：本文针对 **M1 移植态（旧 v0.5.0 玩法）** 的历史验证。2026-12-13 用户授权的 D-015 改版
+> （删霰弹枪/肉瓜/瓜怪、武器链草叉→手枪→步枪、蘑菇经济、步枪核心门槛）已改变部分数值与商店项，
+> 新的回归基线见 `Tests/` 与 `docs/DECISIONS.md` D-015。
+
 ## 结论：**PASS-with-issues**
 
 M1 的 9 项验收全部通过：**主场景 check PASS（0 工程错误）**、**10/10 测试 PASS（178 条 OK / 0 FAIL）**、

@@ -22,8 +22,8 @@
 
 | 文件 | 映射 | 技术档案 |
 |---|---|---|
-| `Assault_Rifle.glb`（Zsky，CC-BY 3.0） | M3 霰弹枪 viewmodel 占位 | 968 tris、3 材质、AABB 0.272×1.495×4.627（外层 ×0.195 至 0.9m） |
-| `Pitchfork.glb`（Poly by Google，CC-BY 3.0） | M3 锄头（近战工具）viewmodel 占位 | 600 tris、4 材质、AABB 1.021×0.205×6.629（外层 ×0.24 至 1.6m） |
+| `Assault_Rifle.glb`（Zsky，CC-BY 3.0） | **步枪**（D-015 正式武器，草叉→手枪→步枪） | 968 tris、3 材质、AABB 0.272×1.495×4.627（外层 ×0.195 至 0.9m） |
+| `Pitchfork.glb`（Poly by Google，CC-BY 3.0） | **草叉**（D-015 初始近战武器，可攻击） | 600 tris、4 材质、AABB 1.021×0.205×6.629（外层 ×0.18，斜握姿态） |
 
 **游戏武器槽位 vs 资产**（MVP 槽位：手枪 / 喷壶 / 锄头 / 霰弹枪）：`Pistol`→手枪（M2 已接入）；
 `Pitchfork`→锄头（M3）；`Assault_Rifle`→霰弹枪占位（M3 换正式模型）；`喷壶`模型待 M3 补。
@@ -99,7 +99,7 @@
 > - ✅ **BOSS 霸主植物** = `Pumpkin.glb`（CreativeTrio，Public domain/CC0）→ 已接入 BossVisual（自动归一 2.6m + 贴地 + 材质染色）
 > - ✅ **喷壶 viewmodel** = `WaterCan.glb`（Zoe XR，CC-BY 3.0）→ 已加入 `TOOL_MODELS["watering_can"]`
 > - ⏸ **环境套件**：用户暂缓（M4 亲手布局前再下载）
-> - 下一步 P1：正式霰弹枪/锄头、肉瓜作物、瓜怪、害虫（可随时继续下载）'
+> - 下一步：**武器/BOSS 资产已齐**（草叉/手枪/步枪/喷壶/BOSS 植物）；仅剩可选害虫模型与暂缓的环境套件。D-015 改版后不再需要霰弹枪/肉瓜/瓜怪资产。'
 
 > 只下 **P0** 三样即可开始 M3 第一批；每包放 `Assets/_inbox/<pack名>/` + `SOURCE.txt`。
 > 所有资产必须：低多边形扁平色、`.glb` 优先、贴图 ≤512（硬上限 1024）、成套同作者、许可 CC0/明确 CC-BY。
@@ -110,12 +110,9 @@
 | **P0** | BOSS 模型 | 1 个大型低模怪物/巨型蔬菜，静态即可（3–4m 由包装放大） | Quaternius 怪物/巨型包；Poly Pizza 搜 monster/boss 筛 CC0 | M4 两阶段 BOSS（程序化动作 + 预警贴花） |
 | **P0** | 环境套件 | 地面/围栏/高台/掩体/商店/回收站/装饰 一套 | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | M3 场景美术（碰撞沿用旧尺寸） |
 | **P0** | 喷壶 viewmodel | 1 个低模浇水壶/喷壶（第一人称） | Kenney 3D 道具 / Poly Pizza 筛 CC0 | 玩家第 2 工具 viewmodel |
-| P1 | 正式霰弹枪 / 锄头 | 替换 Assault_Rifle / Pitchfork 占位（若占位造型可接受可保留） | Kenney Blaster Kit（CC0）；Poly Pizza CC0 | 玩家 3/4 工具 viewmodel |
-| P1 | 肉瓜作物模型 | 圆瓜/果实类低模，4 阶段用缩放/换色 | Quaternius 植物/食物包；Kenney Food Kit（CC0） | 第 2 种作物（瓜怪前身） |
-| P1 | 瓜怪模型 | 圆胖怪物/角色，与豆怪同风格（同角色换色也可） | Quaternius 怪物包；Poly Pizza 筛 CC0 | 第 2 种怪物 |
-| P1 | 害虫模型 | 小虫/甲虫低模（或 M3 用程序化小球 + 贴图，后续再换） | Kenney / Poly Pizza CC0 | 虫害玩法视觉 |
+| P1 | 害虫模型（可选） | 小虫/甲虫低模（当前 Pest 为灰盒红球，可先用程序化小球） | Kenney / Poly Pizza CC0 | 虫害玩法视觉 |
 | P2（M5） | UI 套件 + 字体 | Kenney UI Pack（CC0）+ Google Fonts（OFL） | Kenney、Google Fonts | 菜单/HUD/Credits |
 | P2（M5） | 正式音效 + 音乐 | 射击/受击/回收/UI/农务 等 ~25 音效 + 循环音乐（CC0） | Kenney Audio（CC0）、Freesound 筛 CC0 | 音频正式接入 + AudioBus |
 
-**M3 实施顺序（建议）**：P0 到货 → 环境套件先替换灰盒（M4 Art Pass 你亲手布局）→ 喷壶/霰弹枪 viewmodel → 肉瓜/瓜怪 → 害虫 → BOSS（M4）。
+**M3 实施顺序（D-015 更新）**：武器链 3 模型 + 喷壶 + BOSS 植物已接入；环境套件暂缓（M4 布局前再下）；害虫模型可选；随后进入 M4 Art Pass。
 **注意**：M3 资产量大，按类别一批一批下、一批批验收，不要一次性下载全部；风格不符的宁可换件（D-013）。

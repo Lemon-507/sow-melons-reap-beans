@@ -1,14 +1,14 @@
 extends Node
 class_name PlayerTool
-## 手持工具/武器（M3）
+## 手持工具/武器（M3 改版，D-015）
 ##
-## - 左键（tool_use）：喷壶浇水 / 手枪射击 / 霰弹枪射击 / 锄头占位
+## - 左键（tool_use）：草叉近战 / 手枪射击 / 步枪射击 / 喷壶浇水
 ## - F（fertilize）：靠近作物施肥
-## - 1~4（hotbar_N）：切换装备槽（霰弹枪需 M3 商店购买）
+## - 1~4（hotbar_N）：草叉 / 喷壶 / 手枪 / 步枪（手枪需商店购买，步枪需 300 金 + 1 个豆怪核心）
 ## - 每帧：相机射线读取瞄准地块状态（水/肥/虫/怪物 HP）推给 HUD；武器弹药显示
 ##
-## 武器参数为 M3 初版（正式平衡 M5 校准）：手枪 10 伤害/12 发/换弹 1.2s；
-## 霰弹枪 5 弹丸 × 8 伤害/5 发/换弹 1.6s。
+## 武器参数（D-015）：手枪 10 伤害/12 发/换弹 1.2s；步枪 25 伤害/8 发/换弹 1.6s；
+## 草叉近战 15 伤害 / 2.2m / 0.6s 冷却。
 
 @export var player: CharacterBody3D
 @export var camera: Camera3D
@@ -33,16 +33,21 @@ const WEAPONS := {
 		"magazine": 12,
 		"reload": 1.2,
 	},
-	"shotgun": {
-		"damage": 8,
-		"pellets": 5,
-		"spread": 0.05,
-		"range": 20.0,
-		"cooldown": 0.9,
-		"magazine": 5,
+	"rifle": {
+		"damage": 25,
+		"pellets": 1,
+		"spread": 0.0,
+		"range": 40.0,
+		"cooldown": 0.45,
+		"magazine": 8,
 		"reload": 1.6,
 	},
 }
+
+## 草叉近战参数（D-015）
+const MELEE_DAMAGE := 15
+const MELEE_RANGE := 2.2
+const MELEE_COOLDOWN := 0.6
 
 var _hud: Node = null
 var _ammo: Dictionary = {}
@@ -50,6 +55,7 @@ var _reloading: bool = false
 var _reload_timer: float = 0.0
 var _reload_weapon: String = ""
 var _fire_timer: float = 0.0
+var _melee_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -81,12 +87,12 @@ func debug_use_tool() -> void:
 	match RunState.current_tool_id:
 		"watering_can":
 			_water()
+		"pitchfork":
+			_melee()
 		"pistol":
 			_fire_weapon("pistol")
-		"shotgun":
-			_fire_weapon("shotgun")
-		"hoe":
-			_toast("锄头：M3 暂无用途（M4 养育仪式预留）")
+		"rifle":
+			_fire_weapon("rifle")
 		_:
 			_toast("当前工具：%s" % RunState.current_tool_name())
 
@@ -97,6 +103,8 @@ func debug_fertilize() -> void:
 
 
 func _tick_weapon(delta: float) -> void:
+	if _melee_timer > 0.0:
+		_melee_timer = maxf(_melee_timer - delta, 0.0)
 	if _fire_timer > 0.0:
 		_fire_timer = maxf(_fire_timer - delta, 0.0)
 	if _reloading:
@@ -104,6 +112,20 @@ func _tick_weapon(delta: float) -> void:
 		if _reload_timer <= 0.0:
 			_reloading = false
 			_ammo[_reload_weapon] = int(WEAPONS[_reload_weapon]["magazine"])
+
+
+## 草叉近战（D-015 初始武器）：相机前方 2.2m 内单体伤害
+func _melee() -> void:
+	if _melee_timer > 0.0:
+		return
+	_melee_timer = MELEE_COOLDOWN
+	var hit := _raycast_dir(-camera.global_basis.z, MELEE_RANGE, false, 0xFFFFFFFF)
+	if hit.is_empty():
+		return
+	var collider: Object = hit.get("collider")
+	if collider != null and collider.has_method("take_damage"):
+		collider.call("take_damage", MELEE_DAMAGE)
+		tool_used.emit("pitchfork")
 
 
 func _fire_weapon(weapon_id: String) -> void:

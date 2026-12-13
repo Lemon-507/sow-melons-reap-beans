@@ -117,6 +117,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+
 # ---------------------------------------------------------------- 路径与引擎
 $Root = Split-Path -Parent $PSScriptRoot
 $Logs = Join-Path $Root 'logs'
@@ -507,10 +508,10 @@ switch ($Command) {
     'run' { Run-Game -ScenePath $Scene }
     'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure }
     'import' {
-        $result = Run-ImportStep
-        $issues = Get-LogIssues -Paths @($result.Log, $result.Stdout)
-        Write-IssueReport -Issues $issues -ExtraFiles @($result.Log)
-        if ($result.ExitCode -ne 0) { $script:Failed = $true }
+        $importRun = Run-ImportStep
+        $issues = Get-LogIssues -Paths @($importRun.Log, $importRun.Stdout)
+        Write-IssueReport -Issues $issues -ExtraFiles @($importRun.Log)
+        if ($importRun.ExitCode -ne 0) { $script:Failed = $true }
         Show-Result
     }
     'clean' { Run-Clean }

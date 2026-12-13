@@ -108,3 +108,22 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 
 `Pistol`（Quaternius）与 `Carrot Character`（Polygonal Mind）的 Poly Pizza 素材页**只提供作者、来源 URL 与免费标识，没有可复制的许可文本行**（`Assets/_inbox/SOURCE.txt` 已留档）。处理：① 保留作者/来源 URL/下载日期作为证据；② 游戏内 Credits、README、发布说明按**最保守的 CC-BY 3.0 方式署名**（若实际为 CC0，多署名不违规）；③ 仅用于本项目，不再分发原始素材文件；④ 风险登记：若发布平台要求更严格许可证明，M6 前替换为许可文本明确的同类 CC0 资产（占位替换不影响逻辑/工程）。不再要求用户补文本。
 **后续更新（2026-12-13 晚）**：用户更新 `Assets/_inbox/SOURCE.txt`，其中明确 **Pistol（Quaternius）/ Carrot Character（Polygonal Mind）/ Pumpkin（CreativeTrio）** 属于素材站 **Public domain（CC0）** 区段，另新增 **Water Can（Zoe XR，CC-BY 3.0）**。故 D-014 的"许可文本缺失"风险已解除：现工程内全部第三方素材均为 CC0/Public domain 或明确 CC-BY 3.0；CREDITS 保留作者/来源署名作为礼节（多署名不违规），后续新资产按同一规则登记。
+## D-015 玩法设计改版（用户授权，2026-12-13）
+
+**日期** 2026-12-13 ｜ **状态** 已采纳（用户明确要求；**取代** BOOTSTRAP/MVP_SPEC 中对应"玩法零改动"条目）
+
+用户授权的设计改版，后续关卡/经济/武器均以此为准：
+1. **删除霰弹枪**；**删除肉瓜作物与瓜怪**（工程内仅快豆一种作物、豆怪一种变异怪）。
+2. **武器升级链：草叉 → 手枪 → 步枪**。
+   - 初始携带 **草叉**（近战可攻击：15 伤害 / 2.2m / 0.6s 冷却）+ 喷壶；
+   - **手枪**：商店 150 金购买（参数沿用旧：10 伤害 / 12 发 / 换弹 1.2s）；
+   - **步枪**：商店 300 金购买，且**必须持有 1 个豆怪核心**，**购买时消耗 1 个核心**（参数：25 伤害 / 8 发 / 换弹 1.6s / 单发）。
+3. **初始金币 0**（原 150 金取消）；**地上随机刷新小蘑菇**，靠近自动采集进背包，回收站出售**每朵 20 金**（刷新器 8s 一次、场上上限 6、开局保底 3 朵）。
+4. **快捷栏：1 草叉 / 2 喷壶 / 3 手枪 / 4 步枪**；商店不再出售霰弹枪/肉瓜种子。
+5. 影响：`RunState`（初始状态/商店/蘑菇/重置）、`PlayerTool`（步枪 + 草叉近战，删除霰弹枪）、`RecycleStation`（卖蘑菇）、`HUD`（显示蘑菇）、新增 `Mushroom` + `MushroomSpawner`、ViewModel 映射改名（pitchfork/rifle）、10 个测试按新规则更新。旧仓 v0.5.0 作为历史参考不再逐值对齐。
+
+## D-016 dev.ps1 `import` 子命令修复（PowerShell 变量名冲突）
+
+**日期** 2026-12-13 ｜ **状态** 已采纳
+
+现象：`tools/dev.ps1 import` 在导入完成后报 `Cannot convert value "PSCustomObject" to type "SwitchParameter"`（`check` 子命令正常）。根因定位为 `import` 分支在脚本作用域把导入结果赋给 `$result`，与当前 PowerShell 环境（用户 profile）中的同名变量类型约束冲突；改为局部变量名 `$importRun` 后恢复正常（`check`/`import` 均 PASS）。后续脚本避免在脚本作用域使用 `$result` 等通用变量名。

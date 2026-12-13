@@ -15,8 +15,8 @@ var _failed: bool = false
 
 func _ready() -> void:
 	# M3 起初始库存为 0（商店购买）；测试直接注入库存
-	RunState.seed_stock["melon"] = 2
 	RunState.seed_stock["bean"] = 3
+
 	RunState.selected_seed_id = "bean"
 	_test_run_state_health()
 	_test_monster_stats()
@@ -49,19 +49,16 @@ func _test_monster_stats() -> void:
 	bean.call("take_damage", 20)
 	_expect_bool("bean dead -> queued free", bean.is_queued_for_deletion(), true)
 
-	var melon := MONSTER_SCENE.instantiate()
-	add_child(melon)
-	melon.call("setup", "melon_monster", 80, null)
-	_expect_int("melon hp", int(melon.call("get_hp")), 80)
 
 
 func _test_plot_monster_kill() -> void:
-	RunState.select_seed("melon")
+	# D-015：仅快豆；浇水后约 42s 进入怪物
+	RunState.select_seed("bean")
 	var plot := PLOT_SCENE.instantiate()
 	add_child(plot)
 	plot.interact(null)
-	# 肉瓜 30s（未浇水 x1.5）+ 窗口 5s + 预警 5s：推 150s 确保变异
-	plot.debug_advance(150.0)
+	plot.water_crop()
+	plot.debug_advance(42.0)
 	var prompt: String = str(plot.get_prompt(null))
 	_expect_contains("monster prompt", prompt, "怪物")
 

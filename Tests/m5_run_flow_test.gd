@@ -25,23 +25,25 @@ func _test_reset_run() -> void:
 	RunState.gold = 5
 	RunState.hp = 3
 	RunState.core_values = [150]
-	RunState.seed_stock = {"bean": 2, "melon": 1, "boss": 1}
-	RunState.selected_seed_id = "melon"
-	RunState.owned_tools = ["pistol", "shotgun"]
-	RunState.current_tool_id = "shotgun"
+	RunState.seed_stock = {"bean": 2, "boss": 1}
+	RunState.selected_seed_id = "bean"
+	RunState.owned_tools = ["pistol", "rifle"]
+	RunState.current_tool_id = "rifle"
 	RunState.fertilizer_count = 3
+	RunState.add_mushroom(3)
 	RunState.run_time = 99.0
 	RunState.run_active = false
 
 	RunState.reset_run()
-	_expect_int("reset gold", RunState.gold, 150)
+	_expect_int("reset gold (D-015: 0)", RunState.gold, 0)
 	_expect_int("reset hp", RunState.hp, RunState.MAX_HP)
 	_expect_int("reset cores", RunState.core_count(), 0)
 	_expect_int("reset bean stock", RunState.seed_count("bean"), 0)
 	_expect_int("reset boss stock", RunState.seed_count("boss"), 0)
 	_expect_int("reset fertilizer", RunState.fertilizer_count, 0)
-	_expect_bool("reset tools", RunState.owned_tools == ["pistol", "watering_can", "hoe"], true)
-	_expect_str("reset tool", RunState.current_tool_id, "watering_can")
+	_expect_int("reset mushrooms", RunState.mushroom_count, 0)
+	_expect_bool("reset tools (pitchfork+watering can)", RunState.owned_tools == ["pitchfork", "watering_can"], true)
+	_expect_str("reset tool (pitchfork)", RunState.current_tool_id, "pitchfork")
 	_expect_str("reset seed", RunState.selected_seed_id, "bean")
 	_expect_bool("reset timer", absf(RunState.run_time) < 0.01, true)
 	_expect_bool("reset run active", RunState.run_active, true)

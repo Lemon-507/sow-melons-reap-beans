@@ -32,14 +32,14 @@ docs/            VS_PLAN.md  TECH_SPEC.md  DECISIONS.md  ASSET_LIST.md（M2 起�
 tools/           dev.ps1  build_exe.ps1  gen_app_icon.gd  gen_placeholder_audio.py  make_ico.py  probe_glb.gd
                  engine/（固定引擎，不入 git）
 Scripts/autoload/  RunState.gd  Sfx.gd  DevTools.gd
-Scripts/systems/   CropData.gd  CropGrowth.gd（纯逻辑）
+Scripts/systems/   CropData.gd  CropGrowth.gd（纯逻辑）  MushroomSpawner.gd（蘑菇刷新服务）
 Scripts/player/    PlayerController.gd  InteractionComponent.gd  PlayerTool.gd  ViewModel.gd（第一人称枪视觉）
-Scripts/world/     Interactable.gd Plot.gd BossPlot.gd Monster.gd Boss.gd Pest.gd
+Scripts/world/     Interactable.gd Plot.gd BossPlot.gd Monster.gd Boss.gd Pest.gd Mushroom.gd
                    SporeProjectile.gd CorePickup.gd RecycleStation.gd ShopTerminal.gd
 Scripts/view/      VisualController.gd  PlotVisual.gd  MonsterVisual.gd  BossVisual.gd  OneShotVFX.gd（三层拆分：逻辑信号 → 视觉/音频/粒子桥）
 Scripts/ui/        HUD.gd  ShopPanel.gd  ResultPanel.gd（MainMenu / PauseMenu 待 M5）
 Scenes/World/Level01.tscn   Scenes/World/LevelArtRoot.tscn（环境美术插槽）   Scenes/Player/Player.tscn   Scenes/Player/ViewModel.tscn   Scenes/VFX/KillBurst.tscn
-Scenes/Props/      Plot BossPlot Monster Boss SporeProjectile CorePickup RecycleStation ShopTerminal（Pest 由 Plot 程序化生成）
+Scenes/Props/      Plot BossPlot Monster Boss SporeProjectile CorePickup RecycleStation ShopTerminal Pest Mushroom
 Scenes/Props/Visual/  PlotVisual.tscn  MonsterVisual.tscn  BossVisual.tscn（实体 Visual 子场景；无碰撞，只读逻辑状态）\nScenes/Props/      Pest.tscn（M3 迁移：Area3D 逻辑根 + Visual）
 Scenes/UI/         HUD ShopPanel ResultPanel（MainMenu / PauseMenu 待 M5）
 Assets/_inbox/     用户下载的原始素材包（不入 git，导入后归档）
@@ -112,11 +112,11 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 | # | 测试场景 | 断言要点 |
 |---|---|---|
 | 1 | `m1_movement_test` | 跳高≈1.2m、滞空≈0.64s、走速 4.5、冲刺 7.2 |
-| 2 | `m2_growth_test` | 状态时间线（发芽5 / 窗口5 / 预警5）、缺水×1.5、施肥上限、虫害概率、品质公式、收割价 |
+| 2 | `m2_growth_test` | 状态时间线（发芽5 / 窗口5 / 预警5）、缺水×1.5、施肥上限、虫害概率、品质公式、收割价（D-015 后仅快豆） |
 | 3 | `m2_plot_test` | 种子消耗、浇水 / 施肥上限、HUD 文本、收割金币、怪物提示、瞄准解析 |
 | 4 | `m3_combat_test` | HP 扣血 / 钳制、怪物死亡、地块变异生成怪物、击杀清空 + 掉核心、瞄准解析安全 |
-| 5 | `m3_economy_test` | 核心价值公式、回收结算、商店购买 / 金币 / 初始库存 0 |
-| 6 | `m3_loop_test` | 端到端经济闭环（150→买种→种→打→回收→买霰弹枪 + 霸主种子），断言用实际核心价值之和 |
+| 5 | `m3_economy_test` | 核心价值公式、蘑菇出售（20/朵）、回收结算、商店（手枪 150 / 步枪 300+核心且消耗、初始 0 金、初始装备草叉+喷壶） |
+| 6 | `m3_loop_test` | 端到端经济闭环（D-015：0 金→采蘑菇卖钱→买种→种→打→核心→买手枪→步枪消耗核心→卖剩余核心），断言用实际核心价值 |
 | 7 | `m4_ritual_test` | 仪式顺序 / 消耗 / 5s 破土 / HP3000 / 击败复位 / 结算面板打开 |
 | 8 | `m4_boss_test` | 一阶段命中、暴露伤害×3、二阶段 + 召唤 2 怪、暴露窗口 1.8s、击败释放 |
 | 9 | `m4_result_test` | 评级阈值（S/A/B/C）、面板开关 / 暂停 / 文案 |
@@ -125,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 
 测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS 是 M1 硬门槛**
 （已完成：10/10 PASS、178 条断言 OK、0 FAIL，commit `4790c96`；分项断言数见 [VS_PLAN.md](VS_PLAN.md) §4）。
-M2 起同一入口跑 `arch_layers_test`（当前 11/11 PASS、231 条断言、0 FAIL；arch 测试 53 断言，覆盖 Plot/Monster/Boss/Pest）作为三层拆分回归守卫。
+M2 起同一入口跑 `arch_layers_test`（D-015 改版后当前 11/11 PASS、264 条断言、0 FAIL；arch 测试 58 断言，覆盖 Plot/Monster/Boss/Pest/Mushroom）作为三层拆分回归守卫。
 
 ## 9. 构建与导出：`tools/build_exe.ps1`
 

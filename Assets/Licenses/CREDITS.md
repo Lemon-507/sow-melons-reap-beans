@@ -18,15 +18,15 @@
 
 | 文件名 | 作者 | 来源URL | 许可 | 用途 | 下载日期 | 存放路径 |
 |---|---|---|---|---|---|---|
-| Pistol.glb | Quaternius | https://poly.pizza/m/J3i9KDQ3kt | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **M2 四件套 #1** 玩家枪 viewmodel（第一人称，仅枪无手臂；未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/Pistol/`（本地，不入 git） |
-| Carrot.glb | Poly by Google | https://poly.pizza/m/3oFkNid6ofx | **CC-BY 3.0**（须署名） | **M2 四件套 #2** 快豆作物 4 阶段占位模型（用户指定；按阶段缩放/换色） | 2026-12-13 | `Assets/Models/Crops/Carrot/`（本地，不入 git） |
-| CarrotCharacter.glb | Polygonal Mind | https://poly.pizza/m/iLXK3xuc0y | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **M2 四件套 #3** 豆怪/瓜怪占位模型（无骨骼动画 → 程序化动作） | 2026-12-13 | `Assets/Models/Monsters/CarrotCharacter/`（本地，不入 git） |
-| **Pumpkin.glb** | **CreativeTrio** | https://poly.pizza/m/XYPzyxSw3c | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **M3 BOSS 霸主植物**（`BossVisual` 自动缩放至 2.6m，替换占位胶囊；未修改模型） | 2026-12-13 | `Assets/Models/Boss/Pumpkin/`（本地，不入 git） |
-| **WaterCan.glb** | **Zoe XR** | https://poly.pizza/m/7EfDXOcziyF | **CC-BY 3.0**（须署名） | **M3 喷壶 viewmodel**（第一人称，`TOOL_MODELS["watering_can"]`；未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/WateringCan/`（本地，不入 git） |
+| Pistol.glb | Quaternius | https://poly.pizza/m/J3i9KDQ3kt | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **手枪**（D-015：商店 150 金购买；第一人称 viewmodel；未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/Pistol/`（本地，不入 git） |
+| Carrot.glb | Poly by Google | https://poly.pizza/m/3oFkNid6ofx | **CC-BY 3.0**（须署名） | **快豆** 作物 4 阶段模型（D-015 后唯一作物；按阶段缩放/换色） | 2026-12-13 | `Assets/Models/Crops/Carrot/`（本地，不入 git） |
+| CarrotCharacter.glb | Polygonal Mind | https://poly.pizza/m/iLXK3xuc0y | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **豆怪**（D-015 后唯一变异怪；无骨骼动画 → 程序化动作） | 2026-12-13 | `Assets/Models/Monsters/CarrotCharacter/`（本地，不入 git） |
+| **Pumpkin.glb** | **CreativeTrio** | https://poly.pizza/m/XYPzyxSw3c | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **M3 BOSS 霸主植物**（`BossVisual` 自动缩放至 2.6m；未修改模型） | 2026-12-13 | `Assets/Models/Boss/Pumpkin/`（本地，不入 git） |
+| **WaterCan.glb** | **Zoe XR** | https://poly.pizza/m/7EfDXOcziyF | **CC-BY 3.0**（须署名） | **喷壶** viewmodel（第一人称，`TOOL_MODELS["watering_can"]`；未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/WateringCan/`（本地，不入 git） |
 | spark_04.png（Kenney Particle Pack 1.1） | Kenney Vleugels（Kenney.nl） | https://kenney.nl/assets/particle-pack | **CC0 1.0**（可商用，署名可选） | **M2 四件套 #4** 击杀 VFX 粒子贴图（512×512，KillBurst） | 2026-12-13 | `Assets/Textures/VFX/spark_04.png`；原始包 `Assets/_inbox/kenney_particle-pack/` |
 | kill_it.ogg（Kenney Voiceover Pack: Fighter） | Kenney Vleugels（Kenney.nl） | https://kenney.nl/assets/voiceover-pack-fighter | **CC0 1.0**（可商用，署名可选） | **M2 附加音效** 击杀确认音占位（走 Sfx.play_by_name；M5 换正式音效） | 2026-12-13 | `Assets/Audio/SFX/kill_it.ogg`；原始包 `Assets/_inbox/kenney_voiceover-pack-fighter/` |
-| Assault_Rifle.glb | Zsky | https://poly.pizza/m/XGeBGFQxYg | **CC-BY 3.0**（须署名） | M3 霰弹枪 viewmodel 占位（未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/AssaultRifle/`（本地，不入 git） |
-| Pitchfork.glb | Poly by Google | https://poly.pizza/m/edEe1ygZiHf | **CC-BY 3.0**（须署名） | M3 锄头（近战工具）viewmodel 占位 | 2026-12-13 | `Assets/Models/Weapons/Pitchfork/`（本地，不入 git） |
+| Assault_Rifle.glb | Zsky | https://poly.pizza/m/XGeBGFQxYg | **CC-BY 3.0**（须署名） | **步枪**（D-015 正式武器，300 金 + 消耗 1 豆怪核心；viewmodel；未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/AssaultRifle/`（本地，不入 git） |
+| Pitchfork.glb | Poly by Google | https://poly.pizza/m/edEe1ygZiHf | **CC-BY 3.0**（须署名） | **草叉**（D-015 初始近战武器，15 伤害/2.2m/0.6s；viewmodel；未修改） | 2026-12-13 | `Assets/Models/Weapons/Pitchfork/`（本地，不入 git） |
 
 ## 必须展示的署名
 

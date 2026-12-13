@@ -18,8 +18,8 @@ const TOOL_MODELS := {
 		"offset": Vector3.ZERO,
 		"recoil": true,
 	},
-	"shotgun": {
-		# M3 占位：正式霰弹枪模型到货后替换 path/scale
+	"rifle": {
+		# D-015：步枪 = 原 Assault Rifle 模型（正式装备）
 		"path": "res://Assets/Models/Weapons/AssaultRifle/Assault_Rifle.glb",
 		"scale": 0.1945,
 		"yaw": 0.0,
@@ -27,8 +27,8 @@ const TOOL_MODELS := {
 		"offset": Vector3.ZERO,
 		"recoil": true,
 	},
-	"hoe": {
-		# M3 占位：正式锄头到货后替换；草叉造型先验证管线（长柄工具取斜握姿态）
+	"pitchfork": {
+		# D-015：草叉 = 初始近战武器（原 Pitchfork 模型转正）
 		"path": "res://Assets/Models/Weapons/Pitchfork/Pitchfork.glb",
 		"scale": 0.18,
 		"yaw": -90.0,

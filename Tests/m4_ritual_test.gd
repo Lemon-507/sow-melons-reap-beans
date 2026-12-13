@@ -16,7 +16,7 @@ var _panel: Node = null
 
 
 func _ready() -> void:
-	RunState.seed_stock = {"bean": 0, "melon": 0, "boss": 1}
+	RunState.seed_stock = {"bean": 0, "boss": 1}
 	RunState.core_values.clear()
 	RunState.add_core(150)
 	RunState.gold = 150
