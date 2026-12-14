@@ -33,7 +33,7 @@
   - 已接入资产：Pistol（手枪）、Assault_Rifle（步枪）、Pitchfork（草叉）、WateringCan（喷壶）、Carrot（快豆 4 阶段）、CarrotCharacter（豆怪）、Pumpkin（BOSS 霸主植物，BossVisual 自动归一到 2.6m）、Kenney spark_04 击杀 VFX、Kenney kill_it.ogg 击杀音效。
   - 环境套件用户**暂缓**（M4 布局前再下载）；害虫模型可选（当前 Pest 是灰盒红球）。
 - 未开始：M4 Art Pass（**主场景布局由用户亲手设计**；AI 只做资产导入/接线/回归/截图，不得擅自改 Level01 布局）、M5 打磨、M6 打包（`build_exe.ps1` 尚未实测跑通）。
-- 最近提交：`da7a05b`(D-018 蘑菇避障+E 键采集) `7c1b12f`(D-017) `14cf5c9`(D-015) `726837e`(BOSS+喷壶) `0c4e97d`(M3 脚手架) `1890848`(M2 收口/风格冻结)。
+- 最近提交：`602c2f8`(D-019 模型朝向修正) `da7a05b`(D-018 蘑菇避障+E 键采集) `7c1b12f`(D-017) `14cf5c9`(D-015) `726837e`(BOSS+喷壶) `0c4e97d`(M3 脚手架) `1890848`(M2 收口/风格冻结)。
 
 ## 接下来该做什么（按优先级，先问用户再动手）
 1. **等用户试玩 D-015/D-017/D-018/D-019 的反馈**（蘑菇节奏/采集距离/刷新间距、手枪/步枪时机、草叉 3 下杀豆怪是否合适、模型朝向/视角）。若调数值，只改：`Scripts/autoload/RunState.gd`（价格/蘑菇单价/初始状态）、`Scripts/systems/MushroomSpawner.gd`（刷新/避障间距参数）、`Scripts/world/Mushroom.gd` + `Mushroom.tscn`（采集距离/提示）、`Scripts/player/PlayerTool.gd`（WEAPONS/MELEE_*）；朝向只改 `Scripts/player/ViewModel.gd`（yaw）、`Scripts/view/MonsterVisual.gd`、`Scripts/view/BossVisual.gd`（model_yaw_degrees）并同步 `Tests/arch_layers_test.gd` 朝向守卫；改完全量回归。

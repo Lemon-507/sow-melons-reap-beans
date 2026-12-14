@@ -60,4 +60,4 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 
 ## 最近提交
 
-`da7a05b` D-018 蘑菇避障+E 键采集 · `7c1b12f` D-017 武器调参 · `14cf5c9` D-015 玩法改版 · `726837e` BOSS 霸主植物+喷壶 · `0c4e97d` M3 脚手架 · `1890848` 风格冻结/M2 收口。
+`602c2f8` D-019 模型朝向修正 · `da7a05b` D-018 蘑菇避障+E 键采集 · `7c1b12f` D-017 武器调参 · `14cf5c9` D-015 玩法改版 · `726837e` BOSS 霸主植物+喷壶 · `0c4e97d` M3 脚手架 · `1890848` 风格冻结/M2 收口。
