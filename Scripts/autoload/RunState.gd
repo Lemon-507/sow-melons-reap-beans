@@ -8,7 +8,10 @@ extends Node
 ## 胡萝卜 10s 成熟、南瓜 15s 成熟；肥料 10 金 / +15 品质；强化核心用于霸主南瓜破土仪式投喂；
 ## 普通核心 / 强化核心库存分开；步枪门槛仍只认普通核心。
 ## D-021：回收站由 NPC「阿豆」接管（E 对话 / F 交付）；结算 API（recycle_cores / recycle_elite_cores /
-## sell_mushrooms / deliver_cores_and_mushrooms）保留，由 GuideNPC 调用。
+## sell_mushrooms / deliver_cores_and_mushrooms）保留。
+## D-022（修改 D-021 的“F 一键交付”）：新增 item 物品栏与选择性交付 deliver_selected；
+## F 改为打开 InventoryPanel 交付模式；普通/强化核心逐条勾选、蘑菇整组；门槛消耗改为移除价值最低的核心；
+## 旧结算 API 保留（deliver_cores_and_mushrooms 委托新逻辑），不影响其它入口。
 ## 金币与库存都是运行时状态，不做存档（MVP_SPEC §1 明确无存档）。
 
 signal seed_changed()
@@ -199,11 +202,15 @@ func recycle_cores() -> Dictionary:
 	return {"count": count, "gold": total}
 
 
-## 消耗 1 个普通核心（D-015 步枪购买门槛；购买时消耗）
+## 消耗 1 个普通核心（D-015 步枪购买门槛；D-022 起移除价值最低的那个，同值任取）
 func consume_core() -> bool:
 	if core_values.is_empty():
 		return false
-	core_values.pop_back()
+	var lowest_index := 0
+	for index in range(1, core_values.size()):
+		if core_values[index] < core_values[lowest_index]:
+			lowest_index = index
+	core_values.remove_at(lowest_index)
 	return true
 
 
@@ -234,32 +241,95 @@ func recycle_elite_cores() -> Dictionary:
 	return {"count": count, "gold": total}
 
 
-## 消耗 1 个强化核心（D-019：霸主南瓜破土仪式第 3 步投喂）
+## 消耗 1 个强化核心（D-019 霸主南瓜破土仪式第 3 步投喂；D-022 起移除价值最低的那个，同值任取）
 func consume_elite_core() -> bool:
 	if elite_core_values.is_empty():
 		return false
-	elite_core_values.pop_back()
+	var lowest_index := 0
+	for index in range(1, elite_core_values.size()):
+		if elite_core_values[index] < elite_core_values[lowest_index]:
+			lowest_index = index
+	elite_core_values.remove_at(lowest_index)
 	return true
 
 
-## D-021：交给阿豆（NPC 接管回收站）——一次结算普通核心 + 强化核心 + 蘑菇。
-## 返回 { normal_count, elite_count, mushroom_count, gold, gold_after }；无货时各计数为 0。
-## 旧回收站已移除；RunState 的分项结算 API 保留供测试与其它入口使用。
-func deliver_cores_and_mushrooms() -> Dictionary:
-	var cores := recycle_cores()
-	var elite := recycle_elite_cores()
-	var mushrooms := sell_mushrooms()
-	var normal_count := int(cores.get("count", 0))
-	var elite_count := int(elite.get("count", 0))
-	var mushroom_count := int(mushrooms.get("count", 0))
-	var total := int(cores.get("gold", 0)) + int(elite.get("gold", 0)) + int(mushrooms.get("gold", 0))
+## D-022：选择性交付——只出售指定索引的普通/强化核心 +（sell_mushrooms=true 时）全部蘑菇。
+## 索引越界/重复安全忽略（非数字元素也忽略）；只删除选中项；一次结算入账。
+## 返回 { normal_count, normal_gold, elite_count, elite_gold, mushroom_count, mushroom_gold, gold, gold_after }；
+## 空选择返回全 0、不改数据、不报错。（由 InventoryPanel 确认交付时调用；F 不再直接卖光。）
+func deliver_selected(normal_indices: Array, elite_indices: Array, sell_mushrooms: bool) -> Dictionary:
+	var picked_normal := _unique_valid_indices(normal_indices, core_values.size())
+	var normal_gold := 0
+	var normal_count := 0
+	var kept_normal: Array[int] = []
+	for index in range(core_values.size()):
+		if picked_normal.has(index):
+			normal_gold += core_values[index]
+			normal_count += 1
+		else:
+			kept_normal.append(core_values[index])
+	core_values = kept_normal
+
+	var picked_elite := _unique_valid_indices(elite_indices, elite_core_values.size())
+	var elite_gold := 0
+	var elite_count := 0
+	var kept_elite: Array[int] = []
+	for index in range(elite_core_values.size()):
+		if picked_elite.has(index):
+			elite_gold += elite_core_values[index]
+			elite_count += 1
+		else:
+			kept_elite.append(elite_core_values[index])
+	elite_core_values = kept_elite
+
+	var sold_mushrooms := 0
+	var mushroom_gold := 0
+	if sell_mushrooms and mushroom_count > 0:
+		sold_mushrooms = mushroom_count
+		mushroom_gold = mushroom_count * MUSHROOM_PRICE
+		mushroom_count = 0
+
+	var total := normal_gold + elite_gold + mushroom_gold
+	if total > 0:
+		add_gold(total)
 	return {
 		"normal_count": normal_count,
+		"normal_gold": normal_gold,
 		"elite_count": elite_count,
-		"mushroom_count": mushroom_count,
+		"elite_gold": elite_gold,
+		"mushroom_count": sold_mushrooms,
+		"mushroom_gold": mushroom_gold,
 		"gold": total,
 		"gold_after": gold,
 	}
+
+
+## 去重 + 过滤越界/非数字索引（D-022 内部用）
+func _unique_valid_indices(indices: Array, size: int) -> Array[int]:
+	var picked: Array[int] = []
+	for raw in indices:
+		if not (raw is int or raw is float):
+			continue
+		var index := int(raw)
+		if index < 0 or index >= size:
+			continue
+		if not picked.has(index):
+			picked.append(index)
+	return picked
+
+
+## D-021：交给阿豆（NPC 接管回收站）——一次结算普通核心 + 强化核心 + 蘑菇。
+## D-022：委托 deliver_selected（全选 + 卖全部蘑菇）；不再由 GuideNPC 的 F 直接调用，
+## 但保留给旧测试/其它入口（兼容）。返回键与 deliver_selected 相同（含 normal_count / elite_count /
+## mushroom_count / gold / gold_after）。
+func deliver_cores_and_mushrooms() -> Dictionary:
+	var normal_indices: Array = []
+	for index in range(core_values.size()):
+		normal_indices.append(index)
+	var elite_indices: Array = []
+	for index in range(elite_core_values.size()):
+		elite_indices.append(index)
+	return deliver_selected(normal_indices, elite_indices, true)
 
 
 ## 用时格式化 mm:ss（HUD / 通关结算用）
@@ -341,7 +411,7 @@ func get_seed_info_text() -> String:
 		mushroom_count,
 		fertilizer_count,
 	]
-	return base
+	return base + "   [Tab] 物品栏"
 
 
 ## 当前工具显示名

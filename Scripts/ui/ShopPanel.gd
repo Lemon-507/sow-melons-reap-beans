@@ -32,11 +32,19 @@ func _build_items() -> void:
 
 
 func open() -> void:
+	# D-022：互斥——物品栏打开或树已暂停（对话/结算/物品栏等）时不再叠开；正常流程树未暂停
+	if visible or get_tree().paused or _inventory_panel_open():
+		return
 	visible = true
 	_message.text = ""
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh()
+
+
+func _inventory_panel_open() -> bool:
+	var inventory := get_tree().get_first_node_in_group("inventory_panel")
+	return inventory != null and bool(inventory.get("visible"))
 
 
 func close() -> void:

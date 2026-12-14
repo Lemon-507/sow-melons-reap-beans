@@ -1,24 +1,25 @@
 extends Node
-## D-021 新手教程 / NPC 阿豆 / NPC 接管回收站 专项回归测试（新增第 13 个测试）
+## D-021 新手教程 / NPC 阿豆 / NPC 接管回收站 专项回归测试（新增第 13 个测试；D-022 适配物品栏/选择性交付）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m5_tutorial_test.tscn -Frames 900 -NoImport
 ##
 ## 覆盖：
-## 1) TutorialDialogue 数据/纯逻辑：主题数、每主题标题+页数、开场 3 页、关键词、
-##    价格/时间/数值与当前数据一致（动态读取）、next_step_text 各状态分支。
+## 1) TutorialDialogue 数据/纯逻辑：主题数 8（含动作项“交付物品”）、每文字主题标题+页数、开场 3 页、关键词、
+##    价格/时间/数值与当前数据一致（动态读取）、next_step_text 各状态分支（D-022 表述）。
 ## 2) DialoguePanel：open/close 的可见/暂停/鼠标/guide_met；ESC 关闭；翻页；数字键/按钮选题；
-##    首帧输入保护（开对话的 E 不翻页）；Backspace 返回菜单；与商店/结算面板互斥。
+##    首帧输入保护（开对话的 E 不翻页）；Backspace 返回菜单；与商店/结算面板互斥；无可卖物时选“交付物品”留在菜单并 toast。
 ## 3) 自动开场：GuideNPC 首次（not guide_met）自动打开、已 met 不弹；headless 默认跳过（测试显式允许）；
 ##    结算面板打开时不弹；DevTools 的 --shot 抑制 / --tutorial 强制逻辑。
-## 4) GuideNPC：interactables 组、提示含按 E/按 F、E 打开对话（首次开场、之后菜单）、
-##    F 交付一次卖光普通核心+强化核心+蘑菇、金币正确、toast 关键词、无货不报错；deliver/结算 API。
+## 4) GuideNPC：interactables 组、提示含按 E/按 F、E 打开对话（首次开场、之后菜单）；
+##    D-022：F 打开 InventoryPanel 交付模式（不再直接卖光），无货 toast 不打开；确认后金币/toast 正确；旧 deliver API 仍保留。
 ## 5) 次级交互与 F 优先级：InteractionComponent.try_secondary_interact（NPC=true、地块=false、用最新目标）；
-##    PlayerTool 在阿豆旁按 F 只交付不施肥；地块旁 F 仍正常施肥；不会同帧双触发。
+##    PlayerTool 在阿豆旁按 F 打开交付面板/无货 toast、不施肥；地块旁 F 仍正常施肥；不会同帧双触发。
 ## 6) 回收站移除：RecycleStation 场景/脚本不存在、Level01 无该节点、ShopTerminal/玩家/地块坐标未动；
-##    Level01 删除/新增仅限 D-021 允许范围；DialoguePanel 场景就位。
-## 7) D-018 蘑菇提示改为“交给阿豆”且仍含“按 E”；RunState/deliver 结算 API 保留。
+##    Level01 含 DialoguePanel / InventoryPanel；D-021 允许范围。
+## 7) D-018 蘑菇提示改为“交给阿豆”且仍含“按 E”；RunState 旧结算 API 保留。
 ## 随机性控制：交付/金币断言用固定核心价值；next_step 分支只断言关键词与动态数值，不锁整句文案。
+## 完整物品栏/选择性交付细节见 m5_inventory_test（第 14 个测试）。
 
 const TUTORIAL_SCRIPT := preload("res://Scripts/systems/TutorialDialogue.gd")
 const DIALOGUE_SCENE := preload("res://Scenes/UI/DialoguePanel.tscn")
@@ -28,17 +29,21 @@ const MUSHROOM_SCENE := preload("res://Scenes/Props/Mushroom.tscn")
 const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
 const SHOP_SCENE := preload("res://Scenes/UI/ShopPanel.tscn")
 const RESULT_SCENE := preload("res://Scenes/UI/ResultPanel.tscn")
+const INVENTORY_SCENE := preload("res://Scenes/UI/InventoryPanel.tscn")
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const PLAYER_SCENE := preload("res://Scenes/Player/Player.tscn")
 const INTERACTION_SCRIPT := preload("res://Scripts/player/InteractionComponent.gd")
 
 var _failed: bool = false
 var _hud: Node = null
+var _inventory: Node = null
 
 
 func _ready() -> void:
 	_hud = HUD_SCENE.instantiate()
 	add_child(_hud)
+	_inventory = INVENTORY_SCENE.instantiate()
+	add_child(_inventory)
 	_expect_bool("guide_met starts false on fresh run", RunState.guide_met, false)
 
 	_test_dialogue_data()
@@ -65,10 +70,17 @@ func _test_dialogue_data() -> void:
 	_expect_str("guide name", TutorialDialogue.GUIDE_NAME, "阿豆")
 	_expect_str("ship name", TutorialDialogue.SHIP_NAME, "瓜豆号")
 	var ids := TutorialDialogue.get_topic_ids()
-	_expect_bool("topic count >= 6", ids.size() >= 6, true)
-	_expect_int("topic count 7", ids.size(), 7)
-	for required_id in ["controls", "farming", "coplant", "cores_weapons", "boss", "next_step", "bye"]:
+	_expect_bool("topic count >= 8", ids.size() >= 8, true)
+	_expect_int("topic count 8", ids.size(), 8)
+	for required_id in ["controls", "farming", "coplant", "cores_weapons", "boss", "next_step", "deliver", "bye"]:
 		_expect_bool("topic has " + required_id, ids.has(required_id), true)
+	# 顺序：交付物品在“现在该做什么”后、“再见”前
+	_expect_int("deliver topic position 6", ids.find("deliver"), 6)
+	_expect_int("bye topic position 7", ids.find("bye"), 7)
+	_expect_bool("deliver is action topic", TutorialDialogue.is_action_topic("deliver"), true)
+	_expect_bool("boss is not action topic", TutorialDialogue.is_action_topic("boss"), false)
+	_expect_bool("has_topic deliver", TutorialDialogue.has_topic("deliver"), true)
+	_expect_contains("deliver title", TutorialDialogue.get_topic_title("deliver"), "交付物品")
 	var opening := TutorialDialogue.get_opening_pages()
 	_expect_int("opening pages 3", opening.size(), 3)
 	var opening_text := _join(opening)
@@ -82,19 +94,27 @@ func _test_dialogue_data() -> void:
 		var title := TutorialDialogue.get_topic_title(topic_id)
 		_expect_bool("topic title non-empty " + topic_id, title.strip_edges() != "", true)
 		var pages := TutorialDialogue.get_pages(topic_id)
-		_expect_bool("topic pages 1-3 " + topic_id, pages.size() >= 1 and pages.size() <= 3, true)
-		for page in pages:
-			_expect_bool("page non-empty " + topic_id, page.strip_edges() != "", true)
-		var joined := _join(pages)
-		_expect_bool("no unresolved placeholder " + topic_id, not joined.contains("{") and not joined.contains("}"), true)
-		all_texts += "\n" + joined
+		if TutorialDialogue.is_action_topic(topic_id):
+			_expect_bool("action topic has no pages " + topic_id, pages.is_empty(), true)
+		else:
+			_expect_bool("topic pages 1-3 " + topic_id, pages.size() >= 1 and pages.size() <= 3, true)
+			for page in pages:
+				_expect_bool("page non-empty " + topic_id, page.strip_edges() != "", true)
+			var joined := _join(pages)
+			_expect_bool("no unresolved placeholder " + topic_id, not joined.contains("{") and not joined.contains("}"), true)
+			all_texts += "\n" + joined
+		all_texts += "\n" + title
 
 	for keyword in [
 		"胡萝卜", "南瓜", "套种", "强化萝卜怪", "普通核心", "强化核心", "霸主南瓜", "按 E", "按 F",
 		"萝卜怪", "蘑菇", "手枪", "步枪", "医疗包", "评级", "R 重开", "Q 切种子", "WASD", "Shift",
 		"Space", "1-4", "ESC", "F 施肥", "Boss 地", "霸主种子", "跃迁核心",
+		"Tab", "物品栏", "交付面板", "勾选", "默认都不勾", "交付物品", "整组",
 	]:
 		_expect_contains("all tutorial texts contain " + keyword, all_texts, keyword)
+	# D-022：不再有“一次卖光/交给我会卖光”式一键全卖文案
+	_expect_bool("no one-click sell-all text", not all_texts.contains("一次卖光") and not all_texts.contains("交给我会卖光"), true)
+	_expect_bool("no old F sell-all wording", not all_texts.contains("按 F 交给我能卖"), true)
 
 	# 动态数值：vars 与当前游戏数据一致
 	var v: Dictionary = TutorialDialogue.get_vars()
@@ -152,6 +172,8 @@ func _test_dialogue_data() -> void:
 	_expect_contains("farming mushroom dynamic", farming, "每朵 %d 金" % int(v["mushroom_price"]))
 	_expect_contains("farming water method", farming, "喷壶")
 	_expect_contains("farming mutation", farming, "萝卜怪")
+	_expect_contains("farming mushroom panel", farming, "按 F 打开交付面板")
+	_expect_contains("farming mushroom choose", farming, "可选择卖哪些")
 
 	var coplant := _join(TutorialDialogue.get_pages("coplant"))
 	_expect_contains("coplant elite hp dynamic", coplant, "HP %d" % int(v["elite_hp"]))
@@ -177,7 +199,14 @@ func _test_dialogue_data() -> void:
 	_expect_contains("cores medkit heal dynamic", cores, "+%d HP" % int(v["medkit_heal"]))
 	_expect_contains("cores pistol stats", cores, "%d 伤害" % int(v["pistol_damage"]))
 	_expect_contains("cores rifle mag", cores, "%d 发" % int(v["rifle_mag"]))
-	_expect_contains("cores sell all with F", cores, "按 F 交给我会一次卖光所有核心和蘑菇")
+	# D-022：交付面板勾选（默认都不勾）、Tab 查价值、留核心、蘑菇整组
+	_expect_contains("cores F opens delivery panel", cores, "按 F 打开交付面板")
+	_expect_contains("cores default unchecked", cores, "默认都不勾")
+	_expect_contains("cores Tab shows values", cores, "Tab 可看背包里每个核心的价值")
+	_expect_contains("cores keep normal core for rifle", cores, "留 1 个普通核心买步枪")
+	_expect_contains("cores keep elite core for ritual", cores, "留 1 个强化核心做仪式")
+	_expect_contains("cores mushroom group sell", cores, "蘑菇一行整组卖/不卖")
+	_expect_bool("cores no one-click sell text", not cores.contains("一次卖光"), true)
 
 	var boss := _join(TutorialDialogue.get_pages("boss"))
 	_expect_contains("boss seed price dynamic", boss, "霸主种子（%d 金）" % int(v["boss_seed_price"]))
@@ -192,8 +221,13 @@ func _test_dialogue_data() -> void:
 	_expect_contains("boss co-plant hint", boss, "套种南瓜+胡萝卜")
 
 	var controls := _join(TutorialDialogue.get_pages("controls"))
-	for key in ["WASD", "Shift", "Space", "左键", "按 E", "Q", "F", "1-4", "草叉", "喷壶", "手枪", "步枪", "ESC", "R 重开", "交付核心和蘑菇"]:
+	for key in ["WASD", "Shift", "Space", "左键", "按 E", "Q", "F", "1-4", "草叉", "喷壶", "手枪", "步枪", "ESC", "R 重开", "Tab", "物品栏", "交付面板", "勾选", "默认都不勾"]:
 		_expect_contains("controls mentions " + key, controls, key)
+	_expect_contains("controls F fertilize", controls, "F 对作物施肥")
+	_expect_bool("controls no one-click deliver text", not controls.contains("交付核心和蘑菇"), true)
+
+	var next_step_pages := TutorialDialogue.get_pages("next_step")
+	_expect_contains("next_step page2 F panel", _join(next_step_pages), "按 F")
 
 	# 各主题页数在 1–3；"再见" 1 页；"现在该做什么" 2 页
 	_expect_int("controls pages", TutorialDialogue.get_pages("controls").size(), 3)
@@ -203,8 +237,13 @@ func _test_dialogue_data() -> void:
 	_expect_int("boss pages", TutorialDialogue.get_pages("boss").size(), 3)
 	_expect_int("next_step pages", TutorialDialogue.get_pages("next_step").size(), 2)
 	_expect_int("bye pages", TutorialDialogue.get_pages("bye").size(), 1)
+	_expect_int("deliver action topic pages", TutorialDialogue.get_pages("deliver").size(), 0)
 	_expect_contains("next_step page1 is dynamic", TutorialDialogue.get_pages("next_step")[0], TutorialDialogue.next_step_text())
 	_expect_bool("unknown topic has no pages", TutorialDialogue.get_pages("not_a_topic").is_empty(), true)
+	# 再见不再暗示一键全卖
+	var bye_text := _join(TutorialDialogue.get_pages("bye"))
+	_expect_contains("bye mentions delivery panel", bye_text, "按 F 打开交付面板")
+	_expect_bool("bye no one-click sell hint", not bye_text.contains("一次") and not bye_text.contains("卖光"), true)
 
 
 # ================================================================ 2) next_step 分支
@@ -222,6 +261,7 @@ func _test_next_step_branches() -> void:
 	_expect_bool("next_step fresh non-empty", text.strip_edges() != "", true)
 	_expect_contains("next_step fresh mentions E gather", text, "按 E")
 	_expect_contains("next_step fresh mentions F deliver", text, "按 F")
+	_expect_contains("next_step fresh mentions delivery panel", text, "交付面板")
 	_expect_contains("next_step fresh mentions guide", text, "阿豆")
 	_expect_contains("next_step fresh mentions shop", text, "商店")
 	_expect_contains("next_step fresh mentions carrot seed price", text, "胡萝卜种子（%d 金）" % carrot_price)
@@ -231,6 +271,7 @@ func _test_next_step_branches() -> void:
 	RunState.add_mushroom(2)
 	text = TutorialDialogue.next_step_text()
 	_expect_contains("next_step mushrooms F guide", text, "按 F")
+	_expect_contains("next_step mushrooms delivery panel", text, "交付面板")
 	_expect_contains("next_step mushrooms mentions guide", text, "阿豆")
 	_expect_contains("next_step mushrooms mentions shop", text, "商店")
 	_expect_contains("next_step mushrooms mentions seed", text, "胡萝卜种子")
@@ -269,7 +310,8 @@ func _test_next_step_branches() -> void:
 	RunState.owned_tools.append("pistol")
 	RunState.add_core(136)
 	text = TutorialDialogue.next_step_text()
-	_expect_contains("next_step core keep", text, "先别按 F 卖掉")
+	_expect_contains("next_step core keep (unchecked on F)", text, "按 F 交付时别勾选")
+	_expect_contains("next_step core keep wording", text, "要留的核心")
 	_expect_contains("next_step core mentions rifle", text, "步枪")
 	_expect_contains("next_step core rifle price", text, "%d 金" % rifle_price)
 	_expect_contains("next_step core mentions normal core", text, "普通核心")
@@ -301,7 +343,7 @@ func _test_next_step_branches() -> void:
 	_expect_contains("next_step save boss seed", text, "攒 %d 金" % boss_seed_price)
 	_expect_contains("next_step save boss seed mentions boss seed", text, "霸主种子")
 	_expect_contains("next_step save boss seed mentions elite core", text, "强化核心")
-	_expect_contains("next_step save boss seed warns F sell", text, "别按 F 卖掉")
+	_expect_contains("next_step save boss seed warns F sell", text, "按 F 交付时别勾选")
 
 	# k) 有强化核心 + 钱够：直接买霸主种子
 	_state(boss_seed_price, 1, 0, 0)
@@ -371,7 +413,18 @@ func _test_recycle_removed_and_level01_scope() -> void:
 	_expect_bool("Level01 has GuideNPC", level.get_node_or_null("Props/GuideNPC") != null, true)
 	_expect_bool("Level01 has CrashedShip", level.get_node_or_null("Props/CrashedShip") != null, true)
 	_expect_bool("Level01 has DialoguePanel", level.get_node_or_null("DialoguePanel") != null, true)
+	_expect_bool("Level01 has InventoryPanel", level.get_node_or_null("InventoryPanel") != null, true)
 	_expect_bool("Level01 has HUD/ShopPanel/ResultPanel", level.get_node_or_null("HUD") != null and level.get_node_or_null("ShopPanel") != null and level.get_node_or_null("ResultPanel") != null, true)
+	# D-022：InputMap 新增 inventory → Tab（与其它键位并存，不改 1-4 等）
+	_expect_bool("InputMap has inventory action", InputMap.has_action("inventory"), true)
+	var inventory_has_tab := false
+	if InputMap.has_action("inventory"):
+		for ev in InputMap.action_get_events("inventory"):
+			if ev is InputEventKey and (ev as InputEventKey).physical_keycode == KEY_TAB:
+				inventory_has_tab = true
+	_expect_bool("inventory action bound to Tab", inventory_has_tab, true)
+	_expect_bool("hotbar actions still exist", InputMap.has_action("hotbar_1") and InputMap.has_action("hotbar_2") and InputMap.has_action("hotbar_3") and InputMap.has_action("hotbar_4"), true)
+	_expect_bool("hotbar_1 still key 1", _action_has_key(InputMap.action_get_events("hotbar_1"), KEY_1), true)
 	# 只做 D-021 允许的增删：其他对象/坐标/地块不变（D-009 用户布局前的默认值）
 	_expect_bool("Level01 Player spawn unchanged", (level.get_node("Player") as Node3D).position.is_equal_approx(Vector3(0, 1.05, 13)), true)
 	_expect_bool("Level01 ShopTerminal position unchanged", (level.get_node("Props/ShopTerminal") as Node3D).position.is_equal_approx(Vector3(2, 0, 12)), true)
@@ -407,6 +460,8 @@ func _test_runstate_deliver_api() -> void:
 	_expect_bool("RunState keeps recycle_elite_cores", RunState.has_method("recycle_elite_cores"), true)
 	_expect_bool("RunState keeps sell_mushrooms", RunState.has_method("sell_mushrooms"), true)
 	_expect_bool("RunState has deliver_cores_and_mushrooms", RunState.has_method("deliver_cores_and_mushrooms"), true)
+	_expect_bool("RunState has deliver_selected (D-022)", RunState.has_method("deliver_selected"), true)
+	_expect_contains("HUD seed info has Tab inventory hint", RunState.get_seed_info_text(), "[Tab] 物品栏")
 	var empty: Dictionary = RunState.deliver_cores_and_mushrooms()
 	_expect_int("deliver empty normal", int(empty.get("normal_count", -1)), 0)
 	_expect_int("deliver empty elite", int(empty.get("elite_count", -1)), 0)
@@ -471,9 +526,13 @@ func _test_dialogue_panel_pages() -> void:
 	_expect_str("opening done -> menu", str(panel.call("get_mode")), "menu")
 	_expect_bool("menu visible", menu.visible, true)
 	_expect_bool("body hidden in menu", body.visible, false)
-	_expect_int("menu has 7 options", items.get_child_count(), 7)
+	_expect_int("menu has 8 options", items.get_child_count(), 8)
 	_expect_contains("menu first option title", (items.get_child(0) as Button).text, "怎么操作")
 	_expect_bool("menu option numbered", (items.get_child(0) as Button).text.begins_with("1."), true)
+	_expect_contains("menu deliver option", (items.get_child(6) as Button).text, "交付物品")
+	_expect_bool("menu deliver option numbered 7", (items.get_child(6) as Button).text.begins_with("7."), true)
+	_expect_contains("menu bye option", (items.get_child(7) as Button).text, "再见")
+	_expect_bool("menu bye option numbered 8", (items.get_child(7) as Button).text.begins_with("8."), true)
 	_expect_contains("menu suggestion mentions guide", suggest.text, "阿豆")
 	_expect_contains("menu suggestion is dynamic", suggest.text, TutorialDialogue.next_step_text())
 	_expect_bool("open while visible returns false", bool(panel.call("open", false)), false)
@@ -496,6 +555,15 @@ func _test_dialogue_panel_pages() -> void:
 	_expect_str("boss page title", (panel.get_node("Root/Center/Panel/Margin/VBox/Title") as Label).text, "霸主南瓜")
 	panel.call("back_to_menu")
 	_expect_str("back_to_menu -> menu", str(panel.call("get_mode")), "menu")
+
+	# D-022：无可卖物时选「交付物品」→ 不关对话、不打开面板、留在菜单并 toast
+	_state(0, 0, 0, 0)
+	_expect_bool("select deliver with no sellable returns false", bool(panel.call("select_topic", "deliver")), false)
+	_expect_bool("dialogue stays visible after empty deliver action", panel.visible, true)
+	_expect_str("still menu after empty deliver action", str(panel.call("get_mode")), "menu")
+	_expect_bool("inventory not opened by empty deliver action", bool(_inventory.get("visible")), false)
+	_expect_contains("empty deliver action toast", _toast_text(), "没有核心或蘑菇")
+	_expect_bool("tree still paused by dialogue", get_tree().paused, true)
 
 	# 再见：读完关闭
 	_expect_bool("select bye", bool(panel.call("select_topic", "bye")), true)
@@ -523,6 +591,7 @@ func _test_dialogue_panel_pages() -> void:
 
 func _test_dialogue_panel_inputs() -> void:
 	RunState.guide_met = false
+	_state(0, 0, 0, 0)
 	var panel := _new_panel()
 	panel.call("open", true)
 	var body := panel.get_node("Root/Center/Panel/Margin/VBox/Body") as Label
@@ -551,9 +620,16 @@ func _test_dialogue_panel_inputs() -> void:
 	panel.call("_unhandled_input", _key_event(KEY_BACKSPACE))
 	_expect_str("backspace returns to menu", str(panel.call("get_mode")), "menu")
 
-	# 菜单：数字键 7 → 再见；读完自动关闭
+	# 菜单：数字键 7 → 交付物品（无可卖物：toast 并留在菜单，不打开面板）
 	panel.call("_unhandled_input", _key_event(KEY_7))
-	_expect_str("digit 7 selects bye", str(panel.call("get_topic_id")), "bye")
+	_expect_str("digit 7 empty deliver keeps menu", str(panel.call("get_mode")), "menu")
+	_expect_bool("digit 7 empty deliver keeps dialogue open", panel.visible, true)
+	_expect_bool("digit 7 empty deliver opens no inventory", bool(_inventory.get("visible")), false)
+	_expect_contains("digit 7 empty deliver toast", _toast_text(), "没有核心或蘑菇")
+
+	# 菜单：数字键 8 → 再见；读完自动关闭
+	panel.call("_unhandled_input", _key_event(KEY_8))
+	_expect_str("digit 8 selects bye", str(panel.call("get_topic_id")), "bye")
 	await get_tree().process_frame
 	panel.call("_unhandled_input", _action_event("interact"))
 	_expect_bool("bye closed via E", panel.visible, false)
@@ -599,6 +675,14 @@ func _test_dialogue_panel_mutex() -> void:
 	RunState.run_active = true
 	_expect_bool("result closed unpauses", get_tree().paused, false)
 
+	# D-022：物品栏可见时对话不叠开（互斥）
+	_expect_bool("inventory opens for mutex check", bool(_inventory.call("open_view")), true)
+	_expect_bool("dialogue refuses while inventory open", bool(panel.call("open", false)), false)
+	_expect_bool("dialogue stays hidden while inventory open", panel.visible, false)
+	_expect_bool("still paused by inventory", get_tree().paused, true)
+	_inventory.call("close")
+	_expect_bool("inventory close unpauses", get_tree().paused, false)
+
 	panel.queue_free()
 	shop.queue_free()
 	result.queue_free()
@@ -618,7 +702,7 @@ func _test_guide_npc() -> void:
 	_expect_bool("guide prompt has F", str(npc.call("get_prompt", null)).contains("按 F"), true)
 	_expect_bool("guide prompt mentions name", str(npc.call("get_prompt", null)).contains("阿豆"), true)
 	_expect_bool("guide secondary_interact exists", npc.has_method("secondary_interact"), true)
-	_expect_bool("guide deliver exists", npc.has_method("deliver"), true)
+	_expect_bool("legacy guide deliver exists", npc.has_method("deliver"), true)
 
 	# E：首次 → 开场；之后 → 主题菜单
 	npc.call("interact", null)
@@ -631,13 +715,35 @@ func _test_guide_npc() -> void:
 	_expect_str("guide second interact menu", str(panel.call("get_mode")), "menu")
 	panel.call("close")
 
-	# F：一次交付普通核心 + 强化核心 + 蘑菇
+	# F（D-022）：打开 InventoryPanel 交付模式（不直接卖光）；确认后才结算
 	_state(0, 0, 0, 0)
 	RunState.add_core(136)
 	RunState.add_elite_core(450)
 	RunState.add_mushroom(2)
+	_expect_bool("inventory starts hidden", bool(_inventory.get("visible")), false)
 	var handled := bool(npc.call("secondary_interact", null))
 	_expect_bool("secondary_interact returns true", handled, true)
+	_expect_bool("F opens inventory delivery panel", bool(_inventory.get("visible")), true)
+	_expect_str("F opens delivery mode", str(_inventory.call("get_mode")), "deliver")
+	_expect_int("F does not sell before confirm", RunState.gold, 0)
+	_expect_int("F keeps normal cores before confirm", RunState.core_count(), 1)
+	_expect_int("F keeps elite cores before confirm", RunState.elite_core_count(), 1)
+	_expect_int("F keeps mushrooms before confirm", RunState.mushroom_count, 2)
+	_expect_int("F delivery default unchecked count", int(_inventory.call("get_selected_count")), 0)
+	_expect_int("F delivery initial total 0", int(_inventory.call("get_total_gold")), 0)
+	# 取消不改变数据
+	_inventory.call("cancel")
+	_expect_bool("cancel closes delivery panel", bool(_inventory.get("visible")), false)
+	_expect_int("cancel keeps gold 0", RunState.gold, 0)
+	_expect_int("cancel keeps inventory items", RunState.core_count() + RunState.elite_core_count() + RunState.mushroom_count, 4)
+	# 再次 F → 全选 → 确认
+	npc.call("secondary_interact", null)
+	_inventory.call("select_all")
+	_expect_int("select all total", int(_inventory.call("get_total_gold")), 136 + 450 + 40)
+	var confirmed := bool(_inventory.call("confirm"))
+	_expect_bool("confirm returns true", confirmed, true)
+	_expect_bool("confirm closes inventory", bool(_inventory.get("visible")), false)
+	_expect_bool("confirm unpauses", get_tree().paused, false)
 	_expect_int("deliver total gold", RunState.gold, 136 + 450 + 40)
 	_expect_int("deliver clears normal cores", RunState.core_count(), 0)
 	_expect_int("deliver clears elite cores", RunState.elite_core_count(), 0)
@@ -650,23 +756,29 @@ func _test_guide_npc() -> void:
 	_expect_contains("deliver toast current gold", toast, "当前金币 %d" % (136 + 450 + 40))
 	_expect_contains("deliver toast names guide", toast, "交付")
 
-	# 无货：不报错、不改变金币、提示关键词
+	# 无货：F 不打开面板、不报错、不改变金币，toast 关键词
+	_state(0, 0, 0, 0)
 	var before_gold := RunState.gold
 	var empty := bool(npc.call("secondary_interact", null))
-	_expect_bool("empty deliver still handled", empty, true)
-	_expect_int("empty deliver keeps gold", RunState.gold, before_gold)
+	_expect_bool("no-sellable F still handled (no fertilize)", empty, true)
+	_expect_bool("no-sellable F does not open inventory", bool(_inventory.get("visible")), false)
+	_expect_bool("no-sellable F does not pause", get_tree().paused, false)
+	_expect_int("no-sellable F keeps gold", RunState.gold, before_gold)
 	toast = _toast_text()
-	_expect_contains("empty deliver toast mentions no goods", toast, "没有核心或蘑菇")
-	_expect_contains("empty deliver toast hints monsters/mushrooms", toast, "打怪掉核心")
-	var empty_result: Dictionary = npc.call("deliver", null)
-	_expect_int("empty deliver result normal 0", int(empty_result.get("normal_count", -1)), 0)
-	_expect_int("empty deliver result gold 0", int(empty_result.get("gold", -1)), 0)
+	_expect_contains("empty F toast mentions no goods", toast, "没有核心或蘑菇")
+	_expect_contains("empty F toast hints monsters/mushrooms", toast, "打怪掉核心")
 
-	# 只有蘑菇也能交
+	# 只有蘑菇：F 打开交付面板，蘑菇整组一行
 	RunState.add_mushroom(3)
-	npc.call("secondary_interact", null)
+	_expect_bool("mushroom-only F handled", bool(npc.call("secondary_interact", null)), true)
+	_expect_bool("mushroom-only F opens delivery", bool(_inventory.get("visible")), true)
+	_expect_int("mushroom-only row count", int(_inventory.call("get_row_count")), 1)
+	_expect_contains("mushroom row text", str((_inventory.call("get_row_info", 0) as Dictionary).get("text", "")), "蘑菇 ×3")
+	_inventory.call("select_all")
+	_inventory.call("confirm")
 	_expect_int("mushroom-only deliver gold", RunState.gold, before_gold + 3 * RunState.MUSHROOM_PRICE)
 	_expect_int("mushroom-only deliver clears mushrooms", RunState.mushroom_count, 0)
+	_expect_bool("mushroom-only confirm closes inventory", bool(_inventory.get("visible")), false)
 
 	# 头顶「!」：guide_met=false 显示；首次打开后隐藏
 	RunState.guide_met = false
@@ -762,11 +874,15 @@ func _test_interaction_secondary() -> void:
 	RunState.add_core(136)
 	RunState.add_elite_core(450)
 	RunState.add_mushroom(2)
-	# 未等待物理帧也应使用最新目标（刚刚添加的 NPC）
+	# 未等待物理帧也应使用最新目标（刚刚添加的 NPC）；D-022：F 只打开交付面板，不直接卖
 	var handled := bool(interaction.call("try_secondary_interact"))
 	_expect_bool("secondary interact handled at NPC (fresh target)", handled, true)
-	_expect_int("secondary interact delivered gold at NPC", RunState.gold, 136 + 450 + 40)
-	_expect_int("secondary interact cleared inventory at NPC", RunState.core_count() + RunState.elite_core_count() + RunState.mushroom_count, 0)
+	_expect_bool("secondary interact opens delivery panel", bool(_inventory.get("visible")), true)
+	_expect_str("secondary interact opens delivery mode", str(_inventory.call("get_mode")), "deliver")
+	_expect_int("secondary interact does not sell immediately", RunState.gold, 0)
+	_expect_int("secondary interact keeps inventory until confirm", RunState.core_count() + RunState.elite_core_count() + RunState.mushroom_count, 4)
+	_inventory.call("cancel")
+	_expect_bool("cancel after secondary interact closes inventory", bool(_inventory.get("visible")), false)
 
 	# 站在地块旁：没有 secondary_interact → false（交给 PlayerTool 继续施肥）
 	var plot := PLOT_SCENE.instantiate()
@@ -828,16 +944,29 @@ func _test_f_priority() -> void:
 	var tool := player.get_node("PlayerTool")
 	await get_tree().physics_frame
 
-	# 阿豆旁按 F：只交付，不施肥、不弹“靠近作物才能施肥”
+	# 阿豆旁按 F（D-022）：打开交付面板，不直接卖、不施肥、不弹“靠近作物才能施肥”
 	tool.call("_unhandled_input", _action_event("fertilize"))
-	_expect_int("F at guide delivers cores gold", RunState.gold, 136 + 450)
+	_expect_bool("F at guide opens delivery panel", bool(_inventory.get("visible")), true)
+	_expect_str("F at guide opens delivery mode", str(_inventory.call("get_mode")), "deliver")
+	_expect_int("F at guide does not sell yet", RunState.gold, 0)
 	_expect_int("F at guide does not consume fertilizer", RunState.fertilizer_count, 3)
-	var toast := _toast_text()
-	_expect_contains("F at guide shows deliver toast", toast, "交付")
-	_expect_bool("F at guide no fertilize error", not toast.contains("才能施肥"), true)
-	_expect_int("F at guide clears inventories", RunState.core_count() + RunState.elite_core_count(), 0)
+	_expect_bool("F at guide no fertilize error", not _toast_text().contains("才能施肥"), true)
+	_expect_int("F at guide keeps inventory until confirm", RunState.core_count() + RunState.elite_core_count(), 2)
+	_inventory.call("cancel")
+	_expect_bool("F at guide cancel closes panel", bool(_inventory.get("visible")), false)
 
-	# 地块旁按 F：仍正常施肥（不触发交付）
+	# 阿豆旁按 F（无可卖物）：toast 提示、不打开面板、不施肥
+	_state(0, 0, 0, 0)
+	_set_fertilizer_count(3)
+	player.global_position = Vector3(0, 0, 0)
+	await get_tree().physics_frame
+	tool.call("_unhandled_input", _action_event("fertilize"))
+	_expect_bool("F at guide (nothing to sell) opens no panel", bool(_inventory.get("visible")), false)
+	_expect_bool("F at guide (nothing to sell) not paused", get_tree().paused, false)
+	_expect_contains("F at guide (nothing to sell) toast", _toast_text(), "没有核心或蘑菇")
+	_expect_int("F at guide (nothing to sell) keeps fertilizer", RunState.fertilizer_count, 3)
+
+	# 地块旁按 F：仍正常施肥（不触发交付/物品栏）
 	_state(3, 1, 0, 0)
 	_set_fertilizer_count(3)
 	var plot := PLOT_SCENE.instantiate()
@@ -851,20 +980,24 @@ func _test_f_priority() -> void:
 	_expect_int("F at plot does not deliver/sell", RunState.gold, 3)
 	var status := str(plot.call("get_crop_status_text"))
 	_expect_contains("F at plot fertilizes crop", status, "肥 1/2")
-	toast = _toast_text()
+	var toast := _toast_text()
 	_expect_contains("F at plot shows fertilize toast", toast, "施肥")
 	_expect_bool("F at plot does not show deliver toast", not toast.contains("交付"), true)
 	_expect_bool("F at plot no near-crop error", not toast.contains("靠近作物"), true)
 
-	# 同一次 F 不会既交付又施肥：再把玩家放回阿豆旁，F 只交付不耗肥料
+	# 同一次 F 不会既打开交付/出售又施肥：再把玩家放回阿豆旁，F 只打开面板、不耗肥料
 	RunState.add_core(100)
 	RunState.fertilizer_count = 2
 	player.global_position = Vector3(0, 0, 0)
 	await get_tree().physics_frame
 	tool.call("_unhandled_input", _action_event("fertilize"))
-	_expect_int("F at guide (2nd time) delivers normal core", RunState.gold, 3 + 100)
+	_expect_bool("F at guide (2nd time) opens delivery panel", bool(_inventory.get("visible")), true)
+	_expect_int("F at guide (2nd time) does not sell yet", RunState.gold, 3)
+	_expect_int("F at guide (2nd time) keeps normal core", RunState.core_count(), 1)
 	_expect_int("F at guide (2nd time) keeps fertilizer", RunState.fertilizer_count, 2)
 	_expect_bool("F at guide (2nd time) no fertilize error", not _toast_text().contains("才能施肥"), true)
+	_inventory.call("cancel")
+	_expect_bool("F at guide (2nd time) cancel closes panel", bool(_inventory.get("visible")), false)
 
 	player.queue_free()
 	npc.queue_free()
@@ -909,6 +1042,13 @@ func _join(pages: Array) -> String:
 
 func _toast_text() -> String:
 	return str(_hud.get_node("Root/Toast").text)
+
+
+func _action_has_key(events: Array, key: Key) -> bool:
+	for ev in events:
+		if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == key or (ev as InputEventKey).keycode == key):
+			return true
+	return false
 
 
 ## headless 下 Input.mouse_mode 的赋值不可观测：同时断言面板记录的“最近请求模式”，

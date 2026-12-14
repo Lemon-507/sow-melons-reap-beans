@@ -1,11 +1,12 @@
 class_name TutorialDialogue
 extends RefCounted
-## D-021 新手教程对话数据与纯逻辑（文案为草案，用户之后可逐句修改；全部集中在本文件）。
+## D-021 新手教程对话数据与纯逻辑（D-022 更新物品栏/选择性交付文案；文案为草案，用户之后可逐句修改；全部集中在本文件）。
 ##
 ## 名称 / 价格 / 时间 / 数值动态引用 RunState、CropData、CropGrowth、PlayerTool、Monster、Boss 的当前数据，
 ## 不写死旧数值；模板占位符用 {name}，由 get_vars() 填充。
 ## 结构：开场 3 页 → 主题菜单；主题顺序见 TOPIC_ORDER（① 怎么操作 ② 怎么种地 ③ 套种
-##       ④ 核心、钱和武器 ⑤ 霸主南瓜 ⑥ 现在该做什么（动态） ⑦ 再见）；每主题 1–3 页。
+##       ④ 核心、钱和武器 ⑤ 霸主南瓜 ⑥ 现在该做什么（动态） ⑦ 交付物品（动作项，打开 InventoryPanel 交付模式）
+##       ⑧ 再见）；文字主题每主题 1–3 页；"交付物品" 不是文字页（get_pages 返回空）。
 ## 修改文案只需改本文件的 const 字符串（保持 {占位符} 与主题 id 不变即可）。
 
 const GUIDE_NAME := "阿豆"
@@ -24,8 +25,12 @@ const TOPIC_ORDER: Array[String] = [
 	"cores_weapons",
 	"boss",
 	"next_step",
+	"deliver",
 	"bye",
 ]
+
+## 动作项：不是文字页，选中后执行动作（打开交付面板 / 无可卖物时 toast 并留在菜单）
+const ACTION_TOPICS: Array[String] = ["deliver"]
 
 const TOPIC_TITLES := {
 	"controls": "怎么操作",
@@ -34,19 +39,20 @@ const TOPIC_TITLES := {
 	"cores_weapons": "核心、钱和武器",
 	"boss": "霸主南瓜",
 	"next_step": "现在该做什么",
+	"deliver": "交付物品",
 	"bye": "再见",
 }
 
 const TOPIC_PAGES := {
 	"controls": [
 		"移动 WASD，冲刺 Shift，跳跃 Space，鼠标看方向。",
-		"左键用当前工具；按 E 交互（对话、种植、收获、采蘑菇、开商店、仪式）；Q 切种子；F 施肥，或者在 {guide} 旁边按 F 交付核心和蘑菇。",
-		"快捷栏 1-4：草叉 / 喷壶 / 手枪 / 步枪；ESC 关面板；R 重开整局（重置状态并重载关卡）。",
+		"左键用当前工具；按 E 交互（对话、种植、收获、采蘑菇、开商店、仪式）；Q 切种子；F 对作物施肥；在 {guide} 旁边按 F 打开交付面板，勾选要卖的（默认都不勾）。",
+		"Tab 打开物品栏；快捷栏 1-4：草叉 / 喷壶 / 手枪 / 步枪；ESC 关面板；R 重开整局（重置状态并重载关卡）。",
 	],
 	"farming": [
 		"先到商店买种子：胡萝卜 {carrot_price} 金，南瓜 {pumpkin_price} 金。对空地按 E 种下；按 2 切喷壶，靠近 2 米内按左键浇水；按 F 施肥（{fert_price} 金，每次 +{fert_bonus} 品质，每株最多 {fert_max} 次）。",
 		"胡萝卜 {carrot_time} 秒成熟，{mature_window} 秒窗口内按 E 早收 {carrot_early} 金，错过就 {mutation_warning} 秒预警后变成萝卜怪。南瓜 {pumpkin_time} 秒成熟、永不变异，随时按 E 收获（{pumpkin_base} 金 × 品质倍率，约 {pumpkin_min}–{pumpkin_max} 金）。",
-		"地上有蘑菇：按 E 采，靠近我按 F 交给我，每朵 {mushroom_price} 金。",
+		"地上有蘑菇：按 E 采，靠近我按 F 打开交付面板（可选择卖哪些），每朵 {mushroom_price} 金。",
 	],
 	"coplant": [
 		"先种南瓜；南瓜还没成熟（发芽/成长中）时，按 Q 选中胡萝卜，对着同一块地按 E 套种。",
@@ -54,9 +60,9 @@ const TOPIC_PAGES := {
 		"击败它掉强化核心（基础 {elite_core_base} 金）；两株一起消失，南瓜锁死不可收。只能南瓜→胡萝卜、混种后不能再种、南瓜成熟后不能套种；普通胡萝卜的预警期仍可按 E 早收。",
 	],
 	"cores_weapons": [
-		"普通核心（基础 {normal_core_base} 金）由萝卜怪掉落：靠近我按 F 交给我能卖 {normal_core_min}–{normal_core_max} 金，也是买步枪的启动费。",
-		"强化核心（基础 {elite_core_base} 金）由强化萝卜怪掉落：卖 {elite_core_min}–{elite_core_max} 金，或留 1 个给霸主仪式。按 F 交给我会一次卖光所有核心和蘑菇。",
-		"手枪 {pistol_price} 金（{pistol_damage} 伤害 / {pistol_mag} 发 / 只能点按 / 换弹 {pistol_reload}s）；步枪 {rifle_price} 金 + 1 个普通核心（{rifle_damage} 伤害 / {rifle_mag} 发 / 可长按连发 / 换弹 {rifle_reload}s）；医疗包 {medkit_price} 金（+{medkit_heal} HP）。",
+		"普通核心（基础 {normal_core_base} 金）由萝卜怪掉落：卖掉可得 {normal_core_min}–{normal_core_max} 金，也是买步枪的启动费。",
+		"强化核心（基础 {elite_core_base} 金）由强化萝卜怪掉落：卖掉可得 {elite_core_min}–{elite_core_max} 金，或留 1 个给霸主仪式。按 F 打开交付面板勾选要卖的，默认都不勾；Tab 可看背包里每个核心的价值；蘑菇一行整组卖/不卖。",
+		"手枪 {pistol_price} 金（{pistol_damage} 伤害 / {pistol_mag} 发 / 只能点按 / 换弹 {pistol_reload}s）；步枪 {rifle_price} 金 + 1 个普通核心（{rifle_damage} 伤害 / {rifle_mag} 发 / 可长按连发 / 换弹 {rifle_reload}s）；医疗包 {medkit_price} 金（+{medkit_heal} HP）。记得留 1 个普通核心买步枪、留 1 个强化核心做仪式。",
 	],
 	"boss": [
 		"商店买霸主种子（{boss_seed_price} 金）→ 到 Boss 地按 E 种下 → 喷壶浇水 → 按 F 施肥 → 按 E 投喂 1 个强化核心。",
@@ -65,10 +71,10 @@ const TOPIC_PAGES := {
 	],
 	"next_step": [
 		"{next_step}",
-		"缺钱就采蘑菇，缺核心就打怪；有货要卖就靠近我按 F。记不清下一步，随时回来按 E 问我。",
+		"缺钱就采蘑菇，缺核心就打怪；想把货换成钱就靠近我按 F，在交付面板里勾选要卖的。记不清下一步，随时回来按 E 问我。",
 	],
 	"bye": [
-		"去吧，船员！需要帮忙就回来按 E 找我——别忘了按 F 把核心和蘑菇交给我。",
+		"去吧，船员！需要帮忙就回来按 E 找我——别忘了按 F 打开交付面板，把想卖的核心和蘑菇交给我。",
 	],
 }
 
@@ -80,7 +86,11 @@ static func get_topic_ids() -> Array[String]:
 
 
 static func has_topic(topic_id: String) -> bool:
-	return TOPIC_PAGES.has(topic_id)
+	return TOPIC_PAGES.has(topic_id) or ACTION_TOPICS.has(topic_id)
+
+
+static func is_action_topic(topic_id: String) -> bool:
+	return ACTION_TOPICS.has(topic_id)
 
 
 static func get_topic_title(topic_id: String) -> String:
@@ -159,7 +169,7 @@ static func get_vars() -> Dictionary:
 # ================================================================ 动态「现在该做什么」
 
 ## 按当前 RunState 推导一句下一步建议（覆盖无种子 / 未买手枪 / 无核心 / 普通核心 / 强化核心 /
-## 霸主种子 / 全部就绪等分支；提到 F 交给阿豆的地方会明确写出）。
+## 霸主种子 / 全部就绪等分支；D-022：F 打开交付面板，需要保留的核心用“交付时别勾选”表述）。
 static func next_step_text() -> String:
 	var v := get_vars()
 	var carrot_price := int(v["carrot_price"])
@@ -176,8 +186,8 @@ static func next_step_text() -> String:
 		if RunState.gold >= carrot_price:
 			return "你还没种子：去商店买胡萝卜种子（%d 金），买完对空地按 E 种下。" % carrot_price
 		if sellable > 0:
-			return "你还没种子：靠近我按 F 把蘑菇/核心交给阿豆换钱，再去商店买胡萝卜种子（%d 金）。" % carrot_price
-		return "你还没种子：地上有蘑菇，按 E 采几朵，靠近我按 F 交给阿豆换钱，再去商店买胡萝卜种子（%d 金）。" % carrot_price
+			return "你还没种子：靠近我按 F 打开交付面板，把蘑菇/核心交给阿豆换钱，再去商店买胡萝卜种子（%d 金）。" % carrot_price
+		return "你还没种子：地上有蘑菇，按 E 采几朵，靠近我按 F 打开交付面板交给阿豆换钱，再去商店买胡萝卜种子（%d 金）。" % carrot_price
 	if not has_pistol:
 		if RunState.gold >= pistol_price:
 			return "种子有了：去商店买手枪（%d 金），然后种地、浇水，等胡萝卜变异成萝卜怪拿普通核心。" % pistol_price
@@ -187,13 +197,13 @@ static func next_step_text() -> String:
 	if not has_rifle:
 		if RunState.gold >= rifle_price:
 			return "普通核心到手：去商店买步枪（%d 金 + 1 个普通核心，购买时会消耗核心）。" % rifle_price
-		return "普通核心到手：先别按 F 卖掉；步枪要 %d 金 + 1 个普通核心，攒够钱就去商店买。" % rifle_price
+		return "普通核心到手：按 F 交付时别勾选要留的核心；步枪要 %d 金 + 1 个普通核心，攒够钱就去商店买。" % rifle_price
 	if RunState.elite_core_count() <= 0:
 		return "该拿强化核心了：先种南瓜，未成熟时选中胡萝卜按 E 套种；等它异变成强化萝卜怪，击败后就能拿到强化核心。"
 	if boss_seeds <= 0:
 		if RunState.gold >= boss_seed_price:
 			return "你有强化核心了：去商店买霸主种子（%d 金），然后去 Boss 地举行仪式。" % boss_seed_price
-		return "你有强化核心了：再攒 %d 金去商店买霸主种子；强化核心别按 F 卖掉，仪式要用。" % boss_seed_price
+		return "你有强化核心了：再攒 %d 金去商店买霸主种子；强化核心按 F 交付时别勾选，仪式要用。" % boss_seed_price
 	return "强化核心和霸主种子都齐了：到 Boss 地按 E 种下霸主种子 → 喷壶浇水 → F 施肥 → 按 E 投喂 1 个强化核心，5 秒后迎战霸主南瓜！"
 
 

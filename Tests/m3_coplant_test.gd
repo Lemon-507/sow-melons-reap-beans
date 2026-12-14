@@ -24,6 +24,7 @@ extends Node
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const BOSS_PLOT_SCENE := preload("res://Scenes/Props/BossPlot.tscn")
 const GUIDE_NPC_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
+const INVENTORY_SCENE := preload("res://Scenes/UI/InventoryPanel.tscn")
 const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
 const CARROT: CropData = preload("res://Resources/Crops/carrot.tres")
 const PUMPKIN: CropData = preload("res://Resources/Crops/pumpkin.tres")
@@ -553,13 +554,21 @@ func _test_prompt_keywords() -> void:
 	RunState.add_mushroom(2)
 	var guide := GUIDE_NPC_SCENE.instantiate()
 	add_child(guide)
-	# D-021：阿豆 F 交付（secondary_interact）一次结算三类；文案/金额与旧回收站一致
+	# D-022：阿豆 F（secondary_interact）打开交付面板，不再直接卖光；全选 → 确认后三类一次结算
+	var inventory := INVENTORY_SCENE.instantiate()
+	add_child(inventory)
 	_expect_bool("guide secondary_interact handled", bool(guide.call("secondary_interact", null)), true)
+	_expect_bool("guide F opens delivery panel", bool(inventory.get("visible")), true)
+	_expect_str("guide F opens delivery mode", str(inventory.call("get_mode")), "deliver")
+	_expect_int("guide F does not sell before confirm", RunState.gold, 0)
+	inventory.call("select_all")
+	_expect_bool("guide F confirm", bool(inventory.call("confirm")), true)
 	var deliver_toast := _toast_text()
 	_expect_contains("guide deliver toast normal core", deliver_toast, "普通核心")
 	_expect_contains("guide deliver toast elite core", deliver_toast, "强化核心")
 	_expect_contains("guide deliver toast mushroom", deliver_toast, "蘑菇")
 	_expect_int("guide deliver combined gold", RunState.gold, 108 + 324 + 40)
+	inventory.queue_free()
 	guide.queue_free()
 
 	# 南瓜生长提示（选中胡萝卜且有余种）与混种提示关键词
