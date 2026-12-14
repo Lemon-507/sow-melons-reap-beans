@@ -1,7 +1,7 @@
 # 三层拆分架构（ARCH_LAYERS，D-008 / BOOTSTRAP §4）
 
 > 目的：把每个可交互 / 战斗实体拆成「**逻辑实例 / Visual 子场景 / 碰撞**」三层，让美术替换、用户亲手设计场景与玩法逻辑彻底解耦。
-> 当前状态：**M2 脚手架已落地**；Plot 为参考实现，其余实体在 M2/M3 逐步迁移。
+> 当前状态：Plot / Monster / Boss / Pest / Mushroom 已按三层契约落地（M2/M3；D-019 扩展 Plot 双作物视觉与 Monster 强化怪外观）；其余实体（BossPlot / CorePickup / 交互站）可后置。
 > 关联：[DECISIONS.md](DECISIONS.md) D-008 · [TECH_SPEC.md](TECH_SPEC.md) §3 · [VS_PLAN.md](VS_PLAN.md) M2。
 
 ## 1. 实体场景契约（所有实体统一）
@@ -24,7 +24,7 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 3. **Visual 层无碰撞**：美术场景内不得含 CollisionShape3D / CollisionObject3D（`arch_layers_test` 会拦截）。
 4. **动画命名固定**：`idle` `move` `attack` `hit` `death` `grow`；阶段类动画 `stage_0..stage_n`；
    Visual 根为 `Node3D`、原点在脚底中心、-Z 为正面、缩放 1。
-   模型局部正面因资产而异（D-019 四向 yaw 探针实测：Pistol 枪口 +X、CarrotCharacter 脸 +X、Pumpkin 脸 +Z），
+   模型局部正面因资产而异（D-020 四向 yaw 探针实测：Pistol 枪口 +X、CarrotCharacter 脸 +X、Pumpkin 脸 +Z），
    必须在 ViewModel 配置 / Visual 包装层转到 -Z；**不改模型文件**；`arch_layers_test` 有朝向守卫。
 5. **锚点可空**：没有 VFX/音频需求时可留空节点，但结构保留（后续美术接入零改逻辑）。
 6. **碰撞层约定**：实体物理碰撞 layer 1；地块瞄准层 4；害虫 layer 2；瞄准射线 mask = 2 | 4 = 6。
@@ -43,8 +43,10 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 | VFX | `event_vfx = { "monster_killed": preload(...) }` | 实例化到 VFXAnchor |
 | 音效 | `event_sfx = { "watered": "shot" }` | 走 `Sfx.play_by_name()`（headless 静音） |
 
-示例（Plot）：逻辑发 `crop_progress_changed(state, progress)` → 控制器按信号元数分发给
-`PlotVisual.on_crop_progress_changed(state, progress)` → 视觉层更新作物缩放/颜色；逻辑零改动。
+示例（Plot，D-019）：逻辑发 `crop_state_changed` / `crop_progress_changed` → `PlotVisual` 回调里通过只读
+`get_visual_state()`（state / progress / crop_id / mixed）刷新视觉；另每帧只读轮询以捕捉“套种瞬间”
+（mixed 由 false→true）。视觉层不写任何逻辑状态；逻辑零改动。注意：`get_visual_state()` 等只读查询属于
+允许的“视觉只读逻辑”，与信号并用不冲突。
 
 ## 4. 迁移一个实体（步骤）
 
@@ -59,25 +61,28 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 
 | 实体 | 状态 | 备注 |
 |---|---|---|
-| `Plot`（地块） | ✅ 已完成（M2） | 视觉=胡萝卜 4 阶段（`PlotVisual`，按逻辑信号缩放/换色）；AimArea 仍由逻辑层 `_ready` 创建 |
-| `Monster`（豆怪/瓜怪） | ✅ 已完成（M2） | 视觉=Carrot Character + 程序化动作 + KillBurst 死亡粒子 + 击杀音效（`VisualController.event_sfx`）；D-019：`Model` 包装层 yaw +90°（脸在局部 +X）使豆怪面向玩家 |
-| `BossPlot` | ⏳ 待迁移 | 种子球视觉仍在逻辑脚本内 |
-| `Boss` | ✅ 已完成（M3：正式模型已接入） | `BossVisual` 运行时加载 `Pumpkin.glb`（霸主植物，自动归一 2.6m + 贴地 + 材质染色：阶段/暴露/受击）+ 信号驱动贴地预警/死亡粒子；占位胶囊保留为资产缺失回退；D-019：`model_yaw_degrees=180`（南瓜脸在局部 +Z）让表情对准玩家；逻辑零改动 |
+| `Plot`（地块） | ✅ 已完成（M2；D-019 双作物 / 混种） | 视觉 = `CarrotRoot`（Carrot.glb 4 阶段：发芽 0.30 / 成长 0.40→1.0 / 成熟 1.0 / 预警抖动泛红）+ `PumpkinRoot`（运行时加载普通南瓜 `Assets/Models/Crops/Pumpkin/Pumpkin.glb`，归一到成熟高 0.9m；回退链 普通→BOSS→程序化占位球）。单作只显示对应模型；混种（`get_visual_state().mixed`）两株同显并跟随同一进度；预警双株泛红抖动；收获/异变/击杀隐藏（混种异变时两株一起消失）；AimArea 仍由逻辑层 `_ready` 创建；`get_visual_state()` 增加 `crop_id` / `mixed` |
+| `Monster`（萝卜怪 / 强化萝卜怪） | ✅ 已完成（M2；D-019 强化怪 / D-020 朝向） | 视觉=Carrot Character + 程序化动作 + KillBurst 死亡粒子 + 击杀音效（`VisualController.event_sfx`）；视觉层只读 owner `kind`：`carrot_monster_elite` → 放大 1.25× + 橙红染色 + 更久受击闪红；D-020：`Model` 包装层 yaw +90°（脸在局部 +X）使萝卜怪面向玩家；已删除瓜怪 `melon_monster` |
+| `BossPlot` | ⏳ 待迁移 | 种子球视觉仍在逻辑脚本内；D-019 起第 3 步投喂改为强化核心（流程/数值不变） |
+| `Boss`（霸主南瓜） | ✅ 已完成（M3：正式模型已接入；D-019 正名） | `BossVisual` 运行时加载 `Pumpkin.glb`（CreativeTrio，霸主南瓜，自动归一 2.6m + 贴地 + 材质染色：阶段/暴露/受击）+ 信号驱动贴地预警/死亡粒子；占位胶囊保留为资产缺失回退；D-020：`model_yaw_degrees=180`（南瓜脸在局部 +Z）让表情对准玩家；逻辑零改动 |
 | `Pest`（害虫） | ✅ 已完成（M3） | `Scenes/Props/Pest.tscn`：Area3D 逻辑根（layer 2）+ Visual 红球；Plot 改为实例化场景 |
-| `CorePickup` | ⏳ 待迁移 | 简单发光球，可并入 M3 一批 |
+| `CorePickup`（普通 / 强化核心） | ⏳ 轻量实体（未拆 Visual 子场景，可后置） | `Area3D` 逻辑根（layer 2）+ `Mesh`；D-019 新增 `kind`（normal/elite）：普通=青色小球、强化=更大橙金球（`_apply_kind_visual`），拾取按 kind 进 `core_values` / `elite_core_values`，toast 区分；吸附/拾取逻辑不变；组名保持 `cores` |
 | `Mushroom`（小蘑菇） | ✅ 已完成（M3 改版；D-018 E 键采集） | 轻量采集物：Area3D 逻辑根（layer 2，继承 `Interactable` → `interactables` 组）+ Visual；靠近 ≤2.0m 按 E 拾取（不再自动拾取）；`MushroomSpawner` 随机刷新时做障碍探测（layer 1 静态体）与间距约束，不刷入障碍 |
-| `RecycleStation` / `ShopTerminal` | ⏳ 可后置 | 纯交互站，无动画需求；结构补齐即可 |
-| 玩家 `ViewModel` | ✅ 已完成（D-015 武器链） | `Scripts/player/ViewModel.gd` 的 `TOOL_MODELS` 映射：pitchfork（草叉，初始近战）/ pistol（手枪）/ rifle（步枪）/ watering_can（喷壶）；纯视觉，挂相机下，不属实体三层结构；D-019：手枪 yaw +90°（枪口局部 +X → -Z） |
+| `RecycleStation` / `ShopTerminal` | ⏳ 可后置 | 纯交互站，无动画需求；结构补齐即可；D-019 回收站一次结算普通核心+强化核心+蘑菇 |
+| 玩家 `ViewModel` | ✅ 已完成（D-015 武器链；D-020 朝向） | `Scripts/player/ViewModel.gd` 的 `TOOL_MODELS` 映射：pitchfork（草叉，初始近战）/ pistol（手枪）/ rifle（步枪）/ watering_can（喷壶）；纯视觉，挂相机下，不属实体三层结构；D-020：手枪 yaw +90°（枪口局部 +X → -Z） |
 
 ## 6. 回归守卫
 
 ```powershell
-# 结构契约守卫（当前覆盖 Plot）
-powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/arch_layers_test.tscn -Frames 120 -NoImport
+# 结构契约守卫（覆盖 Plot / Monster / Boss / Pest / Mushroom + D-019 双作物视觉 + D-020 朝向）
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/arch_layers_test.tscn -Frames 300 -NoImport
 
-# 玩法回归（10 个旧仓测试）
-powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/m2_plot_test.tscn -Frames 600 -NoImport
+# 玩法回归（12 个测试，见 TECH_SPEC §8）
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/m2_plot_test.tscn -Frames 900 -NoImport
 ```
 
-`Tests/arch_layers_test` 断言：逻辑根是 Node3D、四个结构子节点存在、Visual 无碰撞且脚本不同、
-AimArea 在 layer 4、`get_visual_state()` 可调用、Plot 事件信号齐全。新增迁移实体只需追加进 `ENTITY_SCENES`。
+`Tests/arch_layers_test`（D-019 后 71 断言）守：逻辑根是 Node3D、四个结构子节点存在、Visual 无碰撞且脚本不同、
+AimArea 在 layer 4、`get_visual_state()` 可调用、Plot 事件信号齐全；PlotVisual 有 `CarrotRoot`/`PumpkinRoot`、
+`PumpkinRoot` 已加载/回退模型、`get_visual_state()` 含 `crop_id`/`mixed`；Monster 默认 `kind=carrot_monster` 且
+STATS 含普通/强化萝卜怪、无瓜怪；D-020 朝向（手枪 yaw=+90、MonsterVisual Model yaw=+90、BossVisual model_yaw=180）；
+Mushroom 继承 Interactable 且提示含“按 E”。新增迁移实体只需追加对应检查。

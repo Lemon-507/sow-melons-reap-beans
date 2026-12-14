@@ -23,7 +23,7 @@ LevelArtRoot (Node3D)
 1. 在 `Level01` 根下实例化 `LevelArtRoot.tscn`（或你设计的新关卡场景）；
 2. 按 `Level01/Geometry` 的碰撞位置，把环境套件模型放进对应插槽（模型位置/旋转自由，**碰撞不动**）；
 3. 需要换环境风格时只替换插槽内的模型/材质，不碰 `Geometry`（碰撞）与 `Props`（玩法实例）；
-4. 改完通知 AI 做回归：`dev.ps1 check` + 10 个玩法测试 + `arch_layers_test` + 截图对比 + 性能预算检查。
+4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 12 个测试（含 `arch_layers_test`、`m3_coplant_test`）+ 截图对比 + 性能预算检查。
 
 ## 3. 硬性约束（保证玩法判定不变）
 
@@ -44,6 +44,6 @@ LevelArtRoot (Node3D)
 ## 5. 当前状态 / 待办
 
 - [x] 插槽场景 `LevelArtRoot.tscn` 建立（空插槽，等待美术）
-- [ ] P0 环境套件下载（见 [ASSET_LIST.md](ASSET_LIST.md) §7）
+- [ ] P0 环境套件下载（见 [ASSET_LIST.md](ASSET_LIST.md) §6；D-019 后用户暂缓，M4 布局前再下载）
 - [ ] 环境套件接入：先用灰盒尺寸比对 → 填插槽 → 截图与 60FPS/预算检查
 - [ ] M4：你亲手布局 → AI 回归验证

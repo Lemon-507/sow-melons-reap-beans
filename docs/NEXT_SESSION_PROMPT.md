@@ -8,48 +8,50 @@
 你是 Sow Melons 作品集垂直切片项目的执行 AI。工作区（可写、唯一根目录）：`D:\GameDev\sow-melons-reap-beans`。旧仓（只读参考/历史回归基准，禁止修改）：`D:\GameDev\sow-melons`（tag v0.5.0，HEAD f3ac1f8）。git 分支 main，当前工作区应干净。
 
 ## 第一步：先读这些文件（按顺序）
-1. `docs/HANDOFF.md`（现状快照，80 行内）
+1. `docs/HANDOFF.md`（现状快照）
 2. `docs/VS_PLAN.md`（里程碑/范围/当前状态）
 3. `docs/TECH_SPEC.md`（工程约定/CLI 命令/测试矩阵）
-4. `docs/DECISIONS.md`（全部决策 D-001~D-019，重点：D-003 二进制不入 git、D-008 三层拆分、D-009 主场景由用户亲手设计、D-015 玩法改版、D-016 dev.ps1 修复、D-017 武器调参、D-018 蘑菇刷新避障 + E 键采集、D-019 模型朝向修正）
-5. `docs/ARCH_LAYERS.md`（逻辑/Visual/碰撞三层契约）、`docs/ART_BIBLE.md`（已冻结风格 B）、`docs/ART_PIPELINE.md`（资产管线）
-6. `docs/ASSET_LIST.md`（下载清单/到货状态）、`docs/ENVIRONMENT_SLOTS.md`（M4 布局插槽）
-7. `Assets/Licenses/CREDITS.md`（素材许可登记）
+4. `docs/DECISIONS.md`（全部决策 D-001~D-020；重点：D-003 二进制不入 git、D-008 三层拆分、D-009 主场景由用户亲手设计、D-013 风格冻结、D-015 玩法改版、D-017 武器调参、D-018 蘑菇、**D-019 南瓜/套种/强化核心**、D-020 模型朝向）
+5. `docs/ARCH_LAYERS.md`（三层契约）、`docs/ART_BIBLE.md`（已冻结风格 B）、`docs/ART_PIPELINE.md`（资产管线）
+6. `docs/ASSET_LIST.md`（到货状态）、`docs/ENVIRONMENT_SLOTS.md`（M4 布局插槽）
+7. `Assets/Licenses/CREDITS.md`（素材许可登记；含两条 Pumpkin 署名）
 
-然后先跑一次基线确认：
+然后先跑基线确认：
 `powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check`
-期望 `RESULT: PASS (0 project errors)`；再跑全量测试（命令见 TECH_SPEC §8），期望 11/11 PASS、307 断言 0 FAIL。
+期望 `RESULT: PASS (0 project errors)`；再跑全量 12 个测试（命令见 TECH_SPEC §8），
+期望 **12/12 PASS、671 断言 0 FAIL**。
 
-## 项目状态（截至 2026-12-13）
-- 引擎：固定 Godot **4.8.stable.steam.6b1d9928d** 便携版在 `tools/engine/`（不入 git）；`dev.ps1`/`build_exe.ps1` 每次校验 4.8.*，不匹配报错；日志噪声白名单 6 条（证书库/editor_settings-4.8/editor_doc_cache-4.8/p_image.is_null/editor_data 保存失败/证书变体）。
-- M0/M1/M2 已完成：M1 从旧仓移植逻辑/场景/资源 + 10 个测试；M2 四件套（枪/快豆 4 阶段/豆怪/击杀 VFX+音效）与三层拆分（VisualController 信号桥）完成，试玩修复完成，**美术风格已冻结为路线 B（Low-poly 低模平色）**。
-- M3 进行中（用户授权的 D-015 玩法改版已完成并回归全绿）：
-  - 已删霰弹枪、肉瓜、瓜怪；只剩**快豆**作物与**豆怪**。
-  - 武器链 **草叉 → 手枪 → 步枪**；快捷栏 1 草叉 / 2 喷壶 / 3 手枪 / 4 步枪。
-  - 开局 **0 金**，初始装备草叉+喷壶；地上随机刷蘑菇（8s/次、上限 6、开局 3 朵；**生成点避开场景障碍**，与地块/商店/回收站/其他蘑菇保持 2.0m、与玩家保持 2.5m），**靠近后按 E 采集**（交互距离 2.0m，不再自动拾取；D-018），回收站卖 **20 金/朵**。
-  - 手枪：商店 150 金，15 伤害 / 6 发 / 换弹 1.2s / **只能点按**。
-  - 步枪：商店 300 金 + **需持有 1 个豆怪核心（购买时消耗 1 个）**，15 伤害 / 30 发 / 0.2s 间隔 / **可长按连发** / 换弹 1.6s。
-  - 草叉：近战 10 伤害 / 2.2m / 0.6s（注意：豆怪 HP 30 → 需 3 下；用户可能想继续调）。
-  - 已接入资产：Pistol（手枪）、Assault_Rifle（步枪）、Pitchfork（草叉）、WateringCan（喷壶）、Carrot（快豆 4 阶段）、CarrotCharacter（豆怪）、Pumpkin（BOSS 霸主植物，BossVisual 自动归一到 2.6m）、Kenney spark_04 击杀 VFX、Kenney kill_it.ogg 击杀音效。
-  - 环境套件用户**暂缓**（M4 布局前再下载）；害虫模型可选（当前 Pest 是灰盒红球）。
-- 未开始：M4 Art Pass（**主场景布局由用户亲手设计**；AI 只做资产导入/接线/回归/截图，不得擅自改 Level01 布局）、M5 打磨、M6 打包（`build_exe.ps1` 尚未实测跑通）。
-- 最近提交：`602c2f8`(D-019 模型朝向修正) `da7a05b`(D-018 蘑菇避障+E 键采集) `7c1b12f`(D-017) `14cf5c9`(D-015) `726837e`(BOSS+喷壶) `0c4e97d`(M3 脚手架) `1890848`(M2 收口/风格冻结)。
+## 项目状态（截至 2026-12-14，D-019 后）
+- 引擎：固定 Godot **4.8.stable.steam.6b1d9928d** 便携版在 `tools/engine/`（不入 git）；`dev.ps1`/`build_exe.ps1` 每次校验 4.8.*；日志噪声白名单 6 条。
+- M0/M1/M2 已完成；M3 进行中（环境套件暂缓，M4 布局由用户亲手设计）。
+- **D-019（用户拍板，2026-12-14）已实现并全绿**：
+  - 作物：**胡萝卜**（`carrot.tres`，种子 20，10s 成熟，早收固定 45，萝卜怪 HP30 / 伤害8 / 移速3.5）与 **南瓜**（`pumpkin.tres`，种子 30，15s 成熟，永不变异，按 E 收获按品质结算：基础 60 × 品质倍率 → care 80→82、100→90、40→65）。
+  - **套种**：南瓜未成熟（发芽/成长中）且选中胡萝卜按 E 套种（消耗 1 胡萝卜种子）→ 混种体沿用南瓜进度与照料、等效一株、不可采收；15s 到成熟点直接 5s 异变预警 → 20s **强化萝卜怪**（HP200 / 伤害20 / 移速2.6）；两株一起消失；击杀掉**强化核心**（基础 300）并清空。套种时机（0s/8s）不改变 15s/20s 时间点。禁止南瓜叠南瓜、胡萝卜地补南瓜/叠胡萝卜、混种再种、成熟后套种（各有提示、不耗种）。
+  - **核心**：普通核心（base 100，萝卜怪掉）= 步枪门槛（300 金 + 1 个，购买消耗）/ 回收站；强化核心（base 300，强化萝卜怪掉）= **霸主南瓜仪式第 3 步投喂**（消耗 1 个，普通核心不能顶替）/ 回收站；两类库存分开（`core_values` / `elite_core_values`），HUD 同显两类；拾取物青=普通、橙金=强化；回收站一次结算三类（普通核心+强化核心+蘑菇）。
+  - 武器（D-017 不变）：草叉 10 / 手枪 150（15 伤害 6 发点按）/ 步枪 300+普通核心（15 伤害 30 发 0.2s 长按）。肥料 **10 金 / +15 品质**（上限 2 次；care = clamp(40+水20+min(肥×15,30)+无虫20,0,100)）；品质倍率统一 `CropGrowth.quality_multiplier()`。
+  - 命名：快豆→**胡萝卜**、豆怪→**萝卜怪**、霸主植物→**霸主南瓜**、新增强化萝卜怪/普通核心/强化核心；`melon_monster` 已删。**标题 "Sow Melons, Reap Beans!"、project/export/exe/目录名不改。**
+  - 商店：胡萝卜种子 20 / 南瓜种子 30 / 霸主种子 250（仪式还需 1 强化核心）/ 手枪 150 / 步枪 300（+普通核心）/ 肥料 10 / 医疗包 30；描述与真实数值一致（面板加宽到 1040、字号 15）。Q 在胡萝卜↔南瓜循环。
+  - **D-020 模型朝向**（原记 D-019，后重编号）：Pistol yaw +90（枪口局部 +X）、MonsterVisual Model yaw +90（CarrotCharacter 脸局部 +X）、BossVisual.model_yaw_degrees=180（Pumpkin 脸局部 +Z）；仅视觉包装层。
+- 资产：Pistol / Assault_Rifle / Pitchfork / WateringCan / Carrot / CarrotCharacter / **普通南瓜 = Quaternius Pumpkin.glb（CC0，`Assets/Models/Crops/Pumpkin/Pumpkin.glb`，644 tris/2 材质，运行时加载归一 0.9m；PlotVisual 有 普通→BOSS→程序化占位 回退链）** / 霸主南瓜 = CreativeTrio Pumpkin.glb（2.6m）/ Kenney spark_04 / kill_it.ogg。
+- 未开始：M4 Art Pass（主场景布局由用户亲手设计）；M5（含新手教程，用户另做）；M6（`build_exe.ps1` 尚未实测）。
+- 最近提交：见 HANDOFF「最近提交」（`da7a05b` D-018、`602c2f8` D-020 等；D-019 提交哈希记录在后续 docs(handoff) commit）。
 
-## 接下来该做什么（按优先级，先问用户再动手）
-1. **等用户试玩 D-015/D-017/D-018/D-019 的反馈**（蘑菇节奏/采集距离/刷新间距、手枪/步枪时机、草叉 3 下杀豆怪是否合适、模型朝向/视角）。若调数值，只改：`Scripts/autoload/RunState.gd`（价格/蘑菇单价/初始状态）、`Scripts/systems/MushroomSpawner.gd`（刷新/避障间距参数）、`Scripts/world/Mushroom.gd` + `Mushroom.tscn`（采集距离/提示）、`Scripts/player/PlayerTool.gd`（WEAPONS/MELEE_*）；朝向只改 `Scripts/player/ViewModel.gd`（yaw）、`Scripts/view/MonsterVisual.gd`、`Scripts/view/BossVisual.gd`（model_yaw_degrees）并同步 `Tests/arch_layers_test.gd` 朝向守卫；改完全量回归。
-2. 用户下载**环境套件** → 放 `Assets/_inbox/<pack名>/` + `SOURCE.txt` → 用 `tools/probe_glb.gd` 验收 → 登记 CREDITS → 接入 `Scenes/World/LevelArtRoot.tscn` 的命名插槽（Ground/Walls/Covers/Platforms/Interactables/Decor）；**碰撞与玩法实例留在 Level01 Geometry/Props，不缩放碰撞**。
-3. **M4 Art Pass**：用户亲手设计/摆放主场景布局（可开 GUI 编辑器，AI 不开）；用户改完通知 AI，AI 跑 check + 11 测试 + 截图 + 性能预算（1080p60、draw call<800、材质≤2、贴图≤1024）后 commit。
-4. M5：动画/VFX/音频总线/UI/手柄反馈打磨；M6：`build_exe.ps1` 实测、README/录屏/GIF、GitHub Release、素材许可清单定稿。
+## 接下来该做什么（先问用户再动手）
+1. **等用户试玩 D-015/D-017/D-018/D-019/D-020 的反馈**：肥料 10 金/+15 为待调参项（单份对南瓜边际收入约 +6.3 金 < 10 金成本，未来若要净赚可改 5 金或 +25 品质，须用户确认）；蘑菇节奏/采集距离、套种/南瓜收获价、强化怪难度、武器节奏、朝向。调数值只改对应数据/常量并同步测试全量回归；设计变更须用户授权并记入 DECISIONS。
+2. 用户若换更合适的普通南瓜模型 → 替换 `Assets/Models/Crops/Pumpkin/` + CREDITS/SOURCE + 截图复验（PlotVisual 运行时 load，不改场景）。
+3. 用户下载**环境套件** → 放 `Assets/_inbox/<pack名>/` + `SOURCE.txt` → `tools/probe_glb.gd` 验收 → 登记 CREDITS → 接入 `Scenes/World/LevelArtRoot.tscn` 命名插槽（Ground/Walls/Covers/Platforms/Interactables/Decor）；碰撞与玩法实例留在 Level01，不缩放碰撞。
+4. **M4 Art Pass**：用户亲手设计/摆放主场景（可开 GUI 编辑器，AI 不开）；用户改完通知 AI → check + 12 测试 + 截图 + 性能预算（1080p60、draw call<800、材质≤2、贴图≤1024）→ commit。
+5. M5：动画/VFX/音频总线/UI/手感打磨（**新手教程用户另做**；本次不做 HUD 目标引导/教程界面）；M6：`build_exe.ps1` 实测、README/录屏/GIF、GitHub Release、许可清单定稿。
 
-## 红线与工作方式（必须遵守）
-- 旧仓只读，不修改不提交；AI **不开 GUI 编辑器**，全部 CLI（`--headless`/`--import`/`--quit-after`）。
-- 不联网下载素材：用户浏览器下载到 `Assets/_inbox/`（该目录有 `.gdignore`，引擎不导入原始包），AI 只做导入/整理/登记。
-- 素材只收 CC0/Public domain 或明确 CC-BY；每件在 `Assets/Licenses/CREDITS.md` 登记（文件名/作者/来源 URL/许可/用途/日期/路径）；二进制资产不入 git（D-003，`Assets/**` 已 gitignore）；`tools/engine/` 不入 git。
-- 编码：`.ps1` 必须 UTF-8 **with BOM**；`.gd/.tscn/.tres/.md` 必须 UTF-8 **无 BOM**；日志/临时输出走 `logs/`、`Tests/_tmp/`（gitignored）。
-- 每个节点：`tools/dev.ps1 check` PASS → 按逻辑中文 commit → **中文四问汇报**：做了什么 / 现在能否玩（怎么启动、能操作什么）/ 下一步 / 需要用户做什么。
-- 不擅自扩范围/改玩法数值：任何设计变更须用户明确授权并记入 `docs/DECISIONS.md`（D-015/D-017/D-018/D-019 即先例）。
-- 关键架构契约：三层拆分（逻辑根 / Visual 子场景无碰撞 / CollisionShape+AimArea+锚点），逻辑只发信号、VisualController 驱动视觉/音频；AimArea layer 4、害虫/蘑菇 layer 2；视觉模型运行时 load + exists 检查 + 占位回退（干净 clone 无 Assets 也能启动）。
-- 已知坑：Poly Pizza/FBX2glTF 模型内部子节点常带 scale×100（缩放/朝向/脚底对齐放在 Visual 包装层，如 Pistol yaw +90°（枪口局部 +X）、MonsterVisual Model 包装 yaw +90°（脸局部 +X）、MonsterVisual 脚底 -0.8m、BossVisual 自动 AABB 归一 + model_yaw 180°（南瓜脸局部 +Z））；`dev.ps1 import` 曾因脚本作用域 `$result` 与用户 PowerShell profile 变量冲突而报错，已改 `$importRun`，新脚本避免 `$result` 这类通用变量名。
+## 红线与工作方式
+- 旧仓只读；AI **不开 GUI 编辑器**，全部 CLI（`--headless`/`--import`/`--quit-after`）。
+- 不联网下载素材：用户浏览器下载到 `Assets/_inbox/`（有 `.gdignore`）；AI 只做导入/整理/登记。
+- 素材只收 CC0/Public domain 或明确 CC-BY；每件在 `Assets/Licenses/CREDITS.md` 登记；二进制资产不入 git（D-003）；`tools/engine/` 不入 git。
+- 编码：`.ps1` UTF-8 **with BOM**；`.gd/.tscn/.tres/.md` UTF-8 **无 BOM**；日志/临时输出走 `logs/`、`Tests/_tmp/`（gitignored）。
+- 每个节点：`tools/dev.ps1 check` PASS → 按逻辑中文 commit → **中文四问汇报**（做了什么 / 现在能否玩 / 下一步 / 需要用户做什么）。
+- 不擅自扩范围/改数值/改标题/改关卡布局/改武器数值/改蘑菇规则；历史审计 `docs/audits/*.md` 与 DECISIONS 旧条目原文不改。
+- 关键架构契约：三层拆分（逻辑根 / Visual 子场景无碰撞 / CollisionShape+AimArea+锚点），逻辑只发信号、VisualController 驱动视觉/音频；视觉只读逻辑（`get_visual_state()` 等）；AimArea layer 4、害虫/蘑菇 layer 2；视觉模型运行时 load + exists 检查 + 占位回退（干净 clone 无 Assets 也能启动）；新模型不写死进 `.tscn` ext_resource。
+- 已知坑：Poly Pizza/FBX2glTF 模型内部子节点常带 scale×100；模型朝向用 4 向 yaw 探针确认后只改包装层（Pistol +90、MonsterVisual Model +90、BossVisual model_yaw 180）；`dev.ps1 import` 曾因脚本作用域 `$result` 冲突改 `$importRun`，新脚本避免 `$result`；`Tests/_tmp` 探针（如 `d019_showcase*.tscn`）可复用截图；PowerShell 批量替换文本时慎用含双引号的字符串（曾导致引号损坏，已修复）。
 
 ## 常用命令
 ```powershell
@@ -57,11 +59,13 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames 900 -NoImport
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 run                    # 试玩
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name <name>      # 截图到 Tests/_tmp/shots/
-tools/engine/godot.exe --headless --path . --script res://tools/probe_glb.gd -- res://Assets/.../x.glb   # 资产探针
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name <name> -Scene res://Tests/_tmp/<probe>.tscn -PlayerPos "x,y,z" -Pitch "-25" -ShotFrames 45
+tools/engine/godot.exe --headless --path . --script res://tools/probe_glb.gd -- res://Assets/.../x.glb
 ```
-测试列表：m1_movement / m2_growth / m2_plot / m3_combat / m3_economy / m3_loop / m4_ritual / m4_boss / m4_result / m5_run_flow / arch_layers。
+测试列表（12）：m1_movement / m2_growth / m2_plot / m3_combat / m3_economy / **m3_coplant** / m3_loop / m4_ritual / m4_boss / m4_result / m5_run_flow / arch_layers。
+DevTools 新增测试参数：`--give-seeds=<id>:<n>,...`（如 `carrot:5,pumpkin:5`）、`--elite-cores=<n>`；`--ritual` 自动补 1 个强化核心；`--seed=carrot|pumpkin` 需先发种子或商店购买。
 
 ## 现在开始
-先读 HANDOFF 与上述文档、跑一次 `check` + 全量测试确认基线，然后**等待用户给出本轮具体任务**（试玩反馈 / 资产下载完成 / 开始 M4），不要自行开工大改。
+先读 HANDOFF 与上述文档、跑一次 `check` + 全量 12 测试确认基线，然后**等待用户给出本轮具体任务**（试玩反馈 / 南瓜模型替换 / 环境套件到货 / 开始 M4），不要自行开工大改。
 
 ---

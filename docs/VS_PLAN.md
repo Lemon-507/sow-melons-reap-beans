@@ -1,7 +1,7 @@
 # 垂直切片计划（VS_PLAN）
 
 > 项目：Sow Melons, Reap Beans! — 作品集 / 求职展示用垂直切片（Godot 4.8）
-> 更新：2026-12-12 · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读）
+> 更新：2026-12-14（D-019 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读）
 > 相关：[TECH_SPEC.md](TECH_SPEC.md)（技术规格）· [DECISIONS.md](DECISIONS.md)（决策编号）
 
 ## 1. 定位与范围
@@ -25,8 +25,8 @@
 |---|---|---|---|
 | M0 基建 | 工程骨架、固定引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | 0.5–1 天 | ✅ 完成 |
 | M1 玩法移植 | 逻辑 / 资源 / 测试 / 灰盒关卡按 v0.5.0 移植 | 1–2 天 | ✅ 完成（commit `4790c96`） |
-| M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 快豆 4 阶段 + 1 豆怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | ✅ 完成（2026-12-13）：四件套 4/4 + 音效接入、11/11 测试 PASS、试玩反馈已修；**风格已冻结（路线 B，ART_BIBLE）** |
-| M3 资产量产 | 工具 / 作物 / 怪物 / BOSS / 环境 / UI 成套资产 + 登记；**含 D-015 玩法改版** | 1–2 周 | 🚧 进行中：D-015 改版已完成（武器链草叉→手枪→步枪、删霰弹枪/肉瓜/瓜怪、蘑菇经济、步枪核心门槛）；武器/BOSS 资产已接入；D-017 武器参数调优完成；D-018 蘑菇刷新避障 + E 键采集完成；D-019 模型朝向修正（手枪/豆怪/BOSS）完成；环境套件暂缓 |
+| M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 胡萝卜 4 阶段 + 1 萝卜怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | ✅ 完成（2026-12-13）：四件套 4/4 + 音效接入、试玩反馈已修；**风格已冻结（路线 B，ART_BIBLE）** |
+| M3 资产量产 | 工具 / 作物 / 怪物 / 霸主南瓜 / 环境 / UI 成套资产 + 登记；**含 D-015 / D-019 玩法改版** | 1–2 周 | 🚧 进行中：D-015 改版（武器链草叉→手枪→步枪、删霰弹枪/肉瓜/瓜怪、蘑菇经济、步枪核心门槛）；武器/霸主南瓜/普通南瓜资产已接入；D-017 武器调优；D-018 蘑菇避障+E 键采集；**D-019 南瓜/套种/强化萝卜怪/强化核心（2026-12-14 完成，12/12 PASS、671 断言）**；D-020 模型朝向修正；环境套件暂缓 |
 | M4 场景 Art Pass | 灰盒坐标 → 美术布局，光照 / 雾 / 后处理 / HDRI | 3–5 天 | ⏳ 未开始 |
 | M5 体验打磨 | 动画 / VFX / 音频接入、武器手感、菜单 / Credits | 3–5 天 | ⏳ 未开始 |
 | M6 作品集包装 | 构建 zip、README、GIF / 截图、Release | 2–3 天 | ⏳ 未开始 |
@@ -51,7 +51,7 @@
 理由：灰盒阶段删除程序化几何会破坏可玩性与 10 个测试的回归基准。
 
 **完成内容（commit `4790c96`）**：`Scripts/` 全部 GDScript（PascalCase 重命名）、`Scenes/Player|Props|UI|World` 灰盒场景、
-`Resources/Crops/{bean,melon}.tres`、`Tests/` 10 个测试 + `boss_test_player.gd`、`Assets/Audio/SFX/` 3 个占位 wav；
+`Resources/Crops/{bean,melon}.tres`（M1 时；D-015 删 melon、D-019 将 bean 改名 `carrot.tres` 并新增 `pumpkin.tres`）、`Tests/` 10 个测试 + `boss_test_player.gd`、`Assets/Audio/SFX/` 3 个占位 wav；
 autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn` 按旧仓坐标重建。引擎实测
 `4.8.stable.steam.6b1d9928d`（`tools/engine` 便携版）；未改任何玩法数值 / 判定，仅做文件名的 PascalCase、
 引用路径与 wav 路径适配。
@@ -84,7 +84,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `m5_run_flow_test` | 20 | PASS |
 | **合计** | **178** | **10/10 PASS，0 FAIL** |
 
-**当前状态**：M2 已完成并冻结风格；M3 进行中——D-015 玩法改版、D-017 武器调参、D-018 蘑菇刷新避障与 E 键采集、D-019 模型朝向修正均已完成并回归全绿；武器链/BOSS 资产已接入；环境套件按用户要求暂缓；下一步 M4 Art Pass（用户亲手布局）。
+**当前状态**：M2 已完成并冻结风格；M3 进行中——D-015 玩法改版、D-017 武器调参、D-018 蘑菇刷新避障与 E 键采集、**D-019 南瓜/套种/强化萝卜怪/强化核心**、D-020 模型朝向修正均已完成并回归全绿（**12/12 PASS、671 断言**）；武器链/霸主南瓜/普通南瓜资产已接入；环境套件按用户要求暂缓；新手教程用户另做；下一步 M4 Art Pass（用户亲手布局）。
 
 ## 5. M1 移植映射表（与 BOOTSTRAP §3.1 对应）
 
@@ -104,8 +104,8 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `Scenes/Player/player_fp.tscn` | `Scenes/Player/Player.tscn` | 旧结构（胶囊 + 头 + 相机） |
 | `Scenes/Props/*.tscn` | `Scenes/Props/<PascalCase>.tscn` | 灰盒 primitive |
 | `Scenes/UI/*.tscn` | `Scenes/UI/<PascalCase>.tscn` | 灰盒 UI |
-| `Resources/Crops/{bean,melon}.tres` | 同名同路径 | 原样 |
-| `Tests/*.gd` `*.tscn`（10 个）+ `boss_test_player.gd` | `Tests/` | 文件名保持旧小写，仅改 preload 路径（D-005） |
+| `Resources/Crops/{bean,melon}.tres` | 现为 `carrot.tres` + `pumpkin.tres` | M1 原样移植；D-015 删 melon；D-019 改名 bean→carrot 并新增南瓜（数值见 D-019） |
+| `Tests/*.gd` `*.tscn`（10 个）+ `boss_test_player.gd` | `Tests/`（现 12 个测试） | 文件名保持旧小写，仅改 preload 路径（D-005）；新增 `arch_layers_test`、`m3_coplant_test` |
 
 ## 6. M2–M6 验收要点
 
@@ -115,10 +115,9 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
   [`docs/ARCH_LAYERS.md`](ARCH_LAYERS.md)）；产出 `docs/ART_BIBLE.md`、
   `docs/ART_PIPELINE.md` 与灰盒 vs 美术对比截图；本阶段结束前**冻结风格**。
   下载清单、到货状态与候选来源见 [`docs/ASSET_LIST.md`](ASSET_LIST.md)（用户浏览器下载 → `Assets/_inbox/<pack名>/` + `SOURCE.txt`）。
-- **M3**：玩家 4 工具 viewmodel、2 作物 × 阶段、2 怪物、害虫、BOSS、环境套件、地块 / 道具、UI 美术；
-  逐类截图 + 60 FPS 预算内。
+- **M3**：玩家 4 工具 viewmodel、胡萝卜 / 南瓜双作物 + 套种混种体、萝卜怪 / 强化萝卜怪、害虫、霸主南瓜、环境套件、地块 / 道具、UI 美术；逐类截图 + 60 FPS 预算内。**D-019 已落地**：胡萝卜/南瓜/套种/强化怪/强化核心/普通核心/商店与提示文案（测试 12/12、671 断言）；环境套件待用户下载；普通南瓜模型（Quaternius，CC0）已接入。
 - **M4**：灰盒坐标转美术布局（碰撞体尺寸 / 位置不变 → 玩法判定不变；**布局由用户亲手设计，D-009**，
-  AI 负责 `check` + 10 测试回归 + 截图）；光照 / 雾 / 后处理 / HDRI；回归测试全绿。
+  AI 负责 `check` + 12 测试回归 + 截图）；光照 / 雾 / 后处理 / HDRI；回归测试全绿。
 - **M5**：动画 / VFX / 音频全接入、武器手感（克制）、菜单 / 暂停 / 设置 / 操作说明 / Credits；
   试玩三问 + 60 FPS + 0 错误。
 - **M6**：`SowMelons-win64-v1.0.0-demo.zip` 干净机器解压即玩；README / CREDITS 完整；
@@ -131,7 +130,8 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | 公共素材风格不统一（最致命） | M2 只选 1 套主风格 + 统一色板 / 光照；不为单件素材破坏风格，宁可换件 |
 | 没有 FPS 手臂 / 作物 4 阶段 / BOSS 模型 | 默认枪-only viewmodel；缩放 / 换材质 / 节点组合出阶段；BOSS 用大型怪物 + 程序化动作 |
 | 引擎被 Steam 自动升级 | 工程内固定 4.8 便携版 + 每次运行版本校验（D-002） |
-| 移植后数值漂移 | 10 个旧仓测试为硬门槛：M1 已 10/10 全绿（57/57 逐字节一致），M3 / M4 每次回归 |
+| 移植后数值漂移 / 改版回归 | 旧仓 10 测试 + `arch_layers_test` + `m3_coplant_test` 共 12 个为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-015/D-017/D-018/D-019/D-020 后当前 12/12 PASS、671 断言；M3 / M4 每次回归 |
+| 范围/数值被擅自改动 | 设计变更须用户明确授权并记入 DECISIONS（D-015/D-017/D-018/D-019 先例）；标题/工程名/目录名不改；D-019 中肥料数值标注为待试玩调参项 |
 | 素材许可踩坑 | 只收 CC0 / CC-BY，逐文件登记，原包留档 `Assets/_inbox/`（二进制不入 git，见 D-003） |
 
 ## 8. 汇报与提交节奏

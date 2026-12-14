@@ -1,7 +1,7 @@
 # 决策记录（DECISIONS）
 
 > 记录影响工程结构 / 流程的关键决策。编号唯一；新增追加，不改历史条目（变更另立新条目并注明取代关系）。
-> 项目：Sow Melons 作品集垂直切片 · 更新：2026-12-12 · 状态值：已采纳 / 待验证 / 已回退
+> 项目：Sow Melons 作品集垂直切片 · 更新：2026-12-14 · 状态值：已采纳 / 待验证 / 已回退
 > 关联：[VS_PLAN.md](VS_PLAN.md) · [TECH_SPEC.md](TECH_SPEC.md)
 
 ---
@@ -147,13 +147,33 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 2. **E 键采集**（`Scripts/world/Mushroom.gd` + `Scenes/Props/Mushroom.tscn`）：蘑菇改为继承 `Interactable`（逻辑根仍为 `Area3D`、碰撞层 2、`mushrooms` 组，加入 `interactables` 组），靠近 ≤2.0m 时 HUD 显示“按 E 采集蘑菇（回收站每朵 20 金）”，按 E 拾取 +1 进背包并移除实体（`interaction_range=2.0`）；**不再靠近自动拾取**。`InteractionComponent` 增加失效引用清理，交互对象自我释放后不残留报错。
 3. 测试与回归：`Tests/m3_economy_test.gd` 新增 27 条断言（E 拾取 +1 / 距离外按 E 无效 / 靠近不自动拾取 / 障碍中心必被拒（15 个障碍点）/ 批量生成逐朵不在障碍 AABB 内、不越界、不贴地块/玩家/彼此 / 玩家位置不可生成）；`Tests/arch_layers_test.gd` 新增 3 条（继承 Interactable、interactables 组、提示含“按 E”）。全量 **11/11 PASS、304 条断言、0 FAIL**（`m3_economy_test` 83 条、`arch_layers_test` 61 条）。截图证据：`docs/images/m3_mushroom_prompt.png`（提示）、`m3_mushroom_pickup.png`（采集 toast）、`m3_mushroom_spawn_avoid.png`（俯视 15 朵均在空地上）。
 
-## D-019 模型朝向修正：手枪 / 南瓜 BOSS / 豆怪（面向玩家）
+## D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心（用户拍板定稿）
 
-**日期** 2026-12-14 ｜ **状态** 已采纳（用户试玩反馈）
+**日期** 2026-12-14 ｜ **状态** 已采纳（用户明确拍板，权威口径）
 
-用户反馈：手枪模型仍然是反的；BOSS 朝向反了（南瓜表情应对准玩家）；豆怪模型侧着（应朝向玩家）。用 4 向 yaw 探针（同一模型 yaw 0/90/180/270 四份、相机在 +Z 朝 −Z）实测各模型局部正面：
+**取代/修改关系**：本决策**修改 D-015** 的以下条目——作物与怪物命名（快豆/豆怪 → 胡萝卜/萝卜怪；霸主植物 → 霸主南瓜）、作物数值（胡萝卜 10s 成熟；新增南瓜 15s 成熟）、种植/收获规则（新增南瓜与套种混种体）、商店条目与描述（胡萝卜/南瓜种子、肥料价格 10 金、D-017 旧文案修正）、肥料数值（10 金 / +15 品质）与品质公式（施肥每次 +15，上限 +30）、核心类别（普通核心 / 强化核心）与 BOSS 仪式投喂物（强化核心）。**D-017 武器数值不变**（草叉 10 / 手枪 15+6 发点按 / 步枪 15+30 发 0.2s 长按）；**D-018 蘑菇规则不变**（20 金/朵、E 键采集、刷新避障）；D-009（布局由用户设计）、D-013（风格冻结）不变。游戏标题 "Sow Melons, Reap Beans!" 保留（“种瓜得豆”荒诞感）；project.godot / export_presets / 构建 exe 名 / 仓库目录名一律不改。
+
+1. **新增作物「南瓜」**（`Resources/Crops/pumpkin.tres`）：id=pumpkin、名称「南瓜」、种子 30 金、grow_time=15.0（5s 发芽 + 10s 成长）、water_required=1、fertilize_max=2、虫害 0.4（0–1）、成熟后**永不变异**（can_mutate=false、harvest_uses_quality=true）；按 E 收获按品质倍率结算（基础 60 金：care 40–100 → 65–90 金；care 80→82、care 100→90）。成熟后不能套种；`early_harvest_price=60` 作为品质收获基础价。
+2. **胡萝卜**（`Resources/Crops/carrot.tres`，由 bean.tres 改名）：id=carrot、名称「胡萝卜」、种子 20 金、grow_time=10.0（5s+5s）、早收固定 45 金（不随品质）、monster_kind=carrot_monster、monster_hp=30、base_recycle_price=100；成熟窗口 5s、异变预警 5s，预警期仍可按 E 早收 45。
+3. **套种**（仅南瓜未成熟即发芽/成长中，且选中胡萝卜）：E 消耗 1 个胡萝卜种子 → 混种体；沿用南瓜进度与已有照料（不重置水/肥/虫/品质），**等效一株**：单进度、单份水/肥/虫/品质；套种后胡萝卜不再单独计时。混种体到达成熟点（南瓜种下起 15s，缺水则成长段 ×1.5）**跳过成熟期**直接进入 5s 异变预警（15–20s，E 无效/不可采收）→ 20s 生成**强化萝卜怪**；出现时两株一起消失；击杀后地块清空并掉落**强化核心**。套种时机不影响总时长（0s 立即套种与 8s 套种都 15s 预警 / 20s 强化怪）。禁止：南瓜叠南瓜、胡萝卜地补南瓜或叠胡萝卜、混种体再种第三株、南瓜成熟后套种——各有明确提示且不消耗种子。
+4. **强化萝卜怪**（kind=carrot_monster_elite）：HP 200 / 伤害 20 / 移速 2.6 / 攻击距离 1.5 / 冷却 1.0s / 击退 0；外观复用 CarrotCharacter，放大 1.25× + 橙红染色 + 更久受击闪红（`MonsterVisual` 只读 kind）。普通萝卜怪（kind=carrot_monster）：HP 30 / 伤害 8 / 移速 3.5 / 距离 1.5 / 冷却 1.0s / 击退 0；删除已废弃的 melon_monster。
+5. **核心拆分**：普通核心（base 100，实得 108–150）继续由萝卜怪掉落，用于步枪门槛（购买消耗 1 个）与回收站出售；强化核心（base 300，实得 324–450）由强化萝卜怪掉落，用于**霸主南瓜破土仪式第 3 步「投喂」消耗 1 个**与回收站出售。`RunState` 新增 elite_core_values / add_elite_core / elite_core_count / elite_core_total_gold / consume_elite_core / recycle_elite_cores；HUD 同时显示两类核心数量；拾取物按 kind 区分外观（青=普通，橙金=强化）与 toast；回收站一次结算普通核心 + 强化核心 + 蘑菇。**步枪 = 300 金 + 1 个普通核心，强化核心不能买步枪；仪式只认强化核心，普通核心不能顶替。**
+6. **品质与肥料**：care = clamp(40 + 水达标且未缺水 20 + min(施肥次数×15, 30) + 无虫害 20, 0, 100)；品质倍率统一实现 `CropGrowth.quality_multiplier(care) = 0.8 + clamp(care,0,100)/100×0.7`（`RunState.core_value` 与南瓜收获价共用）。肥料 15→**10 金**、每次 +10→**+15 品质**（上限仍 2 次）。数值备注：按 10 金 / +15 品质与南瓜基础 60，单份肥料对南瓜的边际收入约 +6.3 金（成本 10 金），机制上有收益但当前数值略亏——列为**待试玩调参项**（未来若要净赚可改 5 金或 +25 品质，需用户确认，本次不擅自改）。
+7. **命名**：快豆/快豆种子 → 胡萝卜/胡萝卜种子（bean→carrot，资源/种子 key/商店 key/CropData id/monster_kind 全统一）；豆怪 → 萝卜怪；霸主植物/BOSS → **霸主南瓜**（模型仍为 `Assets/Models/Boss/Pumpkin/Pumpkin.glb`；霸主种子名称保留；HUD/BossPlot/提示与 toast 同步）；普通核心/强化核心。历史审计 `docs/audits/*.md` 与 DECISIONS 旧条目原文不动。
+8. **普通南瓜视觉**：用户下载的 `Pumpkin by Quaternius`（https://poly.pizza/m/bvLvqnU1jX，Public domain/CC0，644 tris、2 材质、无贴图/动画）已到货并接入 `Assets/Models/Crops/Pumpkin/Pumpkin.glb`；`PlotVisual` 以运行时 load + 存在性检查加载（普通南瓜 → BOSS 南瓜 → 程序化占位球回退），归一到成熟高 0.9m；胡萝卜根 0.85m；混种时两株同时显示（同一进度缩放）并在预警期一起抖动泛红、收获/异变/击杀一起隐藏。与霸主南瓜（2.6m、CreativeTrio 模型）外观可区分。
+9. **商店**（描述与真实数值一致；面板加宽到 1040、按钮字号 15 防溢出）：胡萝卜种子 20、南瓜种子 30、霸主种子 250（破土仪式还需 1 个强化核心）、手枪 150（15 伤害/6 发/只能点按/换弹 1.2s）、步枪 300（15 伤害/30 发/可长按连发/换弹 1.6s；需 1 个普通核心，购买消耗）、肥料 10（+15 品质，每株最多 2 次）、医疗包 30（立即回 50 HP）。蘑菇 20 金/朵、初始 0 金、初始草叉+喷壶、快捷栏 1–4 不变；Q 在胡萝卜/南瓜间循环（boss 种子不参与）。
+10. **交互/提示**：南瓜未成熟时提示套种；套种/混种提示写清“混种不可收获，成熟将直接异变为强化萝卜怪”；混种体发芽/成长/预警按 E 提示“混种中，无法采收/再种”；瞄准信息显示混种/双作物、水肥虫、百分比与“不可采收/可收获（品质…）”；霸主南瓜仪式第 3 步与错误文案统一写“强化核心”，缺少时提示“需要 1 个强化核心（套种南瓜+胡萝卜，击败强化萝卜怪掉落）”。不做新手教程 / HUD 目标引导（用户另做）。
+11. **实现落点**：`CropData.gd` 新增 can_mutate / harvest_uses_quality / co_plant_partner_id / co_plant_monster_kind / co_plant_monster_hp / co_plant_base_recycle_price；`CropGrowth.gd` 新增 co_planted / co_partner / can_co_plant() / co_plant() / can_harvest() / get_harvest_price() / get_monster_kind() / get_monster_hp() / get_base_recycle_price() / quality_multiplier()；`Plot.gd` 承担混种/强化怪/核心类型（get_visual_state 增加 crop_id/mixed）；`BossPlot.gd` 投喂强化核心；`Monster.gd` STATS 改名；`Boss.gd` 二阶段召唤 carrot_monster 并改文案；`CorePickup.gd` kind 与外观；`RecycleStation.gd` 三类结算；`DevTools.gd` 新增 `--give-seeds=<id>:<n>,...`、`--elite-cores=<n>`（仅测试/截图；`--ritual` 自动补 1 个强化核心）。「霸主南瓜」为 BOSS 正名，内部节点/组名（boss/Boss.tscn）保持兼容不改。
+12. **测试与验收**：现有 11 个测试全部适配；新增 `Tests/m3_coplant_test.gd`（第 12 个测试，219 断言）覆盖胡萝卜/南瓜时间线、品质收获、套种拒绝与全流程、强化怪数值与掉落、核心分离与用途、共享照料、预警不可采收、套种时机、提示/商店/回收站/HUD 关键词、重置。全量 **12/12 PASS、671 断言、0 FAIL**（`check` 0 errors）。截图证据：`docs/images/m3_d019_pumpkin_mature.png`、`m3_d019_coplant_warning.png`、`m3_d019_monsters.png`、`m3_d019_elite_monster.png`、`m3_d019_cores.png`、`m3_d019_shop.png`。
+13. **待办/备注**：新手教程另议；环境套件仍暂缓；M4 布局仍由用户亲手设计；普通南瓜模型已到货（如后续换更合适模型，只需替换 `Assets/Models/Crops/Pumpkin/` + CREDITS 行）；肥料数值为待试玩调参项。
+
+## D-020 模型朝向修正：手枪 / 霸主南瓜 / 萝卜怪（面向玩家）
+
+**日期** 2026-12-14 ｜ **状态** 已采纳（用户试玩反馈；**原记为 D-019**，因 D-019 编号让位给用户随后拍板的南瓜/套种设计，特此重编号，内容不变；历史提交 `602c2f8`/`b8783ac` 的提交信息仍写 D-019）
+
+用户反馈：手枪模型仍然是反的；BOSS 朝向反了（南瓜表情应对准玩家）；豆怪（D-019 后正名「萝卜怪」）模型侧着（应朝向玩家）。用 4 向 yaw 探针（同一模型 yaw 0/90/180/270 四份、相机在 +Z 朝 −Z）实测各模型局部正面：
 - `Pistol.glb` 枪口在局部 **+X**（旧记录误记为 −X）；`ViewModel` 原 `yaw=-90` 使枪口指向 +Z（朝向玩家）→ 改为 **+90**，枪口指向 −Z。
 - `Pumpkin.glb` 脸在局部 **+Z**；`Boss.gd` 令逻辑根 −Z 朝向玩家，`BossVisual` 原 `model_yaw_degrees=0` 使脸背对玩家 → 改为 **180**。
 - `CarrotCharacter.glb` 脸在局部 **+X**；`Monster.gd` 令逻辑根 −Z 朝向玩家，原包装层无旋转使脸侧向 → `MonsterVisual` 在 `Model` 包装层加 **+90°**（常量 `MODEL_YAW_DEGREES`）。
 
-实现仅在视觉包装层（ViewModel 配置 / BossVisual 导出 / MonsterVisual 包装层），**不改模型文件、不改逻辑/判定/碰撞**。守卫：`arch_layers_test` 新增 3 条朝向断言（`ViewModel` 手枪 yaw=+90、`MonsterVisual` Model yaw=+90、`BossVisual.model_yaw_degrees=180`）；全量 **11/11 PASS、307 条断言、0 FAIL**（`arch_layers_test` 64 条）。截图证据：`docs/images/m3_viewmodel_pistol.png`（更新：枪口朝前）、`m3_monster_facing.png`（豆怪正脸朝玩家）、`m3_boss_facing.png`（南瓜表情对准玩家）。
+实现仅在视觉包装层（ViewModel 配置 / BossVisual 导出 / MonsterVisual 包装层），**不改模型文件、不改逻辑/判定/碰撞**。守卫：`arch_layers_test` 保留 3 条朝向断言（`ViewModel` 手枪 yaw=+90、`MonsterVisual` Model yaw=+90、`BossVisual.model_yaw_degrees=180`；D-019 后标签同步为 D-020）；D-019 后全量 **12/12 PASS、671 条断言、0 FAIL**（`arch_layers_test` 71 条）。截图证据：`docs/images/m3_viewmodel_pistol.png`（更新：枪口朝前）、`m3_monster_facing.png`（萝卜怪正脸朝玩家）、`m3_boss_facing.png`（霸主南瓜表情对准玩家）。
