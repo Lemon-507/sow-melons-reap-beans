@@ -1,7 +1,7 @@
 # 技术规格（TECH_SPEC）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片（Godot 4.8）
-> 更新：2026-12-14 · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成 · `check` PASS（0 project errors）、**13/13 测试 PASS（1110 断言、0 FAIL；D-021 后）**
+> 更新：2026-12-14 · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成 · `check` PASS（0 project errors）、**14/14 测试 PASS（1589 断言、0 FAIL；D-022 后）**
 > 相关：[VS_PLAN.md](VS_PLAN.md)（里程碑 / 映射）· [DECISIONS.md](DECISIONS.md)（决策来源）
 
 ## 1. 引擎与固定版本（D-002）
@@ -22,7 +22,7 @@
 - `physics/3d/physics_engine="Jolt Physics"`；`rendering_device/driver.windows="d3d12"`；
   `display/window/stretch/{mode="canvas_items", aspect="expand"}`；
 - 输入映射沿用旧仓（`physical_keycode`）：`move_*`=WASD、`sprint`=Shift、`jump`=Space、`interact`=E、
-  `seed_cycle`=Q、`fertilize`=F、`restart`=R、`hotbar_1..4`=1..4、`tool_use`=鼠标左键；渲染目标 1080p 60 FPS。
+  `seed_cycle`=Q、`fertilize`=F、`restart`=R、`hotbar_1..4`=1..4、`tool_use`=鼠标左键；**D-022 新增 `inventory`=Tab（physical_keycode 4194306）**；渲染目标 1080p 60 FPS。
 
 ## 3. 目录结构（BOOTSTRAP §2，assets 子目录已建好）
 
@@ -38,16 +38,17 @@ Scripts/world/     Interactable.gd Plot.gd BossPlot.gd Monster.gd Boss.gd Pest.g
                    SporeProjectile.gd CorePickup.gd ShopTerminal.gd GuideNPC.gd（D-021；RecycleStation 已移除）
 Scripts/view/      VisualController.gd  PlotVisual.gd  MonsterVisual.gd  BossVisual.gd  OneShotVFX.gd
                    GuideNPCVisual.gd（D-021 阿豆）  CrashedShipVisual.gd（D-021 飞船）（三层拆分：逻辑信号 → 视觉/音频/粒子桥）
-Scripts/ui/        HUD.gd  ShopPanel.gd  ResultPanel.gd  DialoguePanel.gd（D-021 教程对话；MainMenu / PauseMenu 待 M5）
+Scripts/ui/        HUD.gd  ShopPanel.gd  ResultPanel.gd  DialoguePanel.gd（D-021 教程对话）
+                   InventoryPanel.gd（D-022 物品栏 Tab 查看 / 交付模式；MainMenu / PauseMenu 待 M5）
 Scenes/World/Level01.tscn   Scenes/World/LevelArtRoot.tscn（环境美术插槽）   Scenes/Player/Player.tscn   Scenes/Player/ViewModel.tscn   Scenes/VFX/KillBurst.tscn
 Scenes/Props/      Plot BossPlot Monster Boss SporeProjectile CorePickup ShopTerminal Pest Mushroom CrashedShip（纯视觉+碰撞） GuideNPC（D-021）
 Scenes/Props/Visual/  PlotVisual.tscn（CarrotRoot + PumpkinRoot 双作物视觉）  MonsterVisual.tscn  BossVisual.tscn  GuideNPCVisual.tscn（实体 Visual 子场景；无碰撞，只读逻辑状态）
-Scenes/UI/         HUD ShopPanel ResultPanel DialoguePanel（MainMenu / PauseMenu 待 M5）
+Scenes/UI/         HUD ShopPanel ResultPanel DialoguePanel InventoryPanel（D-022；MainMenu / PauseMenu 待 M5）
 Assets/_inbox/     用户下载的原始素材包（不入 git，导入后归档）
 Assets/Models/{Characters,Weapons,Crops,Monsters,Boss,Environment,Props}/  Textures/ Materials/ VFX/ Fonts/
 Assets/Audio/{Music,SFX,UI}/   Assets/Licenses/CREDITS.md
 Resources/Crops/   carrot.tres  pumpkin.tres
-Tests/             13 个测试（10 个移植测试 + arch_layers_test + m3_coplant_test + m5_tutorial_test） + boss_test_player.gd（Tests/_tmp/ 临时输出，gitignore）
+Tests/             14 个测试（10 个移植测试 + arch_layers_test + m3_coplant_test + m5_tutorial_test + m5_inventory_test） + boss_test_player.gd（Tests/_tmp/ 临时输出，gitignore）
 ```
 
 ## 4. Git 与二进制资产策略（D-003）
@@ -123,12 +124,14 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 | 9 | `m4_boss_test` | 一阶段命中、暴露伤害×3、二阶段 + 召唤 2 只萝卜怪（kind=carrot_monster）、暴露窗口 1.8s、击败释放 |
 | 10 | `m4_result_test` | 评级阈值（S/A/B/C）、面板开关 / 暂停 / 文案 |
 | 11 | `m5_run_flow_test` | `reset_run` 全字段（三类种子/两类核心/默认 carrot，**guide_met 不重置**）、失败面板、玩家死亡接线 |
-| 12 | `m5_tutorial_test`（D-021 新增） | 教程数据/关键词/动态数值（与当前数据一致）；`next_step_text` 全部分支与边界；DevTools 抑制/强制逻辑；回收站移除与 Level01 仅允许的增删（玩家/商店/地块坐标不变）；D-018 蘑菇提示“交给阿豆”；交付 API；DialoguePanel open/close/暂停/鼠标/guide_met、ESC、翻页、数字键/按钮选题、首帧输入保护、Backspace、商店/结算互斥、暂停计时；GuideNPC（组/提示/交互/交付/无货/头顶「!」）；自动开场（headless 默认跳过、not met 自动开、met 不弹、结算面板阻止）；次级交互目标判断；F 优先级（阿豆旁只交付不施肥、地块旁正常施肥、不双触发）；对话中 E 被屏蔽 |
-| 13 | `arch_layers_test`（M2 新增） | 实体三层结构契约：逻辑根 Node3D / Visual 无碰撞 / VFX+Audio 锚点 / AimArea layer 4 / 事件信号齐全；覆盖 Plot/Monster/Boss/Pest/Mushroom/**GuideNPC（D-021：Interactable、interactables 组、按 E/按 F 提示、secondary_interact/deliver、Marker、「!」、碰撞 layer 1、Visual 含模型、无碰撞）**；Mushroom 逻辑根 Area3D 且继承 Interactable；**D-019**：PlotVisual 有 CarrotRoot/PumpkinRoot、PumpkinRoot 已加载/回退模型、get_visual_state 含 crop_id/mixed、Monster 默认 kind=carrot_monster 且 STATS 含普通/强化萝卜怪无瓜怪；**D-020 朝向守卫**：手枪 yaw=+90、萝卜怪 Model yaw=+90、霸主南瓜 model_yaw=180，见 [ARCH_LAYERS.md](ARCH_LAYERS.md) |
+| 12 | `m5_tutorial_test`（D-021 新增；D-022 适配） | 教程数据/关键词/动态数值（与当前数据一致；D-022：8 主题含动作项「交付物品」、Tab/物品栏/交付面板/勾选/默认都不勾、不再有一键全卖文案）；`next_step_text` 全部分支与边界（D-022 表述）；DevTools 抑制/强制逻辑；回收站移除与 Level01 仅允许的增删（玩家/商店/地块坐标不变；D-022 含 InventoryPanel）；D-018 蘑菇提示“交给阿豆”；旧结算 API；DialoguePanel open/close/暂停/鼠标/guide_met、ESC、翻页、数字键/按钮选题、首帧输入保护、Backspace、商店/结算/物品栏互斥、暂停计时；GuideNPC（组/提示/交互、F 打开交付面板、无货 toast、确认后金币/toast、旧 deliver 兼容、头顶「!」）；自动开场（headless 默认跳过、not met 自动开、met 不弹、结算面板阻止）；次级交互目标判断；F 优先级（阿豆旁打开面板不施肥、无货 toast、地块旁正常施肥、不双触发）；对话中 E 被屏蔽 |
+| 13 | `m5_inventory_test`（D-022 新增） | `deliver_selected`（部分核心/原索引映射/越界重复非数字索引/空选择/蘑菇整组卖或不卖/返回明细/旧 API 兼容）；最低价值消耗（consume_core/consume_elite_core、买步枪保留高值核心、仪式保留高值强化核心）；InventoryPanel 查看模式（只读内容/空状态/无出售使用丢弃按钮/暂停计时/真实 Tab 键/ESC/关闭按钮/首帧保护）；交付模式（逐条核心+价值、蘑菇整组一行、默认全不勾、行顺序与原索引映射、鼠标 CheckBox、合计实时、全选/清空、部分确认 toast、空确认、取消/ESC/Tab 不改数据、Enter 确认、无货不打开、多行滚动）；对话/商店/结算/物品栏互斥；对话「交付物品」动作（关闭对话→交付面板→不自动回对话；无可卖物留在菜单 toast；数字键 7）；阿豆 F / Interaction / F 优先级（F 打开面板不直接卖、不施肥；无货 toast；地块 F 仍施肥）；HUD `[Tab] 物品栏` 与 InputMap `inventory`=Tab（1–4 等不变） |
+| 14 | `arch_layers_test`（M2 新增） | 实体三层结构契约：逻辑根 Node3D / Visual 无碰撞 / VFX+Audio 锚点 / AimArea layer 4 / 事件信号齐全；覆盖 Plot/Monster/Boss/Pest/Mushroom/**GuideNPC（D-021：Interactable、interactables 组、按 E/按 F 提示、secondary_interact/deliver、Marker、「!」、碰撞 layer 1、Visual 含模型、无碰撞）**；Mushroom 逻辑根 Area3D 且继承 Interactable；**D-019**：PlotVisual 有 CarrotRoot/PumpkinRoot、PumpkinRoot 已加载/回退模型、get_visual_state 含 crop_id/mixed、Monster 默认 kind=carrot_monster 且 STATS 含普通/强化萝卜怪无瓜怪；**D-020 朝向守卫**：手枪 yaw=+90、萝卜怪 Model yaw=+90、霸主南瓜 model_yaw=180，见 [ARCH_LAYERS.md](ARCH_LAYERS.md)。InventoryPanel 属 UI，不入实体表 |
 
 测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS 是 M1 硬门槛**
 （已完成：10/10 PASS、178 条断言 OK、0 FAIL，commit `4790c96`；分项断言数见 [VS_PLAN.md](VS_PLAN.md) §4）。
-M2 起同一入口跑 `arch_layers_test`；D-021 后当前 **13/13 PASS、1110 条断言、0 FAIL**（分项：m1=4、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=139、m3_coplant=220、m3_loop=27、m4_ritual=29、m4_boss=10、m4_result=12、m5_run_flow=23、m5_tutorial=420、arch_layers=89）。
+M2 起同一入口跑 `arch_layers_test`；D-022 后当前 **14/14 PASS、1589 条断言、0 FAIL**（分项：m1=4、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=139、m3_coplant=224、m3_loop=27、m4_ritual=29、m4_boss=10、m4_result=12、m5_run_flow=23、m5_tutorial=518、m5_inventory=377、arch_layers=89）。
+D-022 另有真实窗口输入探针（`Tests/_tmp/d022_input_probe.gd`，不入 git）：真实 InputEventKey 验证 Tab/F/Enter/ESC 与 mouse_mode 0→2。
 
 ## 9. 构建与导出：`tools/build_exe.ps1`
 
@@ -154,20 +157,23 @@ release（`embed_pck=true` 单文件 exe）→ 窗口冒烟测试（实拍一张
 D-021 教程自动化：**headless（`check`/测试）默认跳过自动开场**；`--shot` 截图默认跳过（避免挡住旧截图）；
 `--tutorial`（dev.ps1 `-Tutorial`）强制自动开场并令延迟归 0（用于拍教程截图）；`DevTools.is_tutorial_suppressed()` / `is_tutorial_forced()`；
 对话/商店/结算面板打开时树暂停，但 DevTools 为 `PROCESS_MODE_ALWAYS` 仍可截图与退出。
-`Tests/_tmp/d019_showcase_*.tscn`、`Tests/_tmp/d021_showcase_*.tscn`（教程/NPC/飞船）为验收截图探针（不入 git，可复用）。
+`Tests/_tmp/d019_showcase_*.tscn`、`Tests/_tmp/d021_showcase_*.tscn`（教程/NPC/飞船）为验收截图探针（不入 git，可复用）；
+D-022 新增 `Tests/_tmp/d022_showcase_*.tscn`（物品栏/交付/保留核心/菜单/教程）与 `Tests/_tmp/d022_input_probe.gd`（真实 InputEventKey 输入探针，验证 Tab/F/Enter/ESC 与 mouse_mode）。
 
 ## 11. 已知限制与待验证项
 
 | 项 | 状态 | 责任 |
 |---|---|---|
 | M1 10 个测试全绿 | 已完成：10/10 PASS（178 断言，0 FAIL，commit `4790c96`） | — |
-| 用户实机手感试玩 | 待用户执行 `dev.ps1 run` 确认（含 D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向、D-021 教程/阿豆 E 对话 + F 交付） | 用户 |
+| 用户实机手感试玩 | 待用户执行 `dev.ps1 run` 确认（含 D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向、D-021 教程/阿豆 E 对话、D-022 Tab 物品栏 + F 打开交付面板 + 勾选确认） | 用户 |
 | 蘑菇刷入障碍 / 采集方式 | 已修复（D-018）：生成点物理避障 + 间距约束；靠近按 E 采集（不再自动拾取）；`m3_economy_test` 新增 27 条断言 | — |
 | 模型朝向（手枪/萝卜怪/霸主南瓜） | 已修复（D-020，原记 D-019）：视觉包装层 yaw 修正（手枪 +90、MonsterVisual Model +90、BossVisual model_yaw 180）；`arch_layers_test` 3 条朝向守卫 | — |
-| D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 | 已完成并回归：13/13 PASS、1110 断言；`m3_coplant_test` 220 断言；普通南瓜模型（Quaternius，CC0）已到货接入 | — |
+| D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 | 已完成并回归：14/14 PASS、1589 断言；`m3_coplant_test` 224 断言；普通南瓜模型（Quaternius，CC0）已到货接入 | — |
 | 肥料数值（10 金 / +15 品质） | 待试玩调参项：单份对南瓜边际收入约 +6.3 金 < 10 金成本；若要净赚需用户确认改 5 金或 +25 品质 | 用户 |
-| D-021 新手教程（坠毁飞船 + 阿豆）与阿豆接管回收站 | 已完成并回归：`m5_tutorial_test`（420 断言）、`arch_layers_test`（89 断言）、`m3_coplant_test`（220 断言）更新；13/13 PASS、1110 断言；真实窗口运行验证首次自动开场；`-Tutorial` 自动开场截图验证；RecycleStation 场景/脚本/Level01 实例已删除 | — |
-| 对话文案（草案） | 待用户逐句修改：只改 `Scripts/systems/TutorialDialogue.gd`（名称改 `GUIDE_NAME`/`SHIP_NAME`）；测试只用关键词/动态数值断言，不会因改文案大面积挂 | 用户 |
+| D-021 新手教程（坠毁飞船 + 阿豆）与阿豆接管回收站 | 已完成并回归：真实窗口运行验证首次自动开场；`-Tutorial` 自动开场截图验证；RecycleStation 场景/脚本/Level01 实例已删除；D-022 起 F 改为打开交付面板（`m5_tutorial_test` 已适配） | — |
+| D-022 物品栏与选择性交付 | 已完成并回归：`deliver_selected` / 最低价值消耗 / InventoryPanel（查看 Tab + 交付）/ GuideNPC F 与对话「交付物品」/ HUD 提示 / InputMap `inventory`=Tab；新增 `m5_inventory_test`（377 断言）；`m5_tutorial_test`（518）、`m3_coplant_test`（224）适配；14/14 PASS、1589 断言；真实窗口输入探针验证 Tab/F/Enter/ESC 与 mouse_mode | — |
+| 自动保留按钮 / 买回 / 容量 / 拖拽 / 使用丢弃 | 按用户 Q6 本次不做（自动保留以后再加）；交付面板默认全不勾选，全卖 = 全选 → 确认 | 用户（以后） |
+| 对话文案（草案） | 待用户逐句修改：只改 `Scripts/systems/TutorialDialogue.gd`（名称改 `GUIDE_NAME`/`SHIP_NAME`）；D-022 已更新 Tab/F/交付文案；测试只用关键词/动态数值断言 | 用户 |
 | NPC 动画（Idle 循环 / 靠近 Wave） | 仅预留：当前默认静态 Idle（seek+pause）；如需启用由逻辑发信号 + VisualController 驱动（D-008），待用户决定 | 用户 |
 | D-021 默认摆位（阿豆/飞船） | 默认 GuideNPC (-1.8,0,11.9)、CrashedShip (-5.8,0,13)；M4 由用户重摆（只改 Level01 `Props` 下 transform；NPC 自动面向出生点，可改 `face_target`） | 用户 |
 | HUD 目标线 / 教程任务系统 / MainMenu / PauseMenu | 用户明确不做/未列入本次；HUD 目标线与 MainMenu/PauseMenu 仍待后续里程碑 | 用户 |

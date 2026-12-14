@@ -1,4 +1,4 @@
-# 素材清单与到货状态（ASSET_LIST，D-021 后）
+# 素材清单与到货状态（ASSET_LIST，D-022 后；D-022 无新素材，CREDITS 不变）
 
 > 用途：记录「用户下载 → `Assets/_inbox/` → 探针验收 → 复制到 `Assets/<类别>/` → CREDITS 登记」的到货状态与后续下载清单。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git，含 `.gdignore`），
@@ -6,7 +6,7 @@
 > 许可红线：只收 **CC0 / Public domain** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 > 关联：[CREDITS.md](../Assets/Licenses/CREDITS.md)（逐文件登记 + 必须展示的署名）· [ART_PIPELINE.md](ART_PIPELINE.md) · [ART_BIBLE.md](ART_BIBLE.md)。
 
-## 0. 当前到货与接入状态（2026-12-14，D-021 后）
+## 0. 当前到货与接入状态（2026-12-14，D-022 后；D-022 未新增素材）
 
 | 资产 | 作者 / 许可 | 用途（D-019 后） | 状态 |
 |---|---|---|---|

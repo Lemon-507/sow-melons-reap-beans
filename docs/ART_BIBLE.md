@@ -46,7 +46,8 @@
 - 1.6m 眼高下：作物 4 阶段 / 地块状态 / 怪物血量 / boss 预警可辨认；颜色语义统一（红=危险/预警，黄=金币/提示，青=回收）。
 - M2 截图证据：`docs/images/m2_viewmodel.png`、`m2_crop_stages.png`、`m2_monster.png`、`m2_monster_kill.png`。
 - D-019/D-020 截图证据：`docs/images/m3_d019_pumpkin_mature.png`（南瓜成熟 + 品质收获提示）、`m3_d019_coplant_warning.png`（混种预警双株泛红）、`m3_d019_monsters.png`（萝卜怪 vs 强化萝卜怪）、`m3_d019_elite_monster.png`（强化萝卜怪出现）、`m3_d019_cores.png`（普通/强化核心）、`m3_d019_shop.png`（新商店）；`m3_viewmodel_pistol.png`、`m3_monster_facing.png`、`m3_boss_facing.png`（D-020 朝向修正）。
-- D-021 截图证据：`docs/images/m3_d021_npc_ship.png`（阿豆 + 坠毁飞船「瓜豆号」+ 头顶「!」+ 交互提示）、`m3_d021_opening.png`（首次自动开场）、`m3_d021_menu.png`（主题菜单 + 动态建议）、`m3_d021_topic_coplant.png`（主题页）、`m3_d021_next_step.png`（动态“现在该做什么”）、`m3_d021_deliver.png`（F 交付 toast）。Astronaut / Spaceship 为 Quaternius 低模平色（CC0），符合路线 B；NPC 用随包 1 张 Atlas 贴图、飞船 1 张 Atlas 贴图。
+- D-021 截图证据：`docs/images/m3_d021_npc_ship.png`（阿豆 + 坠毁飞船「瓜豆号」+ 头顶「!」+ 交互提示）、`m3_d021_opening.png`（首次自动开场）、`m3_d021_menu.png`（主题菜单 + 动态建议）、`m3_d021_topic_coplant.png`（主题页）、`m3_d021_next_step.png`（动态“现在该做什么”）、`m3_d021_deliver.png`（D-021 时期的 F 交付 toast；D-022 起 F 改为打开交付面板）。Astronaut / Spaceship 为 Quaternius 低模平色（CC0），符合路线 B；NPC 用随包 1 张 Atlas 贴图、飞船 1 张 Atlas 贴图。
+- D-022 截图证据：`docs/images/m3_d022_inventory.png`（Tab 查看物品栏）、`m3_d022_inventory_bottom.png`（装备/核心用途/可卖范围）、`m3_d022_deliver_partial.png`（交付面板部分勾选 + 合计）、`m3_d022_deliver_result.png`（确认交付 toast）、`m3_d022_inventory_after.png`（交付后保留的核心）、`m3_d022_menu.png`（8 项菜单含交付物品）、`m3_d022_tutorial_controls.png`、`m3_d022_tutorial_cores.png`。UI 沿用现有深色 Panel + 中文字体 + 黄色强调，无新美术/素材。
 
 ## 6. 冻结记录
 

@@ -23,8 +23,9 @@ LevelArtRoot (Node3D)
 1. 在 `Level01` 根下实例化 `LevelArtRoot.tscn`（或你设计的新关卡场景）；
 2. 按 `Level01/Geometry` 的碰撞位置，把环境套件模型放进对应插槽（模型位置/旋转自由，**碰撞不动**）；
 3. 需要换环境风格时只替换插槽内的模型/材质，不碰 `Geometry`（碰撞）与 `Props`（玩法实例）；
-4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 13 个测试（含 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`）+ 截图对比 + 性能预算检查。
+4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 14 个测试（含 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`、`m5_inventory_test`）+ 截图对比 + 性能预算检查。
 5. D-021 的 `Props/GuideNPC`（阿豆）与 `Props/CrashedShip`（瓜豆号）默认位于出生点旁；M4 重摆时可直接移动这两个节点的 transform（NPC 视觉仍自动面向出生点，必要时改 `face_target`；飞船碰撞在 `CrashedShip/Collision` 随节点移动）。
+6. D-022 的 `InventoryPanel` 是 Level01 根下的 CanvasLayer（UI，不参与美术布局/碰撞）；M4 不需要摆它。
 
 ## 3. 硬性约束（保证玩法判定不变）
 
