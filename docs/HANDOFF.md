@@ -80,4 +80,4 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 
 ## 最近提交
 
-`501e58b` D-019 提交哈希记录 · `7da16af` D-019 文档同步 · `451ee6e` D-019 植物改版 · `da7a05b` D-018 蘑菇 · `602c2f8` D-020 朝向（原记 D-019） · `7c1b12f` D-017 武器调参 · `14cf5c9` D-015 玩法改版；D-021 提交见下次 docs(handoff) 更新。
+`34ea0e4` D-021 教程/阿豆/回收站替换（逻辑+视觉+测试+CREDITS+截图） · `2b052a6` D-021 文档同步 · `501e58b` D-019 提交哈希记录 · `7da16af` D-019 文档同步 · `451ee6e` D-019 植物改版 · `da7a05b` D-018 蘑菇 · `602c2f8` D-020 朝向（原记 D-019） · `7c1b12f` D-017 武器调参 · `14cf5c9` D-015 玩法改版。

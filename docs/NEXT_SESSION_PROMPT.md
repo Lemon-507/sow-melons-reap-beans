@@ -40,7 +40,7 @@
 - 测试：**13 个**（新增 `m5_tutorial_test` 420 断言）；分项：m1=4、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=139、m3_coplant=220、m3_loop=27、m4_ritual=29、m4_boss=10、m4_result=12、m5_run_flow=23、m5_tutorial=420、arch_layers=89；合计 **1110 断言**。`m3_coplant_test` 的回收站块改为 GuideNPC.secondary_interact；arch_layers 加 GuideNPC 契约。
 - 资产：Pistol / Assault_Rifle / Pitchfork / WateringCan / Carrot / CarrotCharacter / Pumpkin（CreativeTrio 霸主南瓜）/ Pumpkin（Quaternius 普通南瓜，D-019）/ **Astronaut + Spaceship（Quaternius，D-021）** / Kenney spark_04 / kill_it.ogg。
 - 未开始：M4 Art Pass（用户亲手布局/重摆）；M5 其余打磨（动画、音频总线、MainMenu/PauseMenu 等）；M6（`build_exe.ps1` 尚未实测）。
-- 最近提交：见 HANDOFF「最近提交」（D-021 提交哈希记录在后续 docs(handoff) commit）。
+- 最近提交：`34ea0e4`(D-021 教程/NPC/回收站替换：逻辑+视觉+测试+CREDITS+截图) `2b052a6`(D-021 文档同步) `501e58b`(D-019 提交哈希记录) `451ee6e`(D-019 植物改版) `da7a05b`(D-018 蘑菇) `602c2f8`(D-020 朝向，原记 D-019) `7c1b12f`(D-017) `14cf5c9`(D-015)。
 
 ## 接下来该做什么（先问用户再动手）
 1. **等用户对 D-021 的反馈/改文案**：文案全在 `Scripts/systems/TutorialDialogue.gd`（名称改 `GUIDE_NAME`/`SHIP_NAME`）；改后跑 `m5_tutorial_test`（关键词/动态值断言可能需同步）、check + 13 测试。不要硬编码整段文案进测试。
