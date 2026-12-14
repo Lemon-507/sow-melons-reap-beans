@@ -338,3 +338,72 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
     - 提交建议：2–3 个中文 commit（逻辑/UI/测试；气泡视觉/截图；文档与交接）。
 
 16. **不做 / 待办**：不做自动保留/买回/使用丢弃；不做基础操作界面展示（Q5，后续另做）；NPC 动画待定（仍仅预留）；M4 布局仍由用户亲手设计；环境套件暂缓；自动保留按钮以后再加；HUD 目标线/任务系统/MainMenu/PauseMenu 未列入。**红线**：不改植物/套种/武器/怪物数值与 D-018 蘑菇逻辑；不改 Level01 其它物体/布局（仅移除 DialoguePanel、加入 SpeechBubble；GuideNPC/CrashedShip 保持既有位置与结构）；不联网下载素材；不开 GUI 编辑器；旧仓只读；标题/project/exe 名不改；二进制不入 git；`GuideNPC`/`BossPlot`/`ResultPanel` 等既有位置与碰撞不变；术语只改可见文本。D-019 肥料数值待调参项不变。
+
+## D-024 HUD 界面优化（工具快捷栏 + 单槽种子栏 + 基础操作行 + 3D 微缩图标）
+
+**日期** 2026-12-14 ｜ **状态** 已采纳（用户明确拍板）
+
+**取代/修改关系**：本决策只改 **HUD 展示**与少量辅助接口/信号，**不改玩法数值、价格、解锁、气泡、通关流程**；旧 DECISIONS 条目原文与 `docs/audits/*.md` 不改。
+
+- **D-021 / D-023 期间的 HUD 展示**（基础核心/强化核心/蘑菇/肥料数量常驻显示）→ 本轮这些计数不再常驻 HUD，统一改由 **Tab 物品栏**查看（`RunState` 数据与 API 不变；D-021/D-023 其它内容继续有效）。
+- **D-022 的 HUD 表述**（`RunState.get_seed_info_text()` 末尾追加 `[Tab] 物品栏`、`SeedInfo` 显示）→ **删除 `Root/SeedInfo` 节点与 `RunState.get_seed_info_text()`**；`[Tab] 物品栏` 提示移入底部基础操作行（新操作行写作 `Tab 物品栏`）；D-022 的物品栏/选择性交付/最低价值消耗/输入映射继续有效。
+- **D-023 §13**“基础操作展示后续另做（Q5）、HUD 现有提示保持不变” → 本轮**补上底部基础操作行**（旧 M1 灰盒占位提示整行删除）；阿豆台词仍不含基础操作教学（“不由阿豆教”的口径不变）；D-023 的 4 阶段 5 组气泡、自动售货机解锁、通关延后结算、术语统一等全部有效（D-023 原文不改）。
+- **D-019 / D-020 / D-022 / D-023** 的玩法/价格/解锁/气泡/通关流程不变；D-017 武器数值、D-018 蘑菇规则不变；**无新素材，CREDITS 不变**。
+
+**用户拍板要点**：HP 左上（用时正上方）、用时下方是 Debug（F3，默认隐藏）；底部居中 4 格工具快捷栏；工具栏正下方逐字基础操作行；右侧中部单槽种子栏 + Q 提示（仅两种种子都有库存时显示）；删除旧底部种子信息/核心/蘑菇/肥料常驻行（改由 Tab 物品栏查看）；3D 微缩图标静态、只渲染一次、懒加载；种子/装备购买后 HUD 立即刷新；气泡底部预留加大。
+
+1. **布局与逻辑画布**：画布为 **1152×648 逻辑像素**（`canvas_items` 拉伸，1280×720 与 1920×1080 均按比例缩放；HUD 用逻辑坐标布局）。`HUD` 仍为 `CanvasLayer` layer 10，`SpeechBubble` 仍 layer 9。节点（`Scenes/UI/HUD.tscn` + `Scripts/ui/HUD.gd`）：
+   - **左上**：`Root/HPBar`（ProgressBar + `HPText`）位于左上、`Root/TimerLabel` 正上方；**为在 1152 逻辑宽下与 640 宽居中的 `BossBar`（逻辑 x=256 起）留 8px 间隙、避免重叠，HP 条宽度由 260 收窄为 232**（x=16..248、y=12..42，高 30）；其余 HP 文本/样式/高度与受击红闪（`HitFlash`）逻辑/尺寸保持不变。`TimerLabel` 在 HP 下方（y=48）；`Debug`（F3 切换、默认隐藏）在用时下方（y=78）。
+   - **既有布局说明**：`BossBar`（顶部居中 640 宽）与 `CropInfo`（右上）同显时本来就会重叠（D-023 既有布局，两者同显场景极少；本轮按要求保持原位不改，不属 D-024 回归）；`BossBar` 与左上 HP 条不重叠（8px 间隙）。
+   - **底部工具快捷栏**：`Root/ToolBar` 居中，4 个 `ToolSlot1..4`（每格 92×92、间隔 10、底边 -36），顺序固定「草叉 / 喷壶 / 手枪 / 步枪」；每格有常驻数字 `Number`（1–4），已拥有时含 `Icon`（`ItemIcon3D` 微缩模型）；初始 1/2 拥有（有模型），3/4 为空槽仅数字。
+   - **基础操作行**：`Root/Controls` 保留节点名，位于工具栏正下方（底边 -8、字号 13px、小号灰字、单行居中、不换行），逐字：`WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互 · 左键 使用工具 · 1-4 切换工具 · Q 切换种子 · F 施肥/交付 · Tab 物品栏`。
+   - **交互提示**：`Root/Prompt` 移到工具栏上方（**顶边 -172 / 底边 -142**；原底部 -132..-100 区域让位；上移 6px 以避开右下 `AmmoInfo` 的 y=508..538 矩形，与 `ToolBar` 顶 y=520 间距 14），文案/样式/显隐逻辑不变。
+   - **单槽种子栏**：`Root/SeedBar/SeedSlot`（84×84，**贴右 16 逻辑 px**（约 18px@1280）、垂直略偏上；@1152 时 Slot x=1052..1136）+ 下方 `Root/SeedBar/SeedHint`（宽 108、居中于槽）；不遮挡右下 `AmmoInfo`/`GoldLabel`、右上 `CropInfo`、顶部 `BossBar`。
+   - **删除**：`Root/SeedInfo`；基础/强化核心、蘑菇、肥料不再常驻 HUD（Tab 物品栏查看）。
+   - **原位/原样保留**：`AmmoInfo`/`GoldLabel`（右下）、`BossBar`（顶部居中、640 宽）、`CropInfo`（右上）、`Crosshair`、`Toast`、`HitFlash`。**位置/尺寸有变**：`HPBar`/`HPText` 移到左上并收窄为 232 宽（文本/样式/高度/受击逻辑不变）；`TimerLabel` 在 HP 下方；`Debug` 移到用时下方；`Prompt` 移到工具栏上方（顶 -172 / 底 -142）。
+   - 所有 HUD `Control` 均为 `mouse_filter = IGNORE`（工具栏/种子栏不响应鼠标）；不新增输入动作。
+   - **测试只读接口**（不改动 UI）：`get_tool_slot_state(slot)`（槽位 1..4：`owned`/`selected`/`has_icon`/`icon_item`/`icon_is_fallback`/`number`/`style` 等）、`get_seed_slot_state()`（`seed_id`/`count`/`empty`/`q_hint_visible`/`q_hint_text`/`has_icon`/`icon_item`/`style`/`cached_icon_ids`/`boss_shown` 等）、`get_controls_text()`；仅用于测试/自动化，不参与玩法。
+   - **最终逻辑坐标（1152×648）**：`HPBar` 16..248 × 12..42；`TimerLabel` y=48、`Debug` y=78；`ToolBar` 375..777 × 520..612；`Controls` 16..1136 × 618..640；`Prompt` 476..506（顶 -172 / 底 -142）；`SeedSlot` (1052,252)-(1136,336)；`SeedHint` (1040,340)-(1148,362)；`AmmoInfo` (892,508)-(1136,538)；`GoldLabel` (892,544)-(1136,574)；`BossBar` (256,10)-(896,34)；`CropInfo` (592,12)-(1136,40)。
+
+2. **工具快捷栏状态**：已拥有未选中 = normal；选中 = 橙金 `Color(1, 0.88, 0.4)` 描边 + 略亮底；空槽（未拥有）= dark + 低透明描边，且**永不选中**。未拥有的 3/4 按 `1`–`4` 仍按既有规则 toast「未拥有该装备（自动售货机购买）」，HUD 不高亮该槽。工具切换/购买后由 `tools_changed` 即时刷新（见第 6 条）。
+
+3. **单槽种子栏**：只显示**当前选中种子**的微缩 3D 模型 + 右下角 `×N`（`×1` 也显示；`Count`）。`SeedHint` 文案逐字 `按Q切换种子`，显示条件 = **胡萝卜库存 > 0 且 南瓜库存 > 0**。库存状态：
+   - 两种库存都为 0 → 空槽：`Count` 隐藏且文本为空、`SeedHint` 隐藏、不显示霸主种子；空槽样式 dark，非空槽样式 normal；种子图标缓存不影响空槽可见性（图标隐藏但缓存保留）；
+   - 只有一种库存 → 显示该种 + `×N`，隐藏 Q 提示（若当前选中种子已无库存，种子栏兜底显示唯一有库存的那种）；
+   - 两种都有 → 显示当前选中种 + 数量 + Q 提示；
+   - Q 切换后模型/数量同步；选中种子用完由 `consume_seed` 自动切换（沿用；都没有则空槽）；买霸主种子不在此栏显示（仍在 Tab 物品栏 / 自动售货机 / 霸主地块体现）。
+
+4. **基础操作行与清理**：旧底部种子信息行与旧 M1 灰盒占位提示已删除（已清理）；核心/蘑菇/肥料不再常驻；`[Tab] 物品栏` 提示改由操作行承载；战斗/交互提示（`Prompt`）、`Toast`、`CropInfo`、`AmmoInfo`、`GoldLabel` 等行为不变。HUD 不再调用 `RunState.get_seed_info_text()`；`RunState` 删除该函数。
+
+5. **`ItemIcon3D`（新增 `Scripts/ui/ItemIcon3D.gd`，`class_name ItemIcon3D`，`extends Control`；纯代码单文件，**无新 `.tscn`**）**：
+   - 结构：透明 `SubViewport`（256×256、透明底、`own_world_3d` 独立世界）+ 正交 `Camera3D`（统一 3/4 视角：+Z 偏 +X 32° / 抬高 22°）+ 灯光（WorldEnvironment 环境光 + 主光 + 补光）+ 运行时加载的既有模型（`ResourceLoader.exists` 检查；缺失/加载失败回退 2D 占位 `Fallback` 子节点，不报错）；静态姿势、不播放动画（6 个 GLB 本身无 AnimationPlayer；组件仍对自带 AnimationPlayer 做停止/暂停兜底）；**一次性渲染（`UPDATE_ONCE`，非 `UPDATE_ALWAYS`，不每帧重渲；4.8 中该属性保持 1、不自动回写 0）**；同 item 幂等、切换 item 清理旧视口；异常构建分支释放临时视口；懒加载（HUD 首次拥有/有库存时才创建）。
+   - 上限 **6 个**图标视口（4 工具 + 2 种子；种子槽一次只显示一个，但两种种子都缓存；HUD 懒创建；`reset_run` 后工具图标移除、种子图标缓存隐藏但保留）。
+   - 取景与配置：AABB（顶点投影紧致包围）归一 + 统一 3/4 视角；各物品 `fill` 0.86–0.90、`symbol`（叉/壶/枪/步/萝/瓜；未知 `?`，用于 2D 占位）与 `exposure` 取景曝光增益（草叉 1.05 / 喷壶 1.00 / 手枪 1.38 / 步枪 1.45 / 胡萝卜 1.00 / 南瓜 0.86）；步枪 `yaw -75° / pitch +14°`，其余朝向按 `ITEM_CONFIGS`；映射：`pitchfork`→`Pitchfork.glb`、`watering_can`→`WaterCan.glb`、`pistol`→`Pistol.glb`、`rifle`→`Assault_Rifle.glb`、`carrot`→`Carrot.glb`、`pumpkin`→`Pumpkin.glb`；复用已有素材、无新下载、CREDITS 不变。
+   - API：`setup(item_id: String, override_path: String = "") -> bool`、`has_model()`、`is_fallback()`、`get_item_id()`、`get_model_path()`、`get_model()`、`get_subviewport()`；回退占位子节点名 `Fallback`。HUD 不直接操作 SubViewport 内部动画；headless 下无错误。
+
+6. **`RunState` 小改动（不改数值/规则）**：
+   - 新增信号 `tools_changed()`：`owned_tools` 或 `current_tool_id` 变化时 emit——买手枪/步枪、`select_tool`、`select_tool_by_id`（**实际改变 current 时**）、`reset_run`。
+   - `seed_changed`：`buy_item` 买到任意种子（胡萝卜/南瓜/霸主）时也 emit。
+   - 买胡萝卜/南瓜种子后：若 `seed_count(selected_seed_id) <= 0` 则 `selected_seed_id` = 刚买的种子（买霸主种子不自动选中）；`consume_seed` 自动切换沿用。
+   - HUD 订阅 `seed_changed` 与 `tools_changed`，在信号回调中同步刷新（含工具栏、种子栏、金币文本）——自动售货机（暂停面板）里购买后**立即刷新**，不只靠 `_process`；未新增 `gold_changed` 信号。
+   - 价格/解锁/玩法、D-022 最低价值消耗、D-023 自动售货机解锁/气泡/通关流程不变。
+
+7. **`SpeechBubble` 底部预留**：新底部工具栏比旧底部 HUD 更高，`Scripts/ui/SpeechBubble.gd` 的 `BOTTOM_RESERVED` 由 150 调大到 **184**（Prompt 顶边距底 172；气泡底 ≤ 底-184，留约 12px），避免气泡被新 HUD 遮挡；`SpeechBubble` 仍 layer 9 < HUD 10；`arch_layers_test` 不变通过（129 断言；`BOTTOM_RESERVED` 无单独测试断言，属代码常量/文档约定）。
+
+8. **DevTools / `dev.ps1`（仅调试/截图；带 `--shot` 时生效；不影响正常玩法与数值）**：
+   - `--grant-tools=<id,id>`（dev.ps1 `-GrantTools`）：授予工具并自动选中最后一把新工具，可被 `--tool` 覆盖；只接受 `RunState.TOOL_SLOTS` 内 id。
+   - `--grant-seeds=<id>:<n>,...`（dev.ps1 `-GrantSeeds`）：既有 `--give-seeds` 的别名（同一份解析与授予逻辑）；授予种子后若当前选中种子无库存，则自动选中 Q 循环内第一种有库存的种子（carrot 优先；`--give-seeds` 共用该逻辑）；`--give-seeds` 保留。`--boss-seed` 也会 emit `seed_changed`、顺带解锁霸主种子（不显示在种子栏）。
+   - `dev.ps1 shot -Resolution <WxH>`（默认 `1280x720`，如 `1920x1080`；非法格式直接 FAIL）。
+   - 不破坏现有 `--shot` / `--tutorial` / `check` 流程与旧截图参数。
+
+9. **测试与验收**：
+   - 新增 `Tests/m5_hud_test.gd/.tscn`（第 15 个测试，**811 断言**）：HUD 结构/布局（按实际视口尺寸动态校验、新旧元素两两不重叠、HP–BossBar 8px 间隙、Prompt 与 `AmmoInfo`/`GoldLabel` 不相交；含 `get_tool_slot_state`/`get_seed_slot_state`/`get_controls_text` 只读接口）、工具栏状态与颜色、种子栏三态/Q 切换/霸主不显示、`ItemIcon3D`（6 映射/加载回退/一次性渲染/懒加载/6 视口上限/静态姿势）、暂停期间信号即时刷新、买种自动选中、旧文本/旧节点清理；`Tests/m5_hud_test.gd.uid` 随 import 生成并提交。
+   - 适配：`m3_coplant_test`（283 断言，不变）、`m3_economy_test`（264 断言，不变）、`m5_inventory_test`（495→**493**，−2）、`m5_tutorial_test`（1058→**1060**，+2）删除/改写旧 `SeedInfo`/`get_seed_info_text()`/旧 HUD 断言（**不保留 SeedInfo**）；4 个旧测试内部替换净 0。
+   - 全量 **15/15 PASS、3448 断言、0 FAIL**（`check` PASS、0 errors、1 条证书噪声；分项见 [TECH_SPEC.md](TECH_SPEC.md) §8；分项：m1=12、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=264、m3_coplant=283、m3_loop=74、m4_ritual=46、m4_boss=29、m4_result=50、m5_run_flow=60、m5_tutorial=1060、m5_inventory=493、arch_layers=129、m5_hud_test=811；总 2637→3448，+811；Lead 最终全量）。
+   - 截图证据（6 张，已落盘 `docs/images/`）：`m3_d024_hud_initial.png`（1920×1080 初始：HP/用时/工具栏 1·2 图标 + 3·4 空槽/种子空槽/Prompt/操作行/金币）、`m3_d024_hud_tools.png`（1920×1080 四工具图标，槽 4 步枪橙金选中；`-GrantTools "pistol,rifle"`）、`m3_d024_hud_seeds.png`（1920×1080 两种种子库存，选中南瓜 ×1 + Q 提示；`-GrantSeeds "carrot:2,pumpkin:1" -Seed pumpkin`）、`m3_d024_hud_seed_carrot.png`（1280×720 仅胡萝卜 ×2，无 Q 提示；`-GrantSeeds "carrot:2"`）、`m3_d024_hud_1280.png`（1280×720 密排：四工具 + 步枪选中 + 两种种子 + 南瓜选中 + Q 提示 + Prompt + Ammo/Gold，验证不溢出/不重叠）、`m3_d024_hud_bossbar.png`（1920×1080 BossBar 实拍：HP 条右缘 248 逻辑 / BossBar 左缘 256 逻辑，8px 间隙、不重叠；临时探针 `Tests/_tmp/d024_boss_hud_probe`，不入 git）；1920×1080 与 1280×720 实拍自查；旧截图不重拍。
+   - 真实窗口验收：D-024 临时探针 `Tests/_tmp/d024_window_probe`（不入 git）+ 真实窗口 1280×720：**75 checks / 0 failed**（真实按键 2/3 未拥有 toast 不切 / 1、真实 E 打开自动售货机、真实鼠标点击购买手枪/步枪/胡萝卜×2/南瓜、暂停期间 HUD 图标/高亮/种子栏/×N/Q 提示/金币立即刷新、真实 ESC 关闭、真实 Q 三次切换（南瓜×1↔胡萝卜×2）、真实 1–4 切换与 AmmoInfo（手枪 6/6、步枪 30/30）、布局与新旧元素不重叠、6 个图标视口且非 `UPDATE_ALWAYS`；日志仅证书噪声、0 SCRIPT ERROR）；icon-dev 组件探针：headless **275 checks** / 真实窗口 **394 checks** 全过（临时探针，不入 git）；BossBar 实拍探针确认 `overlap=false`；用户实机试玩待办。
+   - 提交：① `f5c5351`（`feat(m3): D-024 HUD 布局重排与 3D 物品图标（HP/工具栏/种子栏/操作行/信号与自动选种）`：代码+测试）；② `adf7b05`（`docs(m3): D-024 HUD 验收截图（初始/工具栏/种子栏/1280/BossBar）`：6 张图）；③ docs 交接收尾（本文件所在提交）。
+
+10. **不做 / 待办**：不做 HUD 目标线/任务系统；HUD 不做鼠标交互/拖拽/自定义排序；不做图标动画（静态姿势）；不新增素材/不改 CREDITS/不改 Level01 布局；不改价格/解锁/玩法/气泡流程；旧截图不重拍；D-019 肥料待调参项不变；MainMenu/PauseMenu 仍待 M5。
+
+**红线**：不改植物/套种/武器/怪物数值、D-018 蘑菇规则、D-019/D-020/D-022/D-023 玩法与流程；旧 DECISIONS 原文与 `docs/audits/*.md` 不改；不联网下载素材；不开 GUI 编辑器；旧仓只读；标题/project/exe/目录名不改；二进制不入 git；`GuideNPC`/`BossPlot`/`ResultPanel` 等既有位置与碰撞不变；旧称只在 DECISIONS 旧条目与 D-023/D-024 取代关系说明中出现。
