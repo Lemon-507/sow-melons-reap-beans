@@ -4,16 +4,16 @@
 
 [resource]
 script = ExtResource("1_crop")
-id = "bean"
-display_name = "快豆"
+id = "carrot"
+display_name = "胡萝卜"
 price = 20
-grow_time = 30.0
+grow_time = 10.0
 water_required = 1
 fertilize_max = 2
 pest_spawn_chance = 0.4
 pest_min = 0
 pest_max = 1
 early_harvest_price = 45
-monster_kind = "bean_monster"
+monster_kind = "carrot_monster"
 monster_hp = 30
 base_recycle_price = 100

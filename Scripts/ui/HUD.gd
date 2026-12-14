@@ -59,7 +59,7 @@ func set_ammo_info(text: String) -> void:
 	_ammo_info.visible = not text.is_empty()
 
 
-## BOSS 血条（有 boss 时顶部显示）
+## 霸主南瓜血条（有 boss 时顶部显示）
 func _update_boss_bar() -> void:
 	var boss := get_tree().get_first_node_in_group("boss")
 	if boss and boss.has_method("get_hp"):
@@ -68,7 +68,7 @@ func _update_boss_bar() -> void:
 		_boss_bar.visible = true
 		_boss_bar.max_value = maximum
 		_boss_bar.value = current
-		_boss_text.text = "BOSS %d/%d" % [current, maximum]
+		_boss_text.text = "霸主南瓜 %d/%d" % [current, maximum]
 	else:
 		_boss_bar.visible = false
 

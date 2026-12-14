@@ -3,7 +3,7 @@ extends CharacterBody3D
 ##
 ## 一阶段（HP 100%~50%）：冲撞（1s 红线预警 → 直线冲撞）/ 藤蔓拍地（脚下 3m 圆形 AoE）；
 ##   每次攻击结束后核心暴露 3s，暴露期间受击 ×3。
-## 二阶段（HP ≤ 50%）：召唤 2 只豆怪 / 孢子弹幕（慢速直线弹）/ 地刺（跳跃躲）；
+## 二阶段（HP ≤ 50%）：召唤 2 只萝卜怪 / 孢子弹幕（慢速直线弹）/ 地刺（跳跃躲）；
 ##   每次攻击后核心暴露 1.8s。
 ## 红线：初始手枪也能打赢——所有招式都有预警与躲避方式，装备只影响速度（M5 验证）。
 ##
@@ -190,7 +190,7 @@ func _begin_exposed() -> void:
 	exposed_changed.emit(true)
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud and hud.has_method("show_toast"):
-		hud.call("show_toast", "BOSS 核心暴露！伤害 ×3（%.1fs）" % _timer)
+		hud.call("show_toast", "霸主南瓜核心暴露！伤害 ×3（%.1fs）" % _timer)
 
 
 func _charge_hit_check() -> void:
@@ -273,7 +273,7 @@ func _enter_phase_two() -> void:
 	phase_changed.emit(phase)
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud and hud.has_method("show_toast"):
-		hud.call("show_toast", "BOSS 进入二阶段：召唤豆怪 + 孢子弹幕 + 地刺！")
+		hud.call("show_toast", "霸主南瓜进入二阶段：召唤萝卜怪 + 孢子弹幕 + 地刺！")
 	if _summoned_phase_two:
 		return
 	_summoned_phase_two = true
@@ -284,7 +284,7 @@ func _enter_phase_two() -> void:
 			var beast := MONSTER_SCENE.instantiate()
 			parent.add_child(beast)
 			beast.global_position = global_position + offset_vec + Vector3(0, 1.0, 0)
-			beast.call("setup", "bean_monster", 30, null)
+			beast.call("setup", "carrot_monster", 30, null)
 
 
 func _die() -> void:
@@ -313,7 +313,7 @@ func debug_show_telegraph(kind: String) -> void:
 	_timer = 9999.0
 
 
-## 截图用：强制进入二阶段（会召唤豆怪）
+## 截图用：强制进入二阶段（会召唤萝卜怪）
 func debug_enter_phase_two() -> void:
 	if phase == 1:
 		_enter_phase_two()

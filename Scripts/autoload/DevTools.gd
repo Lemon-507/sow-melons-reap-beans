@@ -20,6 +20,9 @@ const USE_TOOL_ARG := "--use-tool"
 const FERTILIZE_ARG := "--fertilize"
 const HARVEST_ARG := "--harvest"
 const CORES_ARG := "--cores="
+## D-019 仅测试/截图用：发种子（如 --give-seeds=carrot:3,pumpkin:2）与发强化核心（--elite-cores=1）
+const GIVE_SEEDS_ARG := "--give-seeds="
+const ELITE_CORES_ARG := "--elite-cores="
 const BOSS_SEED_ARG := "--boss-seed"
 const RITUAL_ARG := "--ritual"
 const BOSS_TELEGRAPH_ARG := "--boss-telegraph="
@@ -38,6 +41,8 @@ var _auto_use_tool: bool = false
 var _auto_fertilize: bool = false
 var _auto_harvest: bool = false
 var _demo_cores: int = 0
+var _give_seeds: Dictionary = {}
+var _elite_cores: int = 0
 var _give_boss_seed: bool = false
 var _auto_ritual: bool = false
 var _boss_telegraph: String = ""
@@ -87,6 +92,13 @@ func _ready() -> void:
 			_auto_harvest = true
 		elif arg.begins_with(CORES_ARG):
 			_demo_cores = arg.substr(CORES_ARG.length()).to_int()
+		elif arg.begins_with(GIVE_SEEDS_ARG):
+			for part in arg.substr(GIVE_SEEDS_ARG.length()).split(","):
+				var pair := part.split(":")
+				if pair.size() == 2 and not pair[0].is_empty():
+					_give_seeds[pair[0]] = int(_give_seeds.get(pair[0], 0)) + pair[1].to_int()
+		elif arg.begins_with(ELITE_CORES_ARG):
+			_elite_cores = maxi(arg.substr(ELITE_CORES_ARG.length()).to_int(), 0)
 		elif arg == BOSS_SEED_ARG:
 			_give_boss_seed = true
 		elif arg == RITUAL_ARG:
@@ -109,7 +121,7 @@ func _ready() -> void:
 		# 未请求截图：保持零开销、零副作用
 		set_process(false)
 		return
-	if not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or _give_boss_seed:
+	if not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or not _give_seeds.is_empty() or _elite_cores > 0 or _give_boss_seed:
 		# 等主场景加载完后应用截图/调试用的覆盖（不影响正常游玩）
 		call_deferred("_apply_dev_overrides")
 	print("[dev_tools] screenshot requested: %s (frame %d)" % [_shot_path, _capture_frame])
@@ -141,6 +153,16 @@ func _apply_dev_overrides() -> void:
 			if head:
 				head.rotation.x = deg_to_rad(_shot_pitch_deg)
 				print("[dev_tools] player pitch set: %.1f deg" % _shot_pitch_deg)
+	for seed_id in _give_seeds.keys():
+		var grant := int(_give_seeds[seed_id])
+		RunState.seed_stock[seed_id] = RunState.seed_count(seed_id) + grant
+		print("[dev_tools] seeds granted: %s x%d" % [seed_id, grant])
+	if not _give_seeds.is_empty():
+		RunState.seed_changed.emit()
+	if _elite_cores > 0:
+		for index in range(_elite_cores):
+			RunState.add_elite_core(450)
+		print("[dev_tools] elite cores added: %d" % _elite_cores)
 	if not _seed_id.is_empty():
 		var seed_ok := RunState.select_seed(_seed_id)
 		print("[dev_tools] seed selected: %s (%s)" % [_seed_id, "ok" if seed_ok else "no stock"])
@@ -194,8 +216,11 @@ func _process(_delta: float) -> void:
 				plot.call("debug_advance", seconds)
 		print("[dev_tools] plots advanced: %.1fs" % seconds)
 	if _auto_ritual and _frame_count == 12:
-		# 自动完成 boss 养育仪式并快进到破土（截图验收用）
+		# 自动完成 boss 养育仪式并快进到破土（截图验收用；D-019 仪式第 3 步需 1 个强化核心）
 		_auto_ritual = false
+		if RunState.elite_core_count() <= 0:
+			RunState.add_elite_core(450)
+			print("[dev_tools] auto ritual: elite core granted")
 		for plot in get_tree().get_nodes_in_group("plots"):
 			if plot.has_method("debug_advance_ritual"):
 				plot.call("interact", null)

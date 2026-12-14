@@ -25,6 +25,8 @@ func _build_items() -> void:
 		var button := Button.new()
 		button.text = "%s    %d 金    —  %s" % [item["name"], item["price"], item["desc"]]
 		button.focus_mode = Control.FOCUS_NONE
+		# D-019：商品描述变长，面板加宽到 1040，按钮字号略降，保证 1280 宽不溢出
+		button.add_theme_font_size_override("font_size", 15)
 		button.pressed.connect(_on_buy.bind(item_id))
 		_items.add_child(button)
 

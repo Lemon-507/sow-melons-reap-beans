@@ -1,9 +1,9 @@
 extends Interactable
-## BOSS 地（M4-S1）：霸主种子 3 步养育仪式
+## 霸主南瓜地（M4-S1）：霸主种子 3 步养育仪式
 ##
-## 流程（MVP_SPEC §6.3）：
-##   E 种下霸主种子 → 喷壶浇水 1 格 → F 施肥 1 次 → E 投喂 1 个回收核心
-##   → 5 秒后 boss 破土（两阶段战斗在 M4-S2）。
+## 流程（MVP_SPEC §6.3；D-019 投喂物改为强化核心）：
+##   E 种下霸主种子 → 喷壶浇水 1 格 → F 施肥 1 次 → E 投喂 1 个强化核心
+##   → 5 秒后霸主南瓜破土（两阶段战斗在 M4-S2）。普通核心不能顶替强化核心。
 ## 该脚本挂在 Scenes/Props/boss_plot.tscn 上；普通地块用 plot.gd。
 
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
@@ -35,24 +35,24 @@ func _process(delta: float) -> void:
 
 func get_prompt(_player: Node) -> String:
 	if _boss and is_instance_valid(_boss):
-		return "BOSS 战进行中（HP %d/%d）" % [int(_boss.call("get_hp")), int(_boss.call("get_max_hp"))]
+		return "霸主南瓜战进行中（HP %d/%d）" % [int(_boss.call("get_hp")), int(_boss.call("get_max_hp"))]
 	match _ritual:
 		Ritual.EMPTY:
-			return "boss 地：按 E 种下霸主种子（持有 %d）" % RunState.seed_count("boss")
+			return "霸主南瓜地：按 E 种下霸主种子（持有 %d）" % RunState.seed_count("boss")
 		Ritual.PLANTED:
 			return "养育仪式 1/3：用喷壶浇水（左键）"
 		Ritual.WATERED:
 			return "养育仪式 2/3：按 F 施肥"
 		Ritual.FERTILIZED:
-			return "养育仪式 3/3：按 E 投喂 1 个回收核心（背包 %d）" % RunState.core_count()
+			return "养育仪式 3/3：按 E 投喂 1 个强化核心（背包 %d）" % RunState.elite_core_count()
 		Ritual.WAITING:
-			return "仪式完成！BOSS %.1f 秒后破土…" % maxf(_wait_timer, 0.0)
+			return "仪式完成！霸主南瓜 %.1f 秒后破土…" % maxf(_wait_timer, 0.0)
 	return ""
 
 
 func interact(_player: Node) -> void:
 	if _boss and is_instance_valid(_boss):
-		show_toast("BOSS 战进行中：打它的破绽！（M4-S2 完善招式）")
+		show_toast("霸主南瓜战进行中：打它的破绽！")
 		return
 	match _ritual:
 		Ritual.EMPTY:
@@ -68,14 +68,14 @@ func interact(_player: Node) -> void:
 		Ritual.WATERED:
 			show_toast("先施肥：按 F")
 		Ritual.FERTILIZED:
-			if not RunState.consume_core():
-				show_toast("需要 1 个回收核心（背包 %d 个）" % RunState.core_count())
+			if not RunState.consume_elite_core():
+				show_toast("需要 1 个强化核心（套种南瓜+胡萝卜，击败强化萝卜怪掉落）")
 				return
 			_ritual = Ritual.WAITING
 			_wait_timer = EMERGE_DELAY
-			show_toast("核心投喂完成！BOSS 将在 %.0f 秒后破土" % EMERGE_DELAY)
+			show_toast("强化核心投喂完成！霸主南瓜将在 %.0f 秒后破土" % EMERGE_DELAY)
 		Ritual.WAITING:
-			show_toast("仪式已完成，等 BOSS 破土…")
+			show_toast("仪式已完成，等霸主南瓜破土…")
 		Ritual.BOSS:
 			pass
 
@@ -109,19 +109,19 @@ func fertilize_crop() -> String:
 ## 瞄准该地块时 HUD 顶部状态
 func get_crop_status_text() -> String:
 	if _boss and is_instance_valid(_boss):
-		return "BOSS · HP %d/%d" % [int(_boss.call("get_hp")), int(_boss.call("get_max_hp"))]
+		return "霸主南瓜 · HP %d/%d" % [int(_boss.call("get_hp")), int(_boss.call("get_max_hp"))]
 	match _ritual:
 		Ritual.EMPTY:
-			return "boss 地 · 空（需要霸主种子）"
+			return "霸主南瓜地 · 空（需要霸主种子）"
 		Ritual.PLANTED:
-			return "boss 地 · 仪式 1/3（浇水）"
+			return "霸主南瓜地 · 仪式 1/3（浇水）"
 		Ritual.WATERED:
-			return "boss 地 · 仪式 2/3（施肥）"
+			return "霸主南瓜地 · 仪式 2/3（施肥）"
 		Ritual.FERTILIZED:
-			return "boss 地 · 仪式 3/3（投喂核心）"
+			return "霸主南瓜地 · 仪式 3/3（投喂强化核心）"
 		Ritual.WAITING:
-			return "boss 地 · 仪式完成，等待破土"
-	return "boss 地"
+			return "霸主南瓜地 · 仪式完成，等待破土"
+	return "霸主南瓜地"
 
 
 ## 测试/截图用：快进破土等待
@@ -139,7 +139,7 @@ func on_boss_defeated() -> void:
 	_ritual = Ritual.EMPTY
 	_seed_visual.visible = false
 	RunState.run_active = false
-	show_toast("BOSS 被击败！")
+	show_toast("霸主南瓜被击败！")
 	var panel := get_tree().get_first_node_in_group("result_panel")
 	if panel and panel.has_method("open"):
 		panel.call("open")
@@ -155,7 +155,7 @@ func _spawn_boss() -> void:
 	boss.global_position = global_position + Vector3(0.0, 1.6, 0.0)
 	boss.call("setup", self)
 	_boss = boss
-	show_toast("BOSS 破土！")
+	show_toast("霸主南瓜破土！")
 
 
 func _create_visuals() -> void:

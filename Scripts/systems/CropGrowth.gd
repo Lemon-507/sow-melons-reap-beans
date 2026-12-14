@@ -1,10 +1,14 @@
 class_name CropGrowth
 extends RefCounted
-## 单株作物的纯逻辑状态机（MVP_SPEC §6.2）
+## 单株作物的纯逻辑状态机（MVP_SPEC §6.2；D-019 扩展南瓜 / 套种）
 ##
-## EMPTY → GERMINATING(5s) → GROWING → MATURE(30s 窗口) → MUTATING(5s 预警) → MONSTER
-## 不依赖任何场景节点：地块（plot.gd）只负责显示与输入，逻辑全部在这里，便于 headless 测试。
+## 胡萝卜（默认）：EMPTY → GERMINATING(5s) → GROWING → MATURE(5s 窗口) → MUTATING(5s 预警) → MONSTER
+## 南瓜（can_mutate=false）：EMPTY → GERMINATING(5s) → GROWING → MATURE（永久保持，可随时收获）→ 永不变异
+## 套种混种体（南瓜 + 胡萝卜，co_planted=true）：沿用南瓜进度；到达成熟点直接跳过 MATURE →
+##   MUTATING(5s 预警，不可采收) → MONSTER（强化萝卜怪）。等效一株：单进度/单份水肥虫/单份品质。
+## 不依赖任何场景节点：地块（Plot.gd）只负责显示与输入，逻辑全部在这里，便于 headless 测试。
 ## 缺水规则：成熟时浇水量不足 → 生长耗时 ×1.5（只罚一次）且品质不加水分。
+## 品质公式（D-019）：care = clamp(40 + 水达标未缺水 20 + min(施肥次数 × 15, 30) + 无虫害 20, 0, 100)。
 
 enum State { EMPTY, GERMINATING, GROWING, MATURE, MUTATING, MONSTER }
 
@@ -13,6 +17,9 @@ signal became_monster()
 
 ## 浇水冷却（秒），2026-11-13 试玩调整：10s → 5s
 const WATER_COOLDOWN := 5.0
+## D-019：每次施肥 +15 品质，施肥加成上限 +30（fertilize_max=2）
+const FERTILIZE_BONUS := 15
+const FERTILIZE_BONUS_CAP := 30
 
 var data: CropData = null
 var state: State = State.EMPTY
@@ -27,9 +34,19 @@ var watered_ok: bool = false
 var fertilized_count: int = 0
 var pest_count: int = 0
 var care_score: int = 40
+## D-019：混种标记（南瓜 + 胡萝卜 套种）；等效一株，共享进度与照料
+var co_planted: bool = false
+## 混种伙伴（胡萝卜）数据；仅 co_planted 时有值（只读引用，不参与自身时间线）
+var co_partner: CropData = null
 
 
-## 种下作物
+## 品质倍率（统一实现，避免漂移）：0.8 + clamp(care, 0, 100)/100 × 0.7
+## 核心价值 / 南瓜收获价都走这里（RunState.core_value 与 harvest_early 共用）。
+static func quality_multiplier(score: int) -> float:
+	return 0.8 + clampf(float(score), 0.0, 100.0) / 100.0 * 0.7
+
+
+## 种下作物（重置全部状态，含混种标记）
 func plant(crop: CropData) -> void:
 	data = crop
 	state = State.GERMINATING
@@ -43,6 +60,8 @@ func plant(crop: CropData) -> void:
 	fertilized_count = 0
 	pest_count = 0
 	care_score = 40
+	co_planted = false
+	co_partner = null
 	state_changed.emit(state)
 
 
@@ -72,15 +91,18 @@ func tick(delta: float) -> void:
 			if growth_elapsed >= growth_total:
 				if water_units >= data.water_required:
 					watered_ok = true
-					_enter(State.MATURE)
+					_enter_after_growth()
 				elif not water_penalty_applied:
 					# 缺水：生长耗时 ×1.5，且品质不加水分（只罚一次）
 					water_penalty_applied = true
 					watered_ok = false
 					growth_total *= 1.5
 				else:
-					_enter(State.MATURE)
+					_enter_after_growth()
 		State.MATURE:
+			if not data.can_mutate:
+				# D-019：单作南瓜成熟后永远保持 MATURE，永不变异
+				return
 			if state_time >= CropData.MATURE_WINDOW:
 				_enter(State.MUTATING)
 		State.MUTATING:
@@ -89,7 +111,15 @@ func tick(delta: float) -> void:
 				became_monster.emit()
 
 
-## 浇水（生长阶段有效；每次 1 格，10s 冷却）
+## 到达成熟点后的分支：混种体跳过 MATURE 直接进入 5s 异变预警；其余进入 MATURE
+func _enter_after_growth() -> void:
+	if co_planted:
+		_enter(State.MUTATING)
+	else:
+		_enter(State.MATURE)
+
+
+## 浇水（生长阶段有效；每次 1 格，5s 冷却）。混种体共用这一份水。
 func water() -> bool:
 	if state != State.GERMINATING and state != State.GROWING:
 		return false
@@ -102,7 +132,7 @@ func water() -> bool:
 	return true
 
 
-## 施肥（每次 +10 品质，受 fertilize_max 限制）
+## 施肥（每次 +15 品质，受 fertilize_max 限制；混种体共用这一份肥料）
 func fertilize() -> bool:
 	if state == State.EMPTY or state == State.MONSTER:
 		return false
@@ -143,26 +173,97 @@ func remove_pest() -> bool:
 	return true
 
 
-## 品质分：初始 40；水分达标 +20；施肥每次 +10（最多 +20）；无虫害 +20；上限 100
+## 品质分（D-019）：初始 40；水分达标且未缺水 +20；施肥每次 +15（最多 +30）；无虫害 +20；上限 100
 func compute_care_score() -> int:
 	var score := 40
 	if water_units >= data.water_required and not water_penalty_applied:
 		score += 20
-	score += mini(fertilized_count * 10, 20)
+	score += mini(fertilized_count * FERTILIZE_BONUS, FERTILIZE_BONUS_CAP)
 	if pest_count <= 0:
 		score += 20
 	care_score = clampi(score, 0, 100)
 	return care_score
 
 
-## 提前收割（仅成熟窗口/异变预警可收割），返回金币，随后地块清空
-func harvest_early() -> int:
-	if state != State.MATURE and state != State.MUTATING:
+## 当前是否允许按 E 收获（只读判断；真正的收获结算在 harvest_early）
+## - 混种体：任何阶段都不可收获（成熟点直接进入预警 → 强化怪）
+## - 胡萝卜单作：MATURE / MUTATING 均可提前收割（固定 45）
+## - 南瓜单作：只有 MATURE 可收获（按品质结算）；永不进入 MUTATING
+func can_harvest() -> bool:
+	if data == null or co_planted:
+		return false
+	if state == State.MATURE:
+		return true
+	if state == State.MUTATING:
+		return data.can_mutate
+	return false
+
+
+## 当前预计收获价（只读预览；不重置状态）
+func get_harvest_price() -> int:
+	if data == null or not can_harvest():
 		return 0
 	compute_care_score()
-	var value: int = data.early_harvest_price
+	if data.harvest_uses_quality:
+		return int(round(float(data.early_harvest_price) * quality_multiplier(care_score)))
+	return data.early_harvest_price
+
+
+## 收获（仅 can_harvest() 为真时生效），返回金币，随后地块清空；否则返回 0 且不改变状态
+func harvest_early() -> int:
+	if data == null or not can_harvest():
+		return 0
+	compute_care_score()
+	var value := 0
+	if data.harvest_uses_quality:
+		# 南瓜：基础 60 金 × 品质倍率（care 40–100 → 65–90 金）
+		value = int(round(float(data.early_harvest_price) * quality_multiplier(care_score)))
+	else:
+		# 胡萝卜：早收固定 45 金，不随品质
+		value = data.early_harvest_price
 	_reset()
 	return value
+
+
+## 是否可以在当前状态把 partner 套种到本株（仅南瓜；且南瓜处于发芽/成长中、尚未混种）
+func can_co_plant(partner: CropData) -> bool:
+	if data == null or partner == null:
+		return false
+	if co_planted:
+		return false
+	if data.co_plant_partner_id.is_empty() or partner.id != data.co_plant_partner_id:
+		return false
+	return state == State.GERMINATING or state == State.GROWING
+
+
+## 套种：只打标记、不重置进度与照料（D-019：混种体沿用南瓜进度与照料）
+func co_plant(partner: CropData) -> bool:
+	if not can_co_plant(partner):
+		return false
+	co_planted = true
+	co_partner = partner
+	return true
+
+
+## 异变时生成的怪物 kind（混种体为强化萝卜怪）
+func get_monster_kind() -> String:
+	if co_planted and not data.co_plant_monster_kind.is_empty():
+		return data.co_plant_monster_kind
+	return data.monster_kind
+
+
+## 异变时生成的怪物 HP（混种体 200）
+func get_monster_hp() -> int:
+	if co_planted and data.co_plant_monster_hp > 0:
+		return data.co_plant_monster_hp
+	return data.monster_hp
+
+
+## 掉落核心的基础回收价（混种体=强化核心 300；普通=100）
+func get_base_recycle_price() -> int:
+	if co_planted and data.co_plant_base_recycle_price > 0:
+		return data.co_plant_base_recycle_price
+	return data.base_recycle_price
 
 
 ## 阶段中文名
@@ -192,8 +293,12 @@ func get_progress() -> float:
 			return 0.1 * clampf(state_time / CropData.GERMINATION_TIME, 0.0, 1.0)
 		State.GROWING:
 			return lerpf(0.1, 0.9, clampf(growth_elapsed / maxf(growth_total, 0.01), 0.0, 1.0))
-		State.MATURE, State.MUTATING:
+		State.MATURE:
+			if data != null and not data.can_mutate:
+				return 1.0  # 南瓜成熟后永久保持满进度
 			return 0.9 + 0.1 * clampf(state_time / CropData.MATURE_WINDOW, 0.0, 1.0)
+		State.MUTATING:
+			return 0.9 + 0.1 * clampf(state_time / CropData.MUTATION_WARNING, 0.0, 1.0)
 	return 1.0
 
 
@@ -221,4 +326,6 @@ func _reset() -> void:
 	watered_ok = false
 	fertilized_count = 0
 	pest_count = 0
+	co_planted = false
+	co_partner = null
 	state_changed.emit(state)

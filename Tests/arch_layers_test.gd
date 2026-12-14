@@ -60,6 +60,15 @@ func _check_plot_contract(scene: PackedScene) -> void:
 	_expect(plot.has_method("get_visual_state"), "Plot.tscn 提供只读 get_visual_state()")
 	for signal_name in ["crop_state_changed", "crop_progress_changed", "watered", "fertilized", "harvested", "mutated", "monster_killed"]:
 		_expect(plot.has_signal(signal_name), "Plot.tscn 有信号 " + signal_name)
+	# D-019：双作物视觉根（CarrotRoot / PumpkinRoot）+ 只读状态扩展（crop_id / mixed）
+	var visual: Node = plot.get_node_or_null("Visual")
+	_expect(visual != null and visual.get_node_or_null("CarrotRoot") != null, "PlotVisual 有 CarrotRoot（胡萝卜根）")
+	var pumpkin_root: Node = visual.get_node_or_null("PumpkinRoot") if visual != null else null
+	_expect(pumpkin_root != null, "PlotVisual 有 PumpkinRoot（南瓜根）")
+	_expect(pumpkin_root != null and pumpkin_root.get_child_count() > 0, "PumpkinRoot 已加载/回退南瓜模型")
+	var visual_state: Dictionary = plot.call("get_visual_state")
+	_expect(visual_state.has("crop_id") and visual_state.has("mixed"), "Plot get_visual_state 含 crop_id / mixed")
+	_expect(str(visual_state.get("crop_id", "x")) == "" and bool(visual_state.get("mixed", true)) == false, "Plot 空地块 crop_id 为空 / mixed=false")
 	plot.queue_free()
 
 
@@ -70,6 +79,15 @@ func _check_monster_contract(scene: PackedScene) -> void:
 		_expect(monster.has_signal(signal_name), "Monster.tscn 有信号 " + signal_name)
 	_expect(monster.has_method("take_damage"), "Monster.tscn 保留逻辑 API take_damage()")
 	_expect(monster.has_method("get_hp"), "Monster.tscn 保留逻辑 API get_hp()")
+	# D-019：默认 kind=carrot_monster；STATS 含普通/强化萝卜怪，且已删除瓜怪
+	_expect(str(monster.get("kind")) == "carrot_monster", "Monster.tscn 默认 kind=carrot_monster")
+	var monster_script := monster.get_script() as GDScript
+	var monster_constants: Dictionary = monster_script.get_script_constant_map() if monster_script != null else {}
+	var monster_stats: Dictionary = monster_constants.get("STATS", {})
+	_expect(
+		monster_stats.has("carrot_monster") and monster_stats.has("carrot_monster_elite") and not monster_stats.has("melon_monster"),
+		"Monster.STATS 含萝卜怪/强化萝卜怪且无瓜怪"
+	)
 	monster.queue_free()
 
 
@@ -116,7 +134,7 @@ func _check_mushroom_contract(scene: PackedScene) -> void:
 	_expect(str(mushroom.call("get_prompt", null)).contains("按 E"), "Mushroom.tscn 交互提示含按 E")
 	mushroom.queue_free()
 
-## D-019 视觉朝向守卫：逻辑根 -Z 为正面；各模型正面须经包装层转到 -Z（不改模型文件/逻辑）。
+## D-020 视觉朝向守卫：逻辑根 -Z 为正面；各模型正面须经包装层转到 -Z（不改模型文件/逻辑）。
 ## 4 向 yaw 探针实测：Pistol 枪口=局部 +X；CarrotCharacter 脸=局部 +X；Pumpkin 脸=局部 +Z。
 func _check_visual_orientation() -> void:
 	# 1) 手枪 viewmodel：枪口局部 +X → yaw +90 指向 -Z（-90 会让枪口朝向玩家）
@@ -124,24 +142,24 @@ func _check_visual_orientation() -> void:
 	var constants: Dictionary = vm_script.get_script_constant_map() if vm_script != null else {}
 	var tool_models: Dictionary = constants.get("TOOL_MODELS", {})
 	var pistol: Dictionary = tool_models.get("pistol", {})
-	_expect(is_equal_approx(float(pistol.get("yaw", 0.0)), 90.0), "ViewModel 手枪 yaw=+90（枪口朝前，D-019）")
+	_expect(is_equal_approx(float(pistol.get("yaw", 0.0)), 90.0), "ViewModel 手枪 yaw=+90（枪口朝前，D-020）")
 
-	# 2) 豆怪：CarrotCharacter 脸在局部 +X → MonsterVisual 的 Model 包装层 yaw +90
+	# 2) 萝卜怪：CarrotCharacter 脸在局部 +X → MonsterVisual 的 Model 包装层 yaw +90
 	var monster := MONSTER_SCENE.instantiate()
 	add_child(monster)
 	var monster_model := monster.get_node_or_null("Visual/Model") as Node3D
 	_expect(
 		monster_model != null and absf(monster_model.rotation_degrees.y - 90.0) < 0.01,
-		"MonsterVisual Model yaw=+90（豆怪面向玩家，D-019）"
+		"MonsterVisual Model yaw=+90（萝卜怪面向玩家，D-020）"
 	)
 	monster.queue_free()
 
-	# 3) BOSS：Pumpkin 脸在局部 +Z → BossVisual.model_yaw_degrees=180（逻辑根 -Z 朝向玩家）
+	# 3) BOSS 霸主南瓜：Pumpkin 脸在局部 +Z → BossVisual.model_yaw_degrees=180（逻辑根 -Z 朝向玩家）
 	var boss := BOSS_SCENE.instantiate()
 	add_child(boss)
 	var boss_visual := boss.get_node_or_null("Visual")
 	var boss_yaw := float(boss_visual.get("model_yaw_degrees")) if boss_visual != null else -1.0
-	_expect(is_equal_approx(boss_yaw, 180.0), "BossVisual model_yaw=180（南瓜表情对准玩家，D-019）")
+	_expect(is_equal_approx(boss_yaw, 180.0), "BossVisual model_yaw=180（霸主南瓜表情对准玩家，D-020）")
 	boss.queue_free()
 
 

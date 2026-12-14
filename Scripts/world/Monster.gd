@@ -1,27 +1,29 @@
 extends CharacterBody3D
-## 变异怪物 AI（M3-S1）：豆怪 / 瓜怪
+## 变异怪物 AI（M3-S1；D-019 改名/新增强化萝卜怪）
 ##
-## 行为（MVP_SPEC §7.1）：追击玩家，近身 1.5m 攻击（冷却 1s / 1.5s）；瓜怪攻击带击退。
-## 数值：HP 由 CropData.monster_hp 传入（30 / 80），其余见 STATS 常量表（M5 调平衡）。
-## 死亡：通知地块（plot.on_monster_killed）后自行释放，地块负责掉落回收核心。
+## 行为（MVP_SPEC §7.1）：追击玩家，近身 1.5m 攻击。
+## - 萝卜怪 carrot_monster：伤害 8 / 移速 3.5 / 攻击距离 1.5 / 冷却 1.0s / 击退 0（HP 30）
+## - 强化萝卜怪 carrot_monster_elite：伤害 20 / 移速 2.6 / 攻击距离 1.5 / 冷却 1.0s / 击退 0（HP 200）
+## 数值：HP 由 CropData（monster_hp / co_plant_monster_hp）传入，其余见 STATS 常量表。
+## 死亡：通知地块（plot.on_monster_killed）后自行释放，地块负责掉落核心（普通 / 强化）。
 ##
 ## 分层（D-008）：本脚本只做逻辑（AI/伤害/死亡），视觉在 Scenes/Props/Visual/MonsterVisual.tscn，
-## 通过 hurt / died 信号经 VisualController 驱动（M2 四件套 #3：豆怪 = Carrot Character 模型）。
+## 通过 hurt / died 信号经 VisualController 驱动（强化怪外观由视觉层只读 kind 区分）。
 
 const STATS := {
-	"bean_monster": {
+	"carrot_monster": {
 		"damage": 8,
 		"speed": 3.5,
 		"attack_range": 1.5,
 		"attack_cooldown": 1.0,
 		"knockback": 0.0,
 	},
-	"melon_monster": {
-		"damage": 15,
-		"speed": 2.5,
+	"carrot_monster_elite": {
+		"damage": 20,
+		"speed": 2.6,
 		"attack_range": 1.5,
-		"attack_cooldown": 1.5,
-		"knockback": 6.0,
+		"attack_cooldown": 1.0,
+		"knockback": 0.0,
 	},
 }
 
@@ -29,7 +31,7 @@ const STATS := {
 signal hurt(amount: int, hp_left: int)
 signal died()
 
-var kind: String = "bean_monster"
+var kind: String = "carrot_monster"
 var hp: int = 30
 var max_hp: int = 30
 var plot: Node = null
@@ -45,7 +47,7 @@ func setup(monster_kind: String, monster_hp: int, plot_node: Node) -> void:
 	max_hp = maxi(monster_hp, 1)
 	hp = max_hp
 	plot = plot_node
-	_stats = STATS.get(kind, STATS["bean_monster"])
+	_stats = STATS.get(kind, STATS["carrot_monster"])
 
 
 func _ready() -> void:
@@ -94,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
-## 武器伤害入口（手枪/霰弹枪/测试共用）
+## 武器伤害入口（草叉/手枪/步枪/测试共用）
 func take_damage(amount: int) -> void:
 	if hp <= 0 or amount <= 0:
 		return

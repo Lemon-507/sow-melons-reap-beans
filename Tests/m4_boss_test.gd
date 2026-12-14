@@ -5,7 +5,7 @@ extends Node
 ##          -Scene res://Tests/m4_boss_test.tscn -Frames 600 -NoImport
 ##
 ## 用假玩家 + debug_step 同步推进状态机（不依赖真实物理帧），覆盖：
-## 一阶段攻击命中玩家、核心暴露 ×3 伤害；二阶段触发、召唤 2 豆怪、暴露窗口 1.8s；击败释放。
+## 一阶段攻击命中玩家、核心暴露 ×3 伤害；二阶段触发、召唤 2 只萝卜怪、暴露窗口 1.8s；击败释放。
 
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
 const STUB_PLAYER := preload("res://Tests/boss_test_player.gd")
@@ -55,10 +55,14 @@ func _test_phase_two() -> void:
 	_boss.set("hp", 1520)
 	_boss.call("take_damage", 20)
 	_expect_int("entered phase two", int(_boss.call("get_phase")), 2)
-	var bean_count := 0
+	var carrot_monster_count := 0
+	var wrong_kind := 0
 	for monster in get_tree().get_nodes_in_group("monsters"):
-		bean_count += 1
-	_expect_bool("summoned 2 bean monsters", bean_count >= 2, true)
+		carrot_monster_count += 1
+		if str(monster.get("kind")) != "carrot_monster":
+			wrong_kind += 1
+	_expect_bool("summoned 2 carrot monsters", carrot_monster_count >= 2, true)
+	_expect_int("summoned monsters kind carrot_monster", wrong_kind, 0)
 
 	var reached := false
 	for index in range(2400):

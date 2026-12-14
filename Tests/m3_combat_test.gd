@@ -4,8 +4,8 @@ extends Node
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m3_combat_test.tscn -Frames 300 -NoImport
 ##
-## 覆盖：RunState 生命值（扣血/死亡钳制/回满）、怪物 HP 与受击死亡、
-## 地块变异生成怪物实体、击败后地块清空 + 掉落回收核心。
+## 覆盖：RunState 生命值（扣血/死亡钳制/回满）、萝卜怪 HP 与受击死亡、
+## 地块变异生成萝卜怪实体（D-019：胡萝卜 20s）、击败后地块清空 + 掉落普通核心。
 
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
@@ -14,10 +14,10 @@ var _failed: bool = false
 
 
 func _ready() -> void:
+	RunState.reset_run()
 	# M3 起初始库存为 0（商店购买）；测试直接注入库存
-	RunState.seed_stock["bean"] = 3
-
-	RunState.selected_seed_id = "bean"
+	RunState.seed_stock["carrot"] = 3
+	RunState.selected_seed_id = "carrot"
 	_test_weapon_stats()
 	_test_run_state_health()
 	_test_monster_stats()
@@ -56,27 +56,27 @@ func _test_run_state_health() -> void:
 
 
 func _test_monster_stats() -> void:
-	var bean := MONSTER_SCENE.instantiate()
-	add_child(bean)
-	bean.call("setup", "bean_monster", 30, null)
-	_expect_int("bean hp", int(bean.call("get_hp")), 30)
-	bean.call("take_damage", 10)
-	_expect_int("bean hp after 10", int(bean.call("get_hp")), 20)
-	bean.call("take_damage", 20)
-	_expect_bool("bean dead -> queued free", bean.is_queued_for_deletion(), true)
+	var carrot_monster := MONSTER_SCENE.instantiate()
+	add_child(carrot_monster)
+	carrot_monster.call("setup", "carrot_monster", 30, null)
+	_expect_int("carrot monster hp", int(carrot_monster.call("get_hp")), 30)
+	carrot_monster.call("take_damage", 10)
+	_expect_int("carrot monster hp after 10", int(carrot_monster.call("get_hp")), 20)
+	carrot_monster.call("take_damage", 20)
+	_expect_bool("carrot monster dead -> queued free", carrot_monster.is_queued_for_deletion(), true)
 
 
 
 func _test_plot_monster_kill() -> void:
-	# D-015：仅快豆；浇水后约 42s 进入怪物
-	RunState.select_seed("bean")
+	# D-019：胡萝卜；浇水后 5s 发芽 + 5s 成长 + 5s 窗口 + 5s 预警 = 20s 进入萝卜怪
+	RunState.select_seed("carrot")
 	var plot := PLOT_SCENE.instantiate()
 	add_child(plot)
 	plot.interact(null)
 	plot.water_crop()
-	plot.debug_advance(42.0)
+	plot.debug_advance(20.5)
 	var prompt: String = str(plot.get_prompt(null))
-	_expect_contains("monster prompt", prompt, "怪物")
+	_expect_contains("monster prompt", prompt, "萝卜怪")
 
 	var plot_monsters: Array = []
 	for node in get_tree().get_nodes_in_group("monsters"):
@@ -87,7 +87,10 @@ func _test_plot_monster_kill() -> void:
 		plot_monsters[0].call("take_damage", 9999)
 	var after: String = str(plot.get_prompt(null))
 	_expect_contains("plot reset after kill", after, "按 E 种下")
-	_expect_int("core dropped", get_tree().get_nodes_in_group("cores").size(), 1)
+	var cores := get_tree().get_nodes_in_group("cores")
+	_expect_int("core dropped", cores.size(), 1)
+	if cores.size() > 0:
+		_expect_str("normal core kind", str(cores[0].get("kind")), "normal")
 
 
 func _test_aim_resolution() -> void:
@@ -124,6 +127,13 @@ func _expect_contains(label: String, actual: String, expected_part: String) -> v
 	if not ok:
 		_failed = true
 	print("[m3_combat_test] %s %s: \"%s\" contains \"%s\"" % ["OK  " if ok else "FAIL", label, actual, expected_part])
+func _expect_str(label: String, actual: String, expected: String) -> void:
+	var ok := actual == expected
+	if not ok:
+		_failed = true
+	print("[m3_combat_test] %s %s: %s (expected %s)" % ["OK  " if ok else "FAIL", label, actual, expected])
+
+
 func _expect(label: String, actual: float, expected: float, tolerance: float) -> void:
 	var ok := absf(actual - expected) <= tolerance
 	if not ok:

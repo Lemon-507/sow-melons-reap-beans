@@ -18,7 +18,7 @@ const EXPOSED_COLOR := Color(1.0, 0.7, 0.15, 1)
 @export var target_height := 2.6
 ## 实体原点（胶囊中心）距地面 1.6m → 模型底部对齐到 -1.6
 @export var bottom_offset := -1.6
-## D-019：Pumpkin 脸在模型局部 +Z；逻辑根 -Z 朝向玩家（Boss.gd 转向），故包装层转 180° 让表情对准玩家
+## D-020：Pumpkin 脸在模型局部 +Z；逻辑根 -Z 朝向玩家（Boss.gd 转向），故包装层转 180° 让表情对准玩家
 @export var model_yaw_degrees := 180.0
 
 var entity: Node3D = null
