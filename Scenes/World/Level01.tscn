@@ -3,12 +3,14 @@
 [ext_resource type="PackedScene" path="res://Scenes/Player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/Plot.tscn" id="2_plot"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/BossPlot.tscn" id="3_boss_plot"]
-[ext_resource type="PackedScene" path="res://Scenes/Props/RecycleStation.tscn" id="4_recycle"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/ShopTerminal.tscn" id="5_shop"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/HUD.tscn" id="6_hud"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/ShopPanel.tscn" id="7_shop_panel"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/ResultPanel.tscn" id="8_result_panel"]
 [ext_resource type="Script" path="res://Scripts/systems/MushroomSpawner.gd" id="9_mushroom_spawner"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/CrashedShip.tscn" id="10_ship"]
+[ext_resource type="PackedScene" path="res://Scenes/Props/GuideNPC.tscn" id="11_guide"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/DialoguePanel.tscn" id="12_dialogue_panel"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -277,8 +279,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 1)
 plot_id = "boss"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
 
-[node name="RecycleStation" parent="Props" instance=ExtResource("4_recycle")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 12)
+[node name="CrashedShip" parent="Props" instance=ExtResource("10_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, 13)
+
+[node name="GuideNPC" parent="Props" instance=ExtResource("11_guide")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, 11.9)
 
 [node name="ShopTerminal" parent="Props" instance=ExtResource("5_shop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 12)
@@ -288,6 +293,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 12)
 [node name="ShopPanel" parent="." instance=ExtResource("7_shop_panel")]
 
 [node name="ResultPanel" parent="." instance=ExtResource("8_result_panel")]
+
+[node name="DialoguePanel" parent="." instance=ExtResource("12_dialogue_panel")]
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 13)

@@ -11,6 +11,7 @@ const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
 const MUSHROOM_SCENE := preload("res://Scenes/Props/Mushroom.tscn")
 const PEST_SCENE := preload("res://Scenes/Props/Pest.tscn")
+const GUIDE_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
 
 var _failed: bool = false
 
@@ -24,6 +25,8 @@ func _ready() -> void:
 	_check_boss_contract(BOSS_SCENE)
 	_check_pest_contract(PEST_SCENE)
 	_check_mushroom_contract(MUSHROOM_SCENE)
+	_check_common(GUIDE_SCENE, "GuideNPC.tscn")
+	_check_guide_contract(GUIDE_SCENE)
 	_check_visual_orientation()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
@@ -133,6 +136,29 @@ func _check_mushroom_contract(scene: PackedScene) -> void:
 	_expect(mushroom.is_in_group("interactables"), "Mushroom.tscn 加入 interactables 组")
 	_expect(str(mushroom.call("get_prompt", null)).contains("按 E"), "Mushroom.tscn 交互提示含按 E")
 	mushroom.queue_free()
+
+## NPC 阿豆（D-021）：Interactable 逻辑根 + 交互组 + E 对话 / F 交付 + 碰撞 layer 1 + 头顶「!」+ 视觉模型
+func _check_guide_contract(scene: PackedScene) -> void:
+	var guide: Node = scene.instantiate()
+	add_child(guide)
+	_expect(guide is Interactable, "GuideNPC.tscn 继承 Interactable（E 交互）")
+	_expect(guide.is_in_group("interactables"), "GuideNPC.tscn 加入 interactables 组")
+	_expect(float(guide.get("interaction_range")) >= 2.5, "GuideNPC.tscn 交互距离约 2.8m")
+	var prompt := str(guide.call("get_prompt", null))
+	_expect(prompt.contains("按 E") and prompt.contains("按 F"), "GuideNPC 提示含按 E 与按 F")
+	_expect(guide.has_method("secondary_interact"), "GuideNPC 提供 F 次级交互 secondary_interact()")
+	_expect(guide.has_method("deliver"), "GuideNPC 提供交付 API deliver()")
+	_expect(guide.get_node_or_null("Marker") != null, "GuideNPC 有头顶「!」标记 Marker")
+	var collision := guide.get_node_or_null("Collision")
+	_expect(collision is StaticBody3D and collision.collision_layer == 1, "GuideNPC 碰撞在 layer 1（StaticBody3D）")
+	var visual := guide.get_node_or_null("Visual")
+	_expect(visual != null and not _has_collision(visual), "GuideNPC Visual 层不含碰撞体")
+	_expect(
+		visual != null and visual.get_node_or_null("Model") != null and visual.get_node("Model").get_child_count() > 0,
+		"GuideNPC Visual 已加载/回退模型"
+	)
+	guide.queue_free()
+
 
 ## D-020 视觉朝向守卫：逻辑根 -Z 为正面；各模型正面须经包装层转到 -Z（不改模型文件/逻辑）。
 ## 4 向 yaw 探针实测：Pistol 枪口=局部 +X；CarrotCharacter 脸=局部 +X；Pumpkin 脸=局部 +Z。

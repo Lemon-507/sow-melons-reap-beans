@@ -1,7 +1,7 @@
 extends Area3D
 ## 回收核心（M3-S1；D-019 区分普通 / 强化）：怪物死亡掉落，靠近自动吸附，进入拾取半径后加入背包。
-## - 普通核心 kind="normal"：萝卜怪掉落（基础 100）；进 RunState.core_values（步枪门槛 / 回收站）
-## - 强化核心 kind="elite"：强化萝卜怪掉落（基础 300）；进 RunState.elite_core_values（霸主南瓜仪式 / 回收站）
+## - 普通核心 kind="normal"：萝卜怪掉落（基础 100）；进 RunState.core_values（步枪门槛 / 交给阿豆换钱）
+## - 强化核心 kind="elite"：强化萝卜怪掉落（基础 300）；进 RunState.elite_core_values（霸主南瓜仪式 / 交给阿豆换钱）
 ## 正式表现（发光/音效差异化）留 M5 打磨；当前用颜色/大小区分（青=普通，橙金=强化）。
 
 const ATTRACT_RADIUS := 4.0

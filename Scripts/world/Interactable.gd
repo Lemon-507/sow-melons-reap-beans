@@ -4,7 +4,7 @@ extends Node3D
 ##
 ## 交互组件（Scripts/player/interaction_component.gd）会在玩家周围寻找最近的
 ## Interactable，把 get_prompt() 显示在 HUD 上，按 E 时调用 interact()。
-## 子类（地块/回收站/商店/收割等）只需覆写 get_prompt / interact 即可。
+## 子类（地块/阿豆/商店/收割等）只需覆写 get_prompt / interact 即可；可选实现 secondary_interact() 供 F 次级交互（D-021）。
 ## M1 阶段全部是占位实现，真实逻辑在 M2/M3/M4 接入。
 
 ## 默认提示文本（子类可覆盖 get_prompt 做动态提示）

@@ -17,13 +17,13 @@ extends Node
 ## 8) 混种体水/肥/虫/品质共享；套种不重置已有进度与照料；害虫只算一份。
 ## 9) 预警期不可采收只限混种体：普通胡萝卜预警期仍可按 E 早收 45。
 ## 10) 套种时机不影响总时长（立即套种 vs 8s 套种，均 20s 出强化怪）。
-## 11) 关键提示/商店/回收站/HUD 文案含 套种/混种/强化萝卜怪/强化核心/普通核心/胡萝卜/南瓜。
+## 11) 关键提示/商店/阿豆交付/HUD 文案含 套种/混种/强化萝卜怪/强化核心/普通核心/胡萝卜/南瓜。
 ## 12) 商店/经济：胡萝卜种子 20、南瓜种子 30、肥料 10；重置清空三类种子与两类核心。
 ## 随机性控制：涉及精确 care/价值的用例先清除虫害（或怪物出现时地块自动清虫）后再断言，避免 flaky。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const BOSS_PLOT_SCENE := preload("res://Scenes/Props/BossPlot.tscn")
-const RECYCLE_SCENE := preload("res://Scenes/Props/RecycleStation.tscn")
+const GUIDE_NPC_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
 const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
 const CARROT: CropData = preload("res://Resources/Crops/carrot.tres")
 const PUMPKIN: CropData = preload("res://Resources/Crops/pumpkin.tres")
@@ -540,7 +540,7 @@ func _test_shop_and_reset() -> void:
 # ================================================================ 10) 提示 / 文案关键词
 
 func _test_prompt_keywords() -> void:
-	# 商店 / HUD / 回收站文案
+	# 商店 / HUD / 阿豆交付文案（D-021：回收站由 NPC 阿豆接管，F 交付）
 	_expect_contains("boss seed desc elite core", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "强化核心")
 	_expect_contains("rifle desc normal core", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "普通核心")
 	var seed_info := RunState.get_seed_info_text()
@@ -551,14 +551,16 @@ func _test_prompt_keywords() -> void:
 	RunState.add_core(108)
 	RunState.add_elite_core(324)
 	RunState.add_mushroom(2)
-	var station := RECYCLE_SCENE.instantiate()
-	add_child(station)
-	station.call("interact", null)
-	var recycle_toast := _toast_text()
-	_expect_contains("recycle toast normal core", recycle_toast, "普通核心")
-	_expect_contains("recycle toast elite core", recycle_toast, "强化核心")
-	_expect_contains("recycle toast mushroom", recycle_toast, "蘑菇")
-	_expect_int("recycle combined gold", RunState.gold, 108 + 324 + 40)
+	var guide := GUIDE_NPC_SCENE.instantiate()
+	add_child(guide)
+	# D-021：阿豆 F 交付（secondary_interact）一次结算三类；文案/金额与旧回收站一致
+	_expect_bool("guide secondary_interact handled", bool(guide.call("secondary_interact", null)), true)
+	var deliver_toast := _toast_text()
+	_expect_contains("guide deliver toast normal core", deliver_toast, "普通核心")
+	_expect_contains("guide deliver toast elite core", deliver_toast, "强化核心")
+	_expect_contains("guide deliver toast mushroom", deliver_toast, "蘑菇")
+	_expect_int("guide deliver combined gold", RunState.gold, 108 + 324 + 40)
+	guide.queue_free()
 
 	# 南瓜生长提示（选中胡萝卜且有余种）与混种提示关键词
 	_fresh_run(2, 2, 5)

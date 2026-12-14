@@ -1,5 +1,5 @@
 extends Node3D
-## 蘑菇刷新器（M3 改版经济，D-015；D-018 起生成点避障）：在场地随机位置定时刷出小蘑菇（采后回收站卖钱）。
+## 蘑菇刷新器（M3 改版经济，D-015；D-018 起生成点避障）：在场地随机位置定时刷出小蘑菇（采后交给阿豆换钱，D-021）。
 ## 逻辑服务节点，无视觉；挂在 Level01 根下。
 ##
 ## D-018：生成点必须避开场景障碍（静态碰撞层 1 的物理形状探测）与其他可交互物/玩家，
@@ -20,7 +20,7 @@ const AVOID_GROUPS := ["plots", "interactables", "mushrooms"]
 @export var initial_count := 3
 ## 障碍探测球半径（m）：以生成点上方 clearance_radius 处为球心，球底略高于地面（不误判地面）
 @export var clearance_radius := 0.45
-## 与地块 / 商店 / 回收站 / 其他蘑菇的最小水平间距（m）
+## 与地块 / 商店 / 阿豆 / 其他蘑菇的最小水平间距（m）
 @export var avoid_radius := 2.0
 ## 与玩家的最小水平间距（m），避免蘑菇直接刷在玩家脚下
 @export var player_avoid_radius := 2.5

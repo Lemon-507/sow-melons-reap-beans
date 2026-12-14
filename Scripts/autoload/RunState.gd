@@ -2,11 +2,13 @@ extends Node
 ## 单局状态（D-015 改版 + D-019 南瓜/套种改版）
 ##
 ## 设计变更 D-015（用户授权）：删除霰弹枪与肉瓜；武器链 = 草叉 → 手枪 → 步枪；
-## 初始 0 金、草叉+喷壶；地上随机刷新小蘑菇，采集后在回收站每朵卖 20 金；
+## 初始 0 金、草叉+喷壶；地上随机刷新小蘑菇，采集后交给阿豆每朵卖 20 金（D-021；旧回收站已移除）；
 ## 手枪 150 金商店购买；步枪 300 金且必须持有 1 个普通核心（购买时消耗）。
 ## 设计变更 D-019（用户拍板）：新增南瓜作物与「南瓜+胡萝卜」套种 → 强化萝卜怪 → 强化核心；
 ## 胡萝卜 10s 成熟、南瓜 15s 成熟；肥料 10 金 / +15 品质；强化核心用于霸主南瓜破土仪式投喂；
 ## 普通核心 / 强化核心库存分开；步枪门槛仍只认普通核心。
+## D-021：回收站由 NPC「阿豆」接管（E 对话 / F 交付）；结算 API（recycle_cores / recycle_elite_cores /
+## sell_mushrooms / deliver_cores_and_mushrooms）保留，由 GuideNPC 调用。
 ## 金币与库存都是运行时状态，不做存档（MVP_SPEC §1 明确无存档）。
 
 signal seed_changed()
@@ -36,11 +38,11 @@ var hp: int = MAX_HP
 ## 本局已用时间（HUD 计时；商店暂停时 HUD 不 process，所以暂停不计时）
 var run_time: float = 0.0
 var run_active: bool = true
-## 背包中的普通核心价值列表（每个核心在掉落时按品质算好金币；用于步枪门槛 / 回收站）
+## 背包中的普通核心价值列表（每个核心在掉落时按品质算好金币；用于步枪门槛 / 交给阿豆换钱）
 var core_values: Array[int] = []
-## 背包中的强化核心价值列表（D-019：套种混种体掉落；用于霸主南瓜仪式投喂 / 回收站）
+## 背包中的强化核心价值列表（D-019：套种混种体掉落；用于霸主南瓜仪式投喂 / 交给阿豆换钱）
 var elite_core_values: Array[int] = []
-## 背包中的蘑菇数量（M3 改版：地上刷新，回收站每朵 20 金）
+## 背包中的蘑菇数量（M3 改版：地上刷新，D-021 起交给阿豆每朵 20 金）
 var mushroom_count: int = 0
 ## 种子库存（M3 起全部从商店购买；初始无种子；仅胡萝卜 / 南瓜 / 霸主种子）
 var seed_stock: Dictionary = {"carrot": 0, "pumpkin": 0, "boss": 0}
@@ -49,6 +51,11 @@ var selected_seed_id: String = "carrot"
 var owned_tools: Array[String] = ["pitchfork", "watering_can"]
 var current_tool_id: String = "pitchfork"
 var fertilizer_count: int = 0
+## D-021：是否已见过 NPC 阿豆（自动开场对话/头顶「!」用）。**reset_run() 不重置**，
+## 保证死亡/通关按 R 重开后不再自动弹开场；只有全新启动进程才为 false。
+var guide_met: bool = false
+## 医疗包回复量（D-019 商店描述与 D-021 教程动态引用）
+const MEDKIT_HEAL := 50
 
 ## 商店商品（D-019：描述必须与真实数值一致）
 const SHOP_ITEMS := {
@@ -61,7 +68,7 @@ const SHOP_ITEMS := {
 	"medkit": {"name": "医疗包", "price": 30, "desc": "立即回 50 HP"},
 }
 
-## 蘑菇单价（回收站出售）
+## 蘑菇单价（交给阿豆出售）
 const MUSHROOM_PRICE := 20
 
 
@@ -93,17 +100,17 @@ func add_gold(amount: int) -> void:
 	gold = maxi(gold + amount, 0)
 
 
-## 采集蘑菇（D-015）：进背包，回收站出售
+## 采集蘑菇（D-015）：进背包，D-021 起交给阿豆出售
 func add_mushroom(count: int = 1) -> void:
 	mushroom_count = maxi(mushroom_count + count, 0)
 
 
-## 蘑菇总价值（回收站结算用）
+## 蘑菇总价值（交给阿豆结算用）
 func mushroom_total_gold() -> int:
 	return mushroom_count * MUSHROOM_PRICE
 
 
-## 回收站出售全部蘑菇，返回 {count, gold}
+## 交给阿豆：出售全部蘑菇，返回 {count, gold}（沿用旧回收站 API 名）
 func sell_mushrooms() -> Dictionary:
 	var count := mushroom_count
 	if count <= 0:
@@ -140,6 +147,7 @@ func reset_run() -> void:
 	gold = 0
 	core_values.clear()
 	elite_core_values.clear()
+	# 注意：guide_met（D-021）刻意不重置（重开后不再自动弹开场对话）
 	mushroom_count = 0
 	seed_stock = {"carrot": 0, "pumpkin": 0, "boss": 0}
 	selected_seed_id = "carrot"
@@ -180,7 +188,7 @@ func core_total_gold() -> int:
 	return total
 
 
-## 回收站交付：清空普通核心并按价值入账，返回结算信息
+## 交给阿豆：清空普通核心并按价值入账，返回结算信息（D-021 起阿豆代收；旧回收站 API 名保留）
 func recycle_cores() -> Dictionary:
 	var count := core_values.size()
 	var total := core_total_gold()
@@ -215,7 +223,7 @@ func elite_core_total_gold() -> int:
 	return total
 
 
-## 回收站交付：清空强化核心并按价值入账，返回结算信息（D-019）
+## 交给阿豆：清空强化核心并按价值入账，返回结算信息（D-019；D-021 起阿豆代收）
 func recycle_elite_cores() -> Dictionary:
 	var count := elite_core_values.size()
 	var total := elite_core_total_gold()
@@ -232,6 +240,26 @@ func consume_elite_core() -> bool:
 		return false
 	elite_core_values.pop_back()
 	return true
+
+
+## D-021：交给阿豆（NPC 接管回收站）——一次结算普通核心 + 强化核心 + 蘑菇。
+## 返回 { normal_count, elite_count, mushroom_count, gold, gold_after }；无货时各计数为 0。
+## 旧回收站已移除；RunState 的分项结算 API 保留供测试与其它入口使用。
+func deliver_cores_and_mushrooms() -> Dictionary:
+	var cores := recycle_cores()
+	var elite := recycle_elite_cores()
+	var mushrooms := sell_mushrooms()
+	var normal_count := int(cores.get("count", 0))
+	var elite_count := int(elite.get("count", 0))
+	var mushroom_count := int(mushrooms.get("count", 0))
+	var total := int(cores.get("gold", 0)) + int(elite.get("gold", 0)) + int(mushrooms.get("gold", 0))
+	return {
+		"normal_count": normal_count,
+		"elite_count": elite_count,
+		"mushroom_count": mushroom_count,
+		"gold": total,
+		"gold_after": gold,
+	}
 
 
 ## 用时格式化 mm:ss（HUD / 通关结算用）
@@ -283,7 +311,7 @@ func buy_item(item_id: String) -> String:
 		"fertilizer":
 			fertilizer_count += 1
 		"medkit":
-			heal(50)
+			heal(MEDKIT_HEAL)
 	return ""
 
 

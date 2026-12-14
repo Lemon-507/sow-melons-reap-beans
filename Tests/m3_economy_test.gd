@@ -5,7 +5,7 @@ extends Node
 ##          -Scene res://Tests/m3_economy_test.tscn -Frames 300 -NoImport
 ##
 ## 覆盖：核心价值公式（普通 100 / 强化 300，统一品质倍率）、蘑菇出售（每朵 20 金）、
-## 回收站结算（普通核心 / 强化核心分开）、
+## 交付/回收结算（普通核心 / 强化核心分开；RunState 旧 API 名，D-021 起由阿豆代收）、
 ## 商店购买（D-019：胡萝卜种子 20 / 南瓜种子 30 / 肥料 10 / 手枪 150 / 步枪 300 + 普通核心且消耗 /
 ## 霸主种子 250 / 医疗包 30；描述与真实数值一致；强化核心不能买步枪）、
 ## D-018 蘑菇 E 键采集（不再自动拾取）与刷新避障（不刷入场景障碍 / 靠近地块等）。
@@ -76,7 +76,7 @@ func _test_recycle() -> void:
 	var empty := RunState.recycle_cores()
 	_expect_int("empty recycle count", int(empty["count"]), 0)
 
-	# D-019：强化核心库存独立，回收站分开结算
+	# D-019：强化核心库存独立，交付结算分开（D-021 起由阿豆代收）
 	RunState.add_elite_core(450)
 	RunState.add_elite_core(324)
 	_expect_int("elite core count", RunState.elite_core_count(), 2)

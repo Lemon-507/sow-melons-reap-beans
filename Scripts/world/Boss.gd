@@ -15,6 +15,8 @@ const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
 const SPORE_SCENE := preload("res://Scenes/Props/SporeProjectile.tscn")
 
 const MAX_HP := 3000
+## 暴露破绽期伤害倍率（D-021 教程文案动态引用；行为不变）
+const EXPOSED_DAMAGE_MULTIPLIER := 3
 const PHASE_TWO_RATIO := 0.5
 const SPEED := 1.6
 const CHARGE_SPEED := 15.0
@@ -259,7 +261,7 @@ func _spike_offsets() -> Array:
 func take_damage(amount: int, _is_weak_point: bool = false) -> void:
 	if hp <= 0 or amount <= 0:
 		return
-	var final_damage := amount * 3 if _is_exposed else amount
+	var final_damage := amount * EXPOSED_DAMAGE_MULTIPLIER if _is_exposed else amount
 	hp = maxi(hp - final_damage, 0)
 	hurt.emit(final_damage, hp)
 	if phase == 1 and hp <= int(MAX_HP * PHASE_TWO_RATIO):

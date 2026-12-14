@@ -1,7 +1,7 @@
 # 第三方素材许可清单（CREDITS）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片
-> 更新：2026-12-14 · 状态：**M3 + D-019 已接入（胡萝卜 / 萝卜怪 / 强化萝卜怪 / 普通南瓜 / 霸主南瓜 / 武器 / VFX / 音效）；美术风格已冻结**
+> 更新：2026-12-14 · 状态：**M3 + D-019 + D-021 已接入（胡萝卜 / 萝卜怪 / 强化萝卜怪 / 普通南瓜 / 霸主南瓜 / 武器 / VFX / 音效 / NPC 阿豆 / 坠毁飞船「瓜豆号」）；美术风格已冻结**
 > 规则来源：旧仓 `docs/VSLICE_BOOTSTRAP.md` §1.3 / §5（只读）
 
 ## 登记规则（硬性）
@@ -26,6 +26,8 @@
 | **WaterCan.glb** | **Zoe XR** | https://poly.pizza/m/7EfDXOcziyF | **CC-BY 3.0**（须署名） | **喷壶** viewmodel（第一人称，`TOOL_MODELS["watering_can"]`；未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/WateringCan/`（本地，不入 git） |
 | spark_04.png（Kenney Particle Pack 1.1） | Kenney Vleugels（Kenney.nl） | https://kenney.nl/assets/particle-pack | **CC0 1.0**（可商用，署名可选） | **M2 四件套 #4** 击杀 VFX 粒子贴图（512×512，KillBurst） | 2026-12-13 | `Assets/Textures/VFX/spark_04.png`；原始包 `Assets/_inbox/kenney_particle-pack/` |
 | kill_it.ogg（Kenney Voiceover Pack: Fighter） | Kenney Vleugels（Kenney.nl） | https://kenney.nl/assets/voiceover-pack-fighter | **CC0 1.0**（可商用，署名可选） | **M2 附加音效** 击杀确认音占位（走 Sfx.play_by_name；M5 换正式音效） | 2026-12-13 | `Assets/Audio/SFX/kill_it.ogg`；原始包 `Assets/_inbox/kenney_voiceover-pack-fighter/` |
+| **Astronaut.glb**（D-021 新到货） | **Quaternius** | https://poly.pizza/m/zbtPq4dOJL | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **NPC「阿豆」** 视觉（`GuideNPCVisual` 运行时加载并归一到约 1.85m；默认 Idle 站姿；隐藏随包 Pistol 网格；7938 tris、2 网格、18 动画；未修改模型） | 2026-12-14 | `Assets/Models/Characters/Astronaut/`（本地，不入 git）；原始包 `Assets/_inbox/Astronaut by Quaternius - zbtPq4dOJL.glb` |
+| **Spaceship.glb**（D-021 新到货） | **Quaternius** | https://poly.pizza/m/Jqfed124pQ | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **坠毁货船「瓜豆号」** 视觉（`CrashedShipVisual` 运行时加载并归一到约 4.6m；半埋/倾斜做坠毁感；2814 tris、1 网格；未修改模型；碰撞在 CrashedShip 根下单独提供） | 2026-12-14 | `Assets/Models/Props/Spaceship/`（本地，不入 git）；原始包 `Assets/_inbox/Spaceship by Quaternius - Jqfed124pQ.glb` |
 | Assault_Rifle.glb | Zsky | https://poly.pizza/m/XGeBGFQxYg | **CC-BY 3.0**（须署名） | **步枪**（D-015 正式武器，300 金 + 消耗 1 个普通核心；viewmodel；未修改，仅缩放/重定向） | 2026-12-13 | `Assets/Models/Weapons/AssaultRifle/`（本地，不入 git） |
 | Pitchfork.glb | Poly by Google | https://poly.pizza/m/edEe1ygZiHf | **CC-BY 3.0**（须署名） | **草叉**（D-015 初始近战武器；D-017 参数 10 伤害/2.2m/0.6s；viewmodel；未修改） | 2026-12-13 | `Assets/Models/Weapons/Pitchfork/`（本地，不入 git） |
 
@@ -43,6 +45,10 @@
 >
 > Pumpkin by Quaternius via Poly Pizza — https://poly.pizza/m/bvLvqnU1jX（Public domain / CC0；普通南瓜）
 >
+> Astronaut by Quaternius via Poly Pizza — https://poly.pizza/m/zbtPq4dOJL（Public domain / CC0；NPC「阿豆」）
+>
+> Spaceship by Quaternius via Poly Pizza — https://poly.pizza/m/Jqfed124pQ（Public domain / CC0；坠毁货船「瓜豆号」）
+>
 > Water Can by Zoe XR [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza — https://poly.pizza/m/7EfDXOcziyF
 >
 > Assault Rifle by Zsky [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza — https://poly.pizza/m/XGeBGFQxYg
@@ -56,6 +62,7 @@
 
 - 2026-12-13 用户更新 `Assets/_inbox/SOURCE.txt`：明确 **Pistol（Quaternius）、Carrot Character（Polygonal Mind）、Pumpkin（CreativeTrio）** 属于素材站的 **Public domain（CC0）** 区段 → 许可已明确；本表仍保留作者/来源署名作为礼节（多署名不违规）。
 - 2026-12-14 用户更新 `Assets/_inbox/SOURCE.txt`：新增 **Pumpkin（Quaternius）** 属于 **Public domain（CC0）** 区段 → 作为普通南瓜作物模型；**Water Can（Zoe XR）** 为明确 **CC-BY 3.0**，必须署名。
+- 2026-12-14 用户更新 `Assets/_inbox/SOURCE.txt`：新增 **Astronaut（Quaternius）** 与 **Spaceship（Quaternius）** 属于 **Public domain（CC0）** 区段 → 分别作为 NPC「阿豆」与坠毁货船「瓜豆号」视觉；本表已登记并加入礼节署名。
 - 结论：当前工程内全部第三方素材均为 CC0/Public domain 或明确 CC-BY 3.0，符合 BOOTSTRAP §1.3 红线；无来源不明素材。
   （原始证据：`Assets/_inbox/SOURCE.txt` 与两个 Kenney 包的 `License.txt`，本地留档。）
 

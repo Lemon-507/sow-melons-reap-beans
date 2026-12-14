@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/view/GuideNPCVisual.gd" id="1_visual"]
+
+[node name="GuideNPCVisual" type="Node3D"]
+script = ExtResource("1_visual")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

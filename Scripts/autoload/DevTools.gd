@@ -30,6 +30,8 @@ const BOSS_PHASE2_ARG := "--boss-phase2"
 const RESULT_ARG := "--result"
 const FAILURE_ARG := "--failure"
 const INTERACT_ARG := "--interact"
+## D-021：--tutorial 强制弹出新手开场对话（配合 --shot 拍教程截图；平时自动开场、截图默认跳过）
+const TUTORIAL_ARG := "--tutorial"
 const DEFAULT_CAPTURE_FRAME := 60
 
 var _shot_path: String = ""
@@ -47,6 +49,7 @@ var _give_boss_seed: bool = false
 var _auto_ritual: bool = false
 var _boss_telegraph: String = ""
 var _force_boss_phase2: bool = false
+var _force_tutorial: bool = false
 var _show_result: bool = false
 var _show_failure: bool = false
 var _seed_id: String = ""
@@ -61,8 +64,18 @@ var _capture_frame: int = DEFAULT_CAPTURE_FRAME
 var _frame_count: int = 0
 
 
+## D-021：--tutorial 强制弹出新手开场对话（仅配合 --shot 截图；普通运行本来就会自动弹）
+func is_tutorial_forced() -> bool:
+	return _force_tutorial
+
+
+## D-021：截图自动化（存在 --shot 且未 --tutorial）→ GuideNPC 跳过自动开场，旧截图流程不被挡住
+func is_tutorial_suppressed() -> bool:
+	return not _shot_path.is_empty() and not _force_tutorial
+
+
 func _ready() -> void:
-	# 商店面板会暂停游戏，截图/自动化时必须继续处理
+	# 商店/对话面板会暂停游戏，截图/自动化时必须继续处理
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with(SHOT_ARG):
@@ -111,6 +124,8 @@ func _ready() -> void:
 			_show_result = true
 		elif arg == FAILURE_ARG:
 			_show_failure = true
+		elif arg == TUTORIAL_ARG:
+			_force_tutorial = true
 		elif arg.begins_with(SEED_ARG):
 			_seed_id = arg.substr(SEED_ARG.length())
 		elif arg.begins_with(TOOL_ARG):

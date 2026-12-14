@@ -3,7 +3,8 @@ class_name PlayerTool
 ## 手持工具/武器（M3 改版，D-015）
 ##
 ## - 左键（tool_use）：草叉近战 / 手枪射击 / 步枪射击 / 喷壶浇水
-## - F（fertilize）：靠近作物施肥（D-019：+15 品质/次，每株最多 2 次）
+## - F（fertilize）：D-021 起先交给当前最近可交互对象的次级交互（阿豆旁 = 交付核心/蘑菇），
+##   未处理时才靠近作物施肥（D-019：+15 品质/次，每株最多 2 次）
 ## - 1~4（hotbar_N）：草叉 / 喷壶 / 手枪 / 步枪（手枪需商店购买，步枪需 300 金 + 1 个普通核心）
 ## - 每帧：相机射线读取瞄准地块状态（水/肥/虫/怪物 HP）推给 HUD；武器弹药显示
 ##
@@ -77,7 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("tool_use"):
 		debug_use_tool()
 	elif event.is_action_pressed("fertilize"):
-		_fertilize()
+		_handle_fertilize_key()
 
 
 func _physics_process(delta: float) -> void:
@@ -115,9 +116,26 @@ func debug_use_tool() -> void:
 			_toast("当前工具：%s" % RunState.current_tool_name())
 
 
-## 施肥（F 键与自动化截图共用入口）
+## 施肥（F 键与自动化截图共用入口；D-021：与 F 键走同一优先级——先次级交互，再施肥）
 func debug_fertilize() -> void:
+	_handle_fertilize_key()
+
+
+## F 键统一入口（D-021）：先让当前最近可交互对象做次级交互（如阿豆的 F 交付），
+## 被处理就结束；否则走原施肥逻辑。站在阿豆旁按 F 不会触发“靠近作物才能施肥”。
+func _handle_fertilize_key() -> void:
+	if _try_secondary_interact():
+		return
 	_fertilize()
+
+
+func _try_secondary_interact() -> bool:
+	if player == null:
+		return false
+	var interaction := player.get_node_or_null("Interaction")
+	if interaction != null and interaction.has_method("try_secondary_interact"):
+		return bool(interaction.call("try_secondary_interact"))
+	return false
 
 
 func _tick_weapon(delta: float) -> void:

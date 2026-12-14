@@ -24,7 +24,7 @@ extends Resource
 ## 变异后的怪物（M2 只生成占位，M3 接 AI/战斗）
 @export var monster_kind: String = ""
 @export var monster_hp: int = 0
-## 击败怪物后核心的基础回收价（M3 回收站使用）
+## 击败怪物后核心的基础回收价（M3 交付/回收结算使用；D-021 起由阿豆代收）
 @export var base_recycle_price: int = 0
 ## ---- D-019：南瓜 / 套种 / 品质收获 ----
 ## 是否会在成熟窗口后异变（胡萝卜=true；南瓜=false，成熟后永远保持 MATURE、永不变异）

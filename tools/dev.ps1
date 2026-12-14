@@ -103,6 +103,8 @@ param(
 
     [switch]$Failure,
 
+    [switch]$Tutorial,
+
     [int]$ShotFrames = 60,
 
     [string]$Godot = '',
@@ -430,7 +432,7 @@ function Run-Game {
 }
 
 function Run-Shot {
-    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoFertilize, [switch]$AutoHarvest, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure)
+    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoFertilize, [switch]$AutoHarvest, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial)
 
     $shotDir = Join-Path $TmpRoot 'shots'
     New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
@@ -466,6 +468,7 @@ function Run-Shot {
     if ($ForceBossPhase2) { [void]$args.Add('--boss-phase2') }
     if ($ShowResult) { [void]$args.Add('--result') }
     if ($ShowFailure) { [void]$args.Add('--failure') }
+    if ($ForceTutorial) { [void]$args.Add('--tutorial') }
 
     $result = Invoke-Godot -GodotArguments $args.ToArray() -LogName ('shot_' + $ShotName)
     Write-Host ("   exit={0}  {1}s  log={2}" -f $result.ExitCode, $result.Seconds, $result.Log)
@@ -506,7 +509,7 @@ Write-Host ''
 switch ($Command) {
     'check' { Run-Check -FrameCount $Frames -ScenePath $Scene }
     'run' { Run-Game -ScenePath $Scene }
-    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure }
+    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial }
     'import' {
         $importRun = Run-ImportStep
         $issues = Get-LogIssues -Paths @($importRun.Log, $importRun.Stdout)

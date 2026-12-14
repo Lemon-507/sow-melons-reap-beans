@@ -69,7 +69,7 @@ func _test_upgrade_chain() -> void:
 	_expect_str("rifle auto selected", RunState.current_tool_id, "rifle")
 	_expect_int("rifle consumed one core", RunState.core_count(), 1)
 
-	# 剩余核心到回收站结算
+	# 剩余核心交给阿豆结算（RunState.recycle_cores 旧 API 名保留）
 	_remaining_core_value = RunState.core_total_gold()
 	var recycle := RunState.recycle_cores()
 	_expect_int("remaining core recycle gold", int(recycle["gold"]), _remaining_core_value)
