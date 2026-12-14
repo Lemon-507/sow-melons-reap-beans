@@ -34,7 +34,7 @@
   - **D-020 模型朝向**（原记 D-019，后重编号）：Pistol yaw +90（枪口局部 +X）、MonsterVisual Model yaw +90（CarrotCharacter 脸局部 +X）、BossVisual.model_yaw_degrees=180（Pumpkin 脸局部 +Z）；仅视觉包装层。
 - 资产：Pistol / Assault_Rifle / Pitchfork / WateringCan / Carrot / CarrotCharacter / **普通南瓜 = Quaternius Pumpkin.glb（CC0，`Assets/Models/Crops/Pumpkin/Pumpkin.glb`，644 tris/2 材质，运行时加载归一 0.9m；PlotVisual 有 普通→BOSS→程序化占位 回退链）** / 霸主南瓜 = CreativeTrio Pumpkin.glb（2.6m）/ Kenney spark_04 / kill_it.ogg。
 - 未开始：M4 Art Pass（主场景布局由用户亲手设计）；M5（含新手教程，用户另做）；M6（`build_exe.ps1` 尚未实测）。
-- 最近提交：见 HANDOFF「最近提交」（`da7a05b` D-018、`602c2f8` D-020 等；D-019 提交哈希记录在后续 docs(handoff) commit）。
+- 最近提交：`451ee6e`(D-019 南瓜/套种/强化萝卜怪/强化核心：逻辑+视觉+测试+改名) `7da16af`(D-019 文档同步) `da7a05b`(D-018 蘑菇避障+E 键采集) `602c2f8`(D-020 模型朝向修正，原记 D-019) `7c1b12f`(D-017) `14cf5c9`(D-015)。
 
 ## 接下来该做什么（先问用户再动手）
 1. **等用户试玩 D-015/D-017/D-018/D-019/D-020 的反馈**：肥料 10 金/+15 为待调参项（单份对南瓜边际收入约 +6.3 金 < 10 金成本，未来若要净赚可改 5 金或 +25 品质，须用户确认）；蘑菇节奏/采集距离、套种/南瓜收获价、强化怪难度、武器节奏、朝向。调数值只改对应数据/常量并同步测试全量回归；设计变更须用户授权并记入 DECISIONS。
