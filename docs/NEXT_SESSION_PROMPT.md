@@ -55,12 +55,12 @@
 - **资产**：无新增（D-023 未改 CREDITS）：Pistol / Assault_Rifle / Pitchfork / WateringCan / Carrot / CarrotCharacter / Pumpkin（CreativeTrio 霸主南瓜）/ Pumpkin（Quaternius 普通南瓜）/ Astronaut + Spaceship（Quaternius）/ Kenney spark_04 / kill_it.ogg。`SpeechBubble` 用现有深色面板 + 橙金描边 + 中文字体。
 - **现有文档清理约定**：现行文档（README、TECH_SPEC、ARCH_LAYERS、HANDOFF、NEXT_SESSION_PROMPT、VS_PLAN、ASSET_LIST、ENVIRONMENT_SLOTS）统一使用新术语（基础核心 / 自动售货机 / 喷壶），不得出现已清理的旧称；旧称只在 DECISIONS 旧条目与 D-023 取代关系段出现。`docs/ART_BIBLE.md`、`docs/ART_PIPELINE.md` 暂不在 D-023 清理范围（如需清理请先问 Lead/用户）。
 - **未开始 / 待办**：基础操作界面展示（Q5，后续另做）；用户试玩 D-023；D-023 截图 `docs/images/m3_d023_*`（9 张，已落盘 `docs/images/`：`m3_d023_bubble_g0.png`、`m3_d023_bubble_g1.png`、`m3_d023_bubble_g2.png`、`m3_d023_bubble_g3.png`、`m3_d023_bubble_g4_settle.png`、`m3_d023_result.png`、`m3_d023_shop_locked.png`、`m3_d023_shop_pumpkin_unlocked.png`、`m3_d023_shop_boss_unlocked.png`；拍气泡需面向阿豆 `-Yaw 58`）；M4 Art Pass（用户亲手布局/重摆）；自动保留按钮以后再加；NPC 动画待定；M5 其余打磨（动画、音频总线、MainMenu/PauseMenu 等）；M6（`build_exe.ps1` 尚未实测）。
-- 最近提交：`df17b20`(D-022 物品栏与选择性交付) `587ba74`(D-022 文档与交接) `a71593b`(D-021 提交哈希记录) `34ea0e4`(D-021 阿豆/接管交付) `2b052a6`(D-021 文档同步) `451ee6e`(D-019 植物改版) `da7a05b`(D-018 蘑菇) `602c2f8`(D-020 朝向，原记 D-019) `7c1b12f`(D-017) `14cf5c9`(D-015)；D-023 提交：{{D023_COMMIT_HASHES}}（待 Lead 提交后回填）。
+- 最近提交：`df17b20`(D-022 物品栏与选择性交付) `587ba74`(D-022 文档与交接) `a71593b`(D-021 提交哈希记录) `34ea0e4`(D-021 阿豆/接管交付) `2b052a6`(D-021 文档同步) `451ee6e`(D-019 植物改版) `da7a05b`(D-018 蘑菇) `602c2f8`(D-020 朝向，原记 D-019) `7c1b12f`(D-017) `14cf5c9`(D-015)；D-023 提交：`d69523f`(逻辑/UI/测试/文档同步) `49707bf`(气泡视觉/截图)，docs 交接收尾（本文件所在提交）。
 
 ## 接下来该做什么（先问用户再动手）
 1. **等用户试玩 D-023 的反馈**：气泡显示/翻页/自动首显（出生视角需转向阿豆才看到气泡；背对 E 不跳句）、组 0→1 自动显示、自动售货机解锁（南瓜/霸主种子灰显→解锁）、阶段 4 流程（击败 BOSS 停表→回阿豆 E 最后一句→E 结算→ESC 可重复）、R 重开不自动冒泡、术语与设定。不要擅自改 D-019 数值；改台词只改 `Scripts/systems/TutorialDialogue.gd`（测试只锁关键短语，改到关键短语/组名/触发时再同步 `m5_tutorial_test`）。
 2. **基础操作界面展示（Q5）**：本轮不做；后续另做时更新 README/文档/测试，且不改阿豆台词中的“不教操作”口径。
-3. **Lead 收尾**：断言数已填（2637；分项见 TECH_SPEC §8；`m5_tutorial_test`=1058、`m5_inventory_test`=495、`arch_layers_test`=129）；待回填 `{{D023_COMMIT_HASHES}}`（HANDOFF/NEXT“最近提交”）；9 张截图已落盘 `docs/images/` 且文件名与文档一致；确认 `check` + 14 测试全绿；更新 CREDITS 无需（本轮无新素材）。
+3. **已完成的收尾（Lead）**：断言数/分项已填（2637；分项见 TECH_SPEC §8；`m5_tutorial_test`=1058、`m5_inventory_test`=495、`arch_layers_test`=129）；D-023 提交哈希已记录（HANDOFF/NEXT“最近提交”）；9 张截图已落盘 `docs/images/` 且文件名与文档一致；`check` + 14 测试全绿；CREDITS 无需更新（本轮无新素材）。
 4. **以后再加（D-022 Q6）**：自动保留按钮；未列入：买回、容量、拖拽、使用/丢弃。
 5. **可选 NPC 动画**：待定（默认静态 Idle，保留 AnimationPlayer；Idle 循环/靠近 Wave 按 D-008 逻辑信号 + VisualController 驱动）。
 6. **用户下载环境套件** → 探针 → CREDITS → 接 `Scenes/World/LevelArtRoot.tscn`（碰撞留 Level01）。

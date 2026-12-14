@@ -132,7 +132,7 @@ D-021～D-023 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 - **测试与断言**：14/14 PASS、2637 断言、0 FAIL（`m5_tutorial_test` 重写 = 1058、`m5_inventory_test` = 495、`arch_layers_test` = 129；分项 m1=12、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=264、m3_coplant=283、m3_loop=74、m4_ritual=46、m4_boss=29、m4_result=50、m5_run_flow=60、m5_tutorial=1058、m5_inventory=495、arch_layers=129；Lead 最终全量）。
 - **真实窗口验收**：visual-qa 自动窗口探针 **166 checks / 0 failed**（真实 InputEventKey E/F/Tab/Enter/ESC/R + 真实鼠标点击自动售货机购买；日志仅证书白名单噪声、0 SCRIPT ERROR；R 修复后复测；用户实机试玩待办）。
 - **截图**（9 张，已落盘 `docs/images/`）：`m3_d023_bubble_g0.png`、`m3_d023_bubble_g1.png`、`m3_d023_bubble_g2.png`、`m3_d023_bubble_g3.png`、`m3_d023_bubble_g4_settle.png`（阶段 4 最后一句「按 E 结算 ▸」）、`m3_d023_result.png`（通关结算）、`m3_d023_shop_locked.png`（自动售货机锁定）、`m3_d023_shop_pumpkin_unlocked.png`（南瓜种子解锁）、`m3_d023_shop_boss_unlocked.png`（霸主种子解锁）；旧 D-021/D-022 截图 `m3_d021_*` / `m3_d022_*` 保留为历史。
-- **待办**：Lead 提交后回填 D-023 提交哈希（`{{D023_COMMIT_HASHES}}`）；9 张截图已落盘 `docs/images/` 且文件名与文档一致；用户试玩验收；基础操作界面展示另做（Q5）。
+- **已完成收尾**：D-023 提交已记录（`d69523f` 逻辑/UI/测试/文档同步、`49707bf` 气泡视觉/截图；docs 交接收尾为本文件所在提交）；9 张截图已落盘 `docs/images/` 且文件名与文档一致。**待办**：用户试玩验收；基础操作界面展示另做（Q5）。
 
 ## 7. 风险与对策（摘要）
 
