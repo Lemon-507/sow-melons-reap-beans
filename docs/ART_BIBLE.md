@@ -37,7 +37,7 @@
 ## 4. 造型与动画规范
 
 - 体块：低多边形硬边为主，圆润件（胡萝卜/角色）允许，但禁止写实 PBR 混入。
-- 比例：写实向缩放（玩家眼高 1.6m；胡萝卜成熟 ≈0.85m；南瓜成熟 ≈0.9m；萝卜怪 ≈1.4m；强化萝卜怪 ≈1.7m；霸主南瓜 ≈2.6m）。
+- 比例：写实向缩放（玩家眼高 1.6m；胡萝卜成熟 ≈0.85m；南瓜成熟 ≈0.9m；萝卜怪 ≈1.4m；强化萝卜怪 ≈1.7m；霸主南瓜 ≈2.6m；**NPC 阿豆 ≈1.85m；坠毁货船「瓜豆号」≈4.6m 长**）。
 - 动画：优先模型自带；无骨骼时用程序化（Position bob / 受击闪色 / 缩放），**动画不得影响逻辑计时/判定**（BOOTSTRAP §1.1）。
 - Visual 场景契约：原点脚底中心、-Z 正面、无碰撞、缩放 1（外层包装缩放除外）。
 
@@ -46,6 +46,7 @@
 - 1.6m 眼高下：作物 4 阶段 / 地块状态 / 怪物血量 / boss 预警可辨认；颜色语义统一（红=危险/预警，黄=金币/提示，青=回收）。
 - M2 截图证据：`docs/images/m2_viewmodel.png`、`m2_crop_stages.png`、`m2_monster.png`、`m2_monster_kill.png`。
 - D-019/D-020 截图证据：`docs/images/m3_d019_pumpkin_mature.png`（南瓜成熟 + 品质收获提示）、`m3_d019_coplant_warning.png`（混种预警双株泛红）、`m3_d019_monsters.png`（萝卜怪 vs 强化萝卜怪）、`m3_d019_elite_monster.png`（强化萝卜怪出现）、`m3_d019_cores.png`（普通/强化核心）、`m3_d019_shop.png`（新商店）；`m3_viewmodel_pistol.png`、`m3_monster_facing.png`、`m3_boss_facing.png`（D-020 朝向修正）。
+- D-021 截图证据：`docs/images/m3_d021_npc_ship.png`（阿豆 + 坠毁飞船「瓜豆号」+ 头顶「!」+ 交互提示）、`m3_d021_opening.png`（首次自动开场）、`m3_d021_menu.png`（主题菜单 + 动态建议）、`m3_d021_topic_coplant.png`（主题页）、`m3_d021_next_step.png`（动态“现在该做什么”）、`m3_d021_deliver.png`（F 交付 toast）。Astronaut / Spaceship 为 Quaternius 低模平色（CC0），符合路线 B；NPC 用随包 1 张 Atlas 贴图、飞船 1 张 Atlas 贴图。
 
 ## 6. 冻结记录
 

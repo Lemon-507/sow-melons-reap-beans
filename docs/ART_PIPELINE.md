@@ -1,7 +1,7 @@
 # 美术管线（ART_PIPELINE，M2 Spike 验证结果）
 
 > 目的：验证「公共素材下载 → 导入 Godot → 三层拆分包进实体」的可复制管线，供 M3 批量资产量产使用。
-> 状态：M2 四件套管线已跑通（2026-12-13）；M3/D-019 新增普通南瓜（Quaternius）与强化萝卜怪外观；风格见 [ART_BIBLE.md](ART_BIBLE.md)。
+> 状态：M2 四件套管线已跑通（2026-12-13）；M3/D-019 新增普通南瓜（Quaternius）与强化萝卜怪外观；**D-021 新增 Astronaut（阿豆）与 Spaceship（瓜豆号）**；风格见 [ART_BIBLE.md](ART_BIBLE.md)。
 > 关联：[ARCH_LAYERS.md](ARCH_LAYERS.md)（三层契约）· [ASSET_LIST.md](ASSET_LIST.md)（下载清单）· [CREDITS.md](../Assets/Licenses/CREDITS.md)。
 
 ## 1. 管线步骤（每件资产照做）
@@ -42,6 +42,8 @@
 | Pumpkin.glb（CreativeTrio） | 711 | 1 | 1 贴图/无/无 | 运行时自动归一：目标高 2.6m（内部子节点 ×100；AABB 底部对齐胶囊底 −1.6m）；model_yaw 180°（脸在局部 +Z，D-020） | **霸主南瓜** BOSS（D-019 正名） |
 | **Pumpkin.glb（Quaternius，D-019 到货）** | 644 | 2（Brown/Orange） | 无/无/无 | `PlotVisual` 运行时 load + 存在性检查（普通南瓜 → BOSS 南瓜 → 程序化占位球回退）；按包围盒归一到成熟高 0.9m | **普通南瓜** 作物（D-019） |
 | WaterCan.glb | 566 | 1 | 无/无/无 | 外层 ×0.05（模型 AABB 长 6.28 单位 → 约 0.31m），按包围盒中心摆放 | 喷壶 viewmodel |
+| **Astronaut.glb（D-021）** | 7938 | 1（Atlas 贴图） | 1 贴图 / **18 动画** / 43 骨骼（2 网格：身体 + 随包 Pistol） | 运行时自动归一：目标高 1.85m（内部子节点 ×100）；`GuideNPCVisual` 播 `CharacterArmature|Idle` → seek 0.1s → pause（静态站姿，AP 保留）；4 向 yaw 探针：正面 = 局部 **+Z** → MODEL_YAW 180；默认 Idle 时 AABB 高约 3.24m；隐藏随包 `Pistol` 网格；朝向出生点 | NPC 阿豆 |
+| **Spaceship.glb（D-021）** | 2814 | 1（Atlas 贴图） | 1 贴图 / **0 动画** / 无 | 运行时自动归一：4.6m 长（原始 AABB 11.14×2.53×8.66m，内部 ×100）；半埋 0.22m + yaw 160° + tilt (-6°, 0, 9°)；探针：机头 = 局部 **+X**；自带动画（若有）冻结；碰撞在 `CrashedShip/Collision` | 坠毁货船「瓜豆号」 |
 
 ## 3. 性能预算核对（BOOTSTRAP §4.7）
 
@@ -57,3 +59,5 @@
 4. **ViewModel 手感**：后坐力用临界阻尼弹簧（k=250/c=22，注速 1.0 m/s，位移上限 0.05m）避免高频抖动频闪；M5 再做武器手感打磨（克制）。
 5. 模型朝向若后续发现反转，只需改对应 Visual 包装场景/配置，不动逻辑（D-020）。新模型一律运行时 `load` + `ResourceLoader.exists` 检查 + 占位回退，不写死进 `.tscn` ext_resource（D-019 普通南瓜即如此），保证干净 clone 无 Assets 也能启动。
 6. **强化萝卜怪外观**：复用 CarrotCharacter，放大 1.25× + 橙红染色（Color 1.0,0.28,0.10 × 0.5）+ 更久受击闪红（0.18s vs 0.12s）；如需更明显可再加角/光效（M5 打磨）。
+7. **NPC 动画（D-021）**：Astronaut 到货含 18 个动画（`CharacterArmature|Idle/Wave/Yes/No/...`，43 骨骼），本次只用 Idle 静态站姿（seek+pause）并保留 AnimationPlayer；Idle 循环/靠近 Wave 待用户决定，按 D-008 由逻辑信号 + VisualController 驱动。随包 `Pistol` 网格在 NPC 上隐藏。
+8. **D-021 探针结论**：Astronaut 正面 = 局部 +Z、Spaceship 机头 = 局部 +X、内部子节点均 ×100；模型缺失回退灰盒（NPC 胶囊 / 飞船盒体）；新模型均运行时 load + exists，不写死 ext_resource。

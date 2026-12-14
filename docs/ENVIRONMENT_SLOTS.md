@@ -2,7 +2,7 @@
 
 > 目的：让**你（用户）在 M4 亲手设计/摆放环境美术**时，与玩法碰撞、逻辑对象彻底解耦：
 > 碰撞和玩法实例留在 `Level01` 的 `Geometry` / `Props`，美术模型放进 `LevelArtRoot` 的命名插槽。
-> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。
+> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。D-021 新增的 CrashedShip / GuideNPC 是 `Level01/Props` 下的玩法/展示对象（默认摆在出生点旁），M4 可由用户重摆；回收站已移除（功能由阿豆接管）。
 
 ## 1. 插槽场景
 
@@ -14,7 +14,7 @@ LevelArtRoot (Node3D)
 ├── Walls         ← 围墙/边界美术
 ├── Covers        ← 掩体美术（对应 Level01 Geometry/CoverA..G）
 ├── Platforms     ← 高台/台阶美术（对应 PlatformA/B、StepA/B）
-├── Interactables ← 商店/回收站/地块的外观装饰（逻辑实例仍留在 Props）
+├── Interactables ← 商店/阿豆/地块的外观装饰（逻辑实例仍留在 Props；回收站已由阿豆接管，D-021）
 └── Decor         ← 纯装饰（植被、石头、货箱、灯）
 ```
 
@@ -23,7 +23,8 @@ LevelArtRoot (Node3D)
 1. 在 `Level01` 根下实例化 `LevelArtRoot.tscn`（或你设计的新关卡场景）；
 2. 按 `Level01/Geometry` 的碰撞位置，把环境套件模型放进对应插槽（模型位置/旋转自由，**碰撞不动**）；
 3. 需要换环境风格时只替换插槽内的模型/材质，不碰 `Geometry`（碰撞）与 `Props`（玩法实例）；
-4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 12 个测试（含 `arch_layers_test`、`m3_coplant_test`）+ 截图对比 + 性能预算检查。
+4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 13 个测试（含 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`）+ 截图对比 + 性能预算检查。
+5. D-021 的 `Props/GuideNPC`（阿豆）与 `Props/CrashedShip`（瓜豆号）默认位于出生点旁；M4 重摆时可直接移动这两个节点的 transform（NPC 视觉仍自动面向出生点，必要时改 `face_target`；飞船碰撞在 `CrashedShip/Collision` 随节点移动）。
 
 ## 3. 硬性约束（保证玩法判定不变）
 
@@ -46,4 +47,5 @@ LevelArtRoot (Node3D)
 - [x] 插槽场景 `LevelArtRoot.tscn` 建立（空插槽，等待美术）
 - [ ] P0 环境套件下载（见 [ASSET_LIST.md](ASSET_LIST.md) §6；D-019 后用户暂缓，M4 布局前再下载）
 - [ ] 环境套件接入：先用灰盒尺寸比对 → 填插槽 → 截图与 60FPS/预算检查
-- [ ] M4：你亲手布局 → AI 回归验证
+- [ ] M4：你亲手布局（含 GuideNPC / CrashedShip 重摆）→ AI 回归验证
+- [ ] 教程/对话文案：D-021 草案待用户逐句改（`Scripts/systems/TutorialDialogue.gd`）；NPC 动画仅预留

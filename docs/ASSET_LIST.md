@@ -1,4 +1,4 @@
-# 素材清单与到货状态（ASSET_LIST，D-019 后）
+# 素材清单与到货状态（ASSET_LIST，D-021 后）
 
 > 用途：记录「用户下载 → `Assets/_inbox/` → 探针验收 → 复制到 `Assets/<类别>/` → CREDITS 登记」的到货状态与后续下载清单。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git，含 `.gdignore`），
@@ -6,7 +6,7 @@
 > 许可红线：只收 **CC0 / Public domain** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 > 关联：[CREDITS.md](../Assets/Licenses/CREDITS.md)（逐文件登记 + 必须展示的署名）· [ART_PIPELINE.md](ART_PIPELINE.md) · [ART_BIBLE.md](ART_BIBLE.md)。
 
-## 0. 当前到货与接入状态（2026-12-14，D-019 后）
+## 0. 当前到货与接入状态（2026-12-14，D-021 后）
 
 | 资产 | 作者 / 许可 | 用途（D-019 后） | 状态 |
 |---|---|---|---|
@@ -18,10 +18,12 @@
 | `Pumpkin.glb`（Quaternius，`bvLvqnU1jX`） | Quaternius / Public domain（CC0） | **普通南瓜** 作物（644 tris、2 材质、无贴图/动画；成熟高归一到 0.9m） | ✅ 2026-12-14 到货并接入（`PlotVisual/PumpkinRoot` 运行时加载） |
 | `CarrotCharacter.glb` | Polygonal Mind / Public domain（CC0） | **萝卜怪 / 强化萝卜怪**（3272 tris、1 贴图；强化怪放大 1.25× + 橙红染色） | ✅ 已接入 |
 | `Pumpkin.glb`（CreativeTrio，`XYPzyxSw3c`） | CreativeTrio / Public domain（CC0） | **霸主南瓜** BOSS（711 tris、1 贴图；自动归一 2.6m） | ✅ 已接入 |
+| `Astronaut.glb`（Quaternius，`zbtPq4dOJL`） | Quaternius / Public domain（CC0） | **NPC「阿豆」** 视觉（D-021；7938 tris、2 网格、18 动画；运行时加载归一 1.85m、默认 Idle 站姿、隐藏随包 Pistol、面向出生点） | ✅ 2026-12-14 到货并接入（`GuideNPCVisual`） |
+| `Spaceship.glb`（Quaternius，`Jqfed124pQ`） | Quaternius / Public domain（CC0） | **坠毁货船「瓜豆号」** 视觉（D-021；2814 tris、1 网格、0 动画；运行时加载归一 4.6m、半埋/倾斜；碰撞单独在 `CrashedShip/Collision`） | ✅ 2026-12-14 到货并接入（`CrashedShipVisual`） |
 | Kenney Particle Pack 1.1 `spark_04.png` | Kenney / CC0 1.0 | 击杀 VFX（KillBurst） | ✅ 已接入 |
 | Kenney Voiceover Pack: Fighter `kill_it.ogg` | Kenney / CC0 1.0 | 击杀确认音占位 | ✅ 已接入（M5 换正式音效） |
 
-> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin）；
+> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship）；
 > 所有已接入素材逐件登记于 [CREDITS.md](../Assets/Licenses/CREDITS.md)，二进制文件留在本地 `Assets/` / 网盘（D-003 不入 git）。
 
 ## 1. 风格路线（已冻结，D-013）
@@ -40,7 +42,8 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 - **作物**：胡萝卜（Carrot）+ 普通南瓜（Quaternius Pumpkin）已齐；普通模型与霸主南瓜（CreativeTrio，2.6m）区分明显。
 - **怪物**：萝卜怪 / 强化萝卜怪复用 CarrotCharacter；强化怪由视觉层只读 kind 区分（1.25× + 橙红染色）。
 - **BOSS**：霸主南瓜（CreativeTrio Pumpkin）。
-- **仍需用户**：环境套件（P0，用户暂缓，M4 布局前下载）；害虫低模（可选，当前 Pest 为灰盒红球）。
+- **D-021 教程/NPC**：Astronaut（阿豆）与 Spaceship（瓜豆号）已到货并接入；原回收站场景已删除（由阿豆接管）。
+- **仍需用户**：环境套件（P0，用户暂缓，M4 布局前下载）；害虫低模（可选，当前 Pest 为灰盒红球）；可选普通南瓜替换。
 
 ## 4. 下载与交付规格（减少返工）
 
@@ -62,17 +65,18 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 - 用 `tools/probe_glb.gd` 对每件资产做 headless 只读验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / AABB 尺寸；新模型同时确认三角面/材质/贴图预算）；
 - 复制到 `Assets/<类别>/` → `dev.ps1 import` → 运行时加载/归一到目标尺寸 → 接入 Visual 包装层（三层契约，见 [ARCH_LAYERS.md](ARCH_LAYERS.md)）；
 - 在 [CREDITS.md](../Assets/Licenses/CREDITS.md) 逐件登记并更新署名段；
-- 截图验收（`dev.ps1 shot` / `Tests/_tmp` 探针）→ check + 12 测试回归 → commit。
+- 截图验收（`dev.ps1 shot` / `Tests/_tmp` 探针）→ check + 13 测试回归 → commit。
 
 ## 6. 待下载清单（用户按需）
 
 | 优先级 | 类别 | 需求 | 候选（需逐条核实许可） | 状态 |
 |---|---|---|---|---|
-| P0 | 环境套件 | 地面/围栏/高台/掩体/商店/回收站/装饰 一套（低模平色） | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | ⏸ 用户暂缓（M4 布局前再下载） |
+| P0 | 环境套件 | 地面/围栏/高台/掩体/商店/飞船停靠区/装饰 一套（低模平色）；回收站已由阿豆接管，不再需要回收站模型 | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | ⏸ 用户暂缓（M4 布局前再下载） |
 | P1（可选） | 害虫模型 | 小虫/甲虫低模（当前 Pest 为灰盒红球） | Kenney / Poly Pizza CC0 | 待定 |
 | P2（M5） | UI 套件 + 字体 | Kenney UI Pack（CC0）+ Google Fonts（OFL） | Kenney、Google Fonts | M5 |
 | P2（M5） | 正式音效 + 音乐 | 射击/受击/回收/UI/农务 等 ~25 音效 + 循环音乐（CC0） | Kenney Audio（CC0）、Freesound 筛 CC0 | M5 |
 | — | HDRI / 天空 / 光照贴图 | M4 光照用 | Poly Haven（CC0） | M4 |
 | — | 普通南瓜替换（可选） | 若现有 Quaternius Pumpkin 不满意，可换同风格 CC0/CC-BY 普通南瓜 | Poly Pizza / Quaternius | 当前已用 Quaternius |
+| — | NPC/飞船替换（可选） | 若现有 Astronaut/Spaceship 不满意，可换同风格 CC0/CC-BY 低模（注意 NPC 需要可用的 Idle 站姿） | Poly Pizza / Quaternius | 当前已用 Quaternius；可替换 |
 
 **注意**：环境套件按类别一批一批下；风格不符的宁可换件（D-013）。用户下载到 `Assets/_inbox/<pack名>/` + `SOURCE.txt` 后通知 AI。

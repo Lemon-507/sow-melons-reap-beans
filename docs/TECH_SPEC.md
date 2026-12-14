@@ -1,7 +1,7 @@
 # 技术规格（TECH_SPEC）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片（Godot 4.8）
-> 更新：2026-12-14 · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成 · `check` PASS（0 project errors）、**12/12 测试 PASS（671 断言、0 FAIL；D-019 后）**
+> 更新：2026-12-14 · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成 · `check` PASS（0 project errors）、**13/13 测试 PASS（1110 断言、0 FAIL；D-021 后）**
 > 相关：[VS_PLAN.md](VS_PLAN.md)（里程碑 / 映射）· [DECISIONS.md](DECISIONS.md)（决策来源）
 
 ## 1. 引擎与固定版本（D-002）
@@ -32,21 +32,22 @@ docs/            VS_PLAN.md  TECH_SPEC.md  DECISIONS.md  ASSET_LIST.md（M2 起�
 tools/           dev.ps1  build_exe.ps1  gen_app_icon.gd  gen_placeholder_audio.py  make_ico.py  probe_glb.gd
                  engine/（固定引擎，不入 git）
 Scripts/autoload/  RunState.gd  Sfx.gd  DevTools.gd
-Scripts/systems/   CropData.gd  CropGrowth.gd（纯逻辑）  MushroomSpawner.gd（蘑菇刷新服务）
+Scripts/systems/   CropData.gd  CropGrowth.gd（纯逻辑）  MushroomSpawner.gd（蘑菇刷新服务）  TutorialDialogue.gd（D-021 教程文案+动态建议）
 Scripts/player/    PlayerController.gd  InteractionComponent.gd  PlayerTool.gd  ViewModel.gd（第一人称枪视觉）
 Scripts/world/     Interactable.gd Plot.gd BossPlot.gd Monster.gd Boss.gd Pest.gd Mushroom.gd
-                   SporeProjectile.gd CorePickup.gd RecycleStation.gd ShopTerminal.gd
-Scripts/view/      VisualController.gd  PlotVisual.gd  MonsterVisual.gd  BossVisual.gd  OneShotVFX.gd（三层拆分：逻辑信号 → 视觉/音频/粒子桥）
-Scripts/ui/        HUD.gd  ShopPanel.gd  ResultPanel.gd（MainMenu / PauseMenu 待 M5）
+                   SporeProjectile.gd CorePickup.gd ShopTerminal.gd GuideNPC.gd（D-021；RecycleStation 已移除）
+Scripts/view/      VisualController.gd  PlotVisual.gd  MonsterVisual.gd  BossVisual.gd  OneShotVFX.gd
+                   GuideNPCVisual.gd（D-021 阿豆）  CrashedShipVisual.gd（D-021 飞船）（三层拆分：逻辑信号 → 视觉/音频/粒子桥）
+Scripts/ui/        HUD.gd  ShopPanel.gd  ResultPanel.gd  DialoguePanel.gd（D-021 教程对话；MainMenu / PauseMenu 待 M5）
 Scenes/World/Level01.tscn   Scenes/World/LevelArtRoot.tscn（环境美术插槽）   Scenes/Player/Player.tscn   Scenes/Player/ViewModel.tscn   Scenes/VFX/KillBurst.tscn
-Scenes/Props/      Plot BossPlot Monster Boss SporeProjectile CorePickup RecycleStation ShopTerminal Pest Mushroom
-Scenes/Props/Visual/  PlotVisual.tscn（CarrotRoot + PumpkinRoot 双作物视觉）  MonsterVisual.tscn  BossVisual.tscn（实体 Visual 子场景；无碰撞，只读逻辑状态）
-Scenes/UI/         HUD ShopPanel ResultPanel（MainMenu / PauseMenu 待 M5）
+Scenes/Props/      Plot BossPlot Monster Boss SporeProjectile CorePickup ShopTerminal Pest Mushroom CrashedShip（纯视觉+碰撞） GuideNPC（D-021）
+Scenes/Props/Visual/  PlotVisual.tscn（CarrotRoot + PumpkinRoot 双作物视觉）  MonsterVisual.tscn  BossVisual.tscn  GuideNPCVisual.tscn（实体 Visual 子场景；无碰撞，只读逻辑状态）
+Scenes/UI/         HUD ShopPanel ResultPanel DialoguePanel（MainMenu / PauseMenu 待 M5）
 Assets/_inbox/     用户下载的原始素材包（不入 git，导入后归档）
 Assets/Models/{Characters,Weapons,Crops,Monsters,Boss,Environment,Props}/  Textures/ Materials/ VFX/ Fonts/
 Assets/Audio/{Music,SFX,UI}/   Assets/Licenses/CREDITS.md
 Resources/Crops/   carrot.tres  pumpkin.tres
-Tests/             12 个测试（10 个移植测试 + arch_layers_test + m3_coplant_test） + boss_test_player.gd（Tests/_tmp/ 临时输出，gitignore）
+Tests/             13 个测试（10 个移植测试 + arch_layers_test + m3_coplant_test + m5_tutorial_test） + boss_test_player.gd（Tests/_tmp/ 临时输出，gitignore）
 ```
 
 ## 4. Git 与二进制资产策略（D-003）
@@ -82,7 +83,7 @@ clean / smudge filter 子进程（`sh.exe: couldn't create signal pipe, Win32 er
 
 常用参数：`-Scene` `-Frames` `-NoImport` `-Name` `-ShotFrames` `-Camera` `-PlayerPos` `-Pitch` `-Yaw`
 `-GrowPlots` `-Interact` `-UseTool` `-Fertilize` `-Harvest` `-Seed` `-Tool` `-Cores` `-BossSeed` `-Ritual`
-`-BossTelegraph` `-BossPhase2` `-Result` `-Failure` `-Godot` `-SmokeTest` `-Full`。
+`-BossTelegraph` `-BossPhase2` `-Result` `-Failure` `-Tutorial`（D-021 强制自动开场拍教程截图）`-Godot` `-SmokeTest` `-Full`。
 行为要点：`$env:APPDATA` 重定向到工程内 `.engine_data/`（`user://` 落工程内）；日志 `--log-file logs/<name>.log` +
 stdout 用 `cmd /c ... > file 2>&1`（GUI 子系统 exe 在沙箱内不能走管道），`--log-file` 必须插在 `--` 之前；
 每次运行先校验引擎版本 `4.8.*`。
@@ -115,18 +116,19 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 | 2 | `m2_growth_test` | D-019：胡萝卜时间线（发芽5 / 成长5 / 成熟窗口5 / 预警5 / 20s 怪物）、缺水×1.5、施肥每次 +15（上限 +30）、虫害概率、品质公式、早收 45；南瓜 15s 成熟永不变异、品质收获 82/90；co_planted 跳过成熟 → 强化怪（200 HP / 基础 300） |
 | 3 | `m2_plot_test` | 种子消耗、浇水 / 施肥（+15）上限、HUD 文本、胡萝卜早收 45、20s 萝卜怪提示、瞄准解析 |
 | 4 | `m3_combat_test` | HP 扣血 / 钳制、萝卜怪 HP30 与死亡、地块变异生成萝卜怪、击杀清空 + 掉普通核心、瞄准解析安全；D-017 武器参数锁定（草叉 10 / 手枪 15+6 发点按 / 步枪 15+30 发 0.2s 长按） |
-| 5 | `m3_economy_test` | 品质倍率统一（普通 100 / 强化 300）、蘑菇出售（20/朵）、回收站（普通/强化核心分开）、商店（胡萝卜 20 / 南瓜 30 / 肥料 10 / 手枪 150 / 步枪 300+普通核心 / 霸主种子 250 / 医疗包 30；描述与数值一致；强化核心不能买步枪；初始 0 金/草叉+喷壶）；**D-018**：E 键采集、刷新避障（15 个障碍点必拒/批量生成逐朵校验） |
-| 6 | `m3_coplant_test`（D-019 新增） | 胡萝卜/南瓜时间线；南瓜品质收获（82/90）；种植/套种拒绝（不耗种）；套种全流程（消耗胡萝卜种子、进度保留、15s 直接预警、预警不可采收、20s 强化萝卜怪 HP200、两株一起消失、击杀掉强化核心 450@care100 并清空）；强化怪数值（伤害20/移速2.6/距离1.5/冷却1.0/击退0）；普通怪掉普通核心 136@care80；核心库存/步枪只认普通核心/仪式只认强化核心；共享水肥虫品质；套种时机不改变时长；提示/商店/回收站/HUD 关键词；重置 |
+| 5 | `m3_economy_test` | 品质倍率统一（普通 100 / 强化 300）、蘑菇出售（20/朵）、交付/回收结算（普通/强化核心分开；RunState API 保留，D-021 起由阿豆调用）、商店（胡萝卜 20 / 南瓜 30 / 肥料 10 / 手枪 150 / 步枪 300+普通核心 / 霸主种子 250 / 医疗包 30；描述与数值一致；强化核心不能买步枪；初始 0 金/草叉+喷壶）；**D-018**：E 键采集、刷新避障（15 个障碍点必拒/批量生成逐朵校验） |
+| 6 | `m3_coplant_test`（D-019 新增） | 胡萝卜/南瓜时间线；南瓜品质收获（82/90）；种植/套种拒绝（不耗种）；套种全流程（消耗胡萝卜种子、进度保留、15s 直接预警、预警不可采收、20s 强化萝卜怪 HP200、两株一起消失、击杀掉强化核心 450@care100 并清空）；强化怪数值（伤害20/移速2.6/距离1.5/冷却1.0/击退0）；普通怪掉普通核心 136@care80；核心库存/步枪只认普通核心/仪式只认强化核心；共享水肥虫品质；套种时机不改变时长；提示/商店/阿豆交付/HUD 关键词（D-021 起回收站块改为 GuideNPC.secondary_interact）；重置 |
 | 7 | `m3_loop_test` | 端到端经济闭环（D-019：0 金→采蘑菇卖钱→买胡萝卜种子→种植 20s 萝卜怪→普通核心→买手枪→步枪消耗普通核心→卖剩余核心），断言用实际核心价值 |
 | 8 | `m4_ritual_test` | 仪式顺序 / 强化核心投喂（普通核心不能顶替，错误提示含“强化核心”）/ 5s 破土 / HP3000 / 击败复位 / 结算面板打开 |
 | 9 | `m4_boss_test` | 一阶段命中、暴露伤害×3、二阶段 + 召唤 2 只萝卜怪（kind=carrot_monster）、暴露窗口 1.8s、击败释放 |
 | 10 | `m4_result_test` | 评级阈值（S/A/B/C）、面板开关 / 暂停 / 文案 |
-| 11 | `m5_run_flow_test` | `reset_run` 全字段（三类种子/两类核心/默认 carrot）、失败面板、玩家死亡接线 |
-| 12 | `arch_layers_test`（M2 新增） | 实体三层结构契约：逻辑根 Node3D / Visual 无碰撞 / VFX+Audio 锚点 / AimArea layer 4 / 事件信号齐全；覆盖 Plot/Monster/Boss/Pest/Mushroom；Mushroom 逻辑根 Area3D 且继承 Interactable；**D-019**：PlotVisual 有 CarrotRoot/PumpkinRoot、PumpkinRoot 已加载/回退模型、get_visual_state 含 crop_id/mixed、Monster 默认 kind=carrot_monster 且 STATS 含普通/强化萝卜怪无瓜怪；**D-020 朝向守卫**：手枪 yaw=+90、萝卜怪 Model yaw=+90、霸主南瓜 model_yaw=180，见 [ARCH_LAYERS.md](ARCH_LAYERS.md) |
+| 11 | `m5_run_flow_test` | `reset_run` 全字段（三类种子/两类核心/默认 carrot，**guide_met 不重置**）、失败面板、玩家死亡接线 |
+| 12 | `m5_tutorial_test`（D-021 新增） | 教程数据/关键词/动态数值（与当前数据一致）；`next_step_text` 全部分支与边界；DevTools 抑制/强制逻辑；回收站移除与 Level01 仅允许的增删（玩家/商店/地块坐标不变）；D-018 蘑菇提示“交给阿豆”；交付 API；DialoguePanel open/close/暂停/鼠标/guide_met、ESC、翻页、数字键/按钮选题、首帧输入保护、Backspace、商店/结算互斥、暂停计时；GuideNPC（组/提示/交互/交付/无货/头顶「!」）；自动开场（headless 默认跳过、not met 自动开、met 不弹、结算面板阻止）；次级交互目标判断；F 优先级（阿豆旁只交付不施肥、地块旁正常施肥、不双触发）；对话中 E 被屏蔽 |
+| 13 | `arch_layers_test`（M2 新增） | 实体三层结构契约：逻辑根 Node3D / Visual 无碰撞 / VFX+Audio 锚点 / AimArea layer 4 / 事件信号齐全；覆盖 Plot/Monster/Boss/Pest/Mushroom/**GuideNPC（D-021：Interactable、interactables 组、按 E/按 F 提示、secondary_interact/deliver、Marker、「!」、碰撞 layer 1、Visual 含模型、无碰撞）**；Mushroom 逻辑根 Area3D 且继承 Interactable；**D-019**：PlotVisual 有 CarrotRoot/PumpkinRoot、PumpkinRoot 已加载/回退模型、get_visual_state 含 crop_id/mixed、Monster 默认 kind=carrot_monster 且 STATS 含普通/强化萝卜怪无瓜怪；**D-020 朝向守卫**：手枪 yaw=+90、萝卜怪 Model yaw=+90、霸主南瓜 model_yaw=180，见 [ARCH_LAYERS.md](ARCH_LAYERS.md) |
 
 测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS 是 M1 硬门槛**
 （已完成：10/10 PASS、178 条断言 OK、0 FAIL，commit `4790c96`；分项断言数见 [VS_PLAN.md](VS_PLAN.md) §4）。
-M2 起同一入口跑 `arch_layers_test`；D-019 后当前 **12/12 PASS、671 条断言、0 FAIL**（分项：m1=4、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=139、m3_coplant=219、m3_loop=27、m4_ritual=29、m4_boss=10、m4_result=12、m5_run_flow=23、arch_layers=71）。
+M2 起同一入口跑 `arch_layers_test`；D-021 后当前 **13/13 PASS、1110 条断言、0 FAIL**（分项：m1=4、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=139、m3_coplant=220、m3_loop=27、m4_ritual=29、m4_boss=10、m4_result=12、m5_run_flow=23、m5_tutorial=420、arch_layers=89）。
 
 ## 9. 构建与导出：`tools/build_exe.ps1`
 
@@ -149,19 +151,26 @@ release（`embed_pck=true` 单文件 exe）→ 窗口冒烟测试（实拍一张
 `--seed` / `--tool` / `--cores` / `--boss-seed` / `--ritual` / `--boss-telegraph` / `--boss-phase2` /
 `--result` / `--failure`；D-019 新增仅测试/截图用参数：`--give-seeds=<id>:<n>,...`（如 `carrot:5,pumpkin:5`，先发种子再用
 `--seed` 选中）、`--elite-cores=<n>`（发 n 个强化核心，每个价值 450）；`--ritual` 自动补 1 个强化核心以保证截图可用。
-`Tests/_tmp/d019_showcase_*.tscn` 为 D-019 验收截图探针（不入 git，可复用）。
+D-021 教程自动化：**headless（`check`/测试）默认跳过自动开场**；`--shot` 截图默认跳过（避免挡住旧截图）；
+`--tutorial`（dev.ps1 `-Tutorial`）强制自动开场并令延迟归 0（用于拍教程截图）；`DevTools.is_tutorial_suppressed()` / `is_tutorial_forced()`；
+对话/商店/结算面板打开时树暂停，但 DevTools 为 `PROCESS_MODE_ALWAYS` 仍可截图与退出。
+`Tests/_tmp/d019_showcase_*.tscn`、`Tests/_tmp/d021_showcase_*.tscn`（教程/NPC/飞船）为验收截图探针（不入 git，可复用）。
 
 ## 11. 已知限制与待验证项
 
 | 项 | 状态 | 责任 |
 |---|---|---|
 | M1 10 个测试全绿 | 已完成：10/10 PASS（178 断言，0 FAIL，commit `4790c96`） | — |
-| 用户实机手感试玩 | 待用户执行 `dev.ps1 run` 确认（含 D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向） | 用户 |
+| 用户实机手感试玩 | 待用户执行 `dev.ps1 run` 确认（含 D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向、D-021 教程/阿豆 E 对话 + F 交付） | 用户 |
 | 蘑菇刷入障碍 / 采集方式 | 已修复（D-018）：生成点物理避障 + 间距约束；靠近按 E 采集（不再自动拾取）；`m3_economy_test` 新增 27 条断言 | — |
 | 模型朝向（手枪/萝卜怪/霸主南瓜） | 已修复（D-020，原记 D-019）：视觉包装层 yaw 修正（手枪 +90、MonsterVisual Model +90、BossVisual model_yaw 180）；`arch_layers_test` 3 条朝向守卫 | — |
-| D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 | 已完成并回归：12/12 PASS、671 断言；新增 `m3_coplant_test`（219 断言）；普通南瓜模型（Quaternius，CC0）已到货接入 | — |
+| D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 | 已完成并回归：13/13 PASS、1110 断言；`m3_coplant_test` 220 断言；普通南瓜模型（Quaternius，CC0）已到货接入 | — |
 | 肥料数值（10 金 / +15 品质） | 待试玩调参项：单份对南瓜边际收入约 +6.3 金 < 10 金成本；若要净赚需用户确认改 5 金或 +25 品质 | 用户 |
-| 新手教程 / HUD 目标引导 | 用户明确另做；本次未做（商店描述/提示/toast 已写清机制） | 用户 |
+| D-021 新手教程（坠毁飞船 + 阿豆）与阿豆接管回收站 | 已完成并回归：`m5_tutorial_test`（420 断言）、`arch_layers_test`（89 断言）、`m3_coplant_test`（220 断言）更新；13/13 PASS、1110 断言；真实窗口运行验证首次自动开场；`-Tutorial` 自动开场截图验证；RecycleStation 场景/脚本/Level01 实例已删除 | — |
+| 对话文案（草案） | 待用户逐句修改：只改 `Scripts/systems/TutorialDialogue.gd`（名称改 `GUIDE_NAME`/`SHIP_NAME`）；测试只用关键词/动态数值断言，不会因改文案大面积挂 | 用户 |
+| NPC 动画（Idle 循环 / 靠近 Wave） | 仅预留：当前默认静态 Idle（seek+pause）；如需启用由逻辑发信号 + VisualController 驱动（D-008），待用户决定 | 用户 |
+| D-021 默认摆位（阿豆/飞船） | 默认 GuideNPC (-1.8,0,11.9)、CrashedShip (-5.8,0,13)；M4 由用户重摆（只改 Level01 `Props` 下 transform；NPC 自动面向出生点，可改 `face_target`） | 用户 |
+| HUD 目标线 / 教程任务系统 / MainMenu / PauseMenu | 用户明确不做/未列入本次；HUD 目标线与 MainMenu/PauseMenu 仍待后续里程碑 | 用户 |
 | 环境套件 | 用户暂缓（M4 布局前下载）；`LevelArtRoot` 插槽待接线 | 用户 + 执行 AI |
 | 普通南瓜模型替换 | 当前为 Quaternius Pumpkin.glb（运行时加载、归一到 0.9m）；如需换模型只替换 `Assets/Models/Crops/Pumpkin/` + CREDITS 行 | 用户 |
 | 源码许可（README） | 待定 | 用户 |

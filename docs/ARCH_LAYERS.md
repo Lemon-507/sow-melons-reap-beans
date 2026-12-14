@@ -1,7 +1,7 @@
 # 三层拆分架构（ARCH_LAYERS，D-008 / BOOTSTRAP §4）
 
 > 目的：把每个可交互 / 战斗实体拆成「**逻辑实例 / Visual 子场景 / 碰撞**」三层，让美术替换、用户亲手设计场景与玩法逻辑彻底解耦。
-> 当前状态：Plot / Monster / Boss / Pest / Mushroom 已按三层契约落地（M2/M3；D-019 扩展 Plot 双作物视觉与 Monster 强化怪外观）；其余实体（BossPlot / CorePickup / 交互站）可后置。
+> 当前状态：Plot / Monster / Boss / Pest / Mushroom / **GuideNPC（D-021）** 已按三层契约落地（M2/M3；D-019 扩展 Plot 双作物视觉与 Monster 强化怪外观）；**RecycleStation 已移除（D-021，由 GuideNPC 接管「E 对话 / F 交付」）**；CrashedShip 为纯视觉+碰撞（无逻辑脚本）；其余实体（BossPlot / CorePickup / 交互站）可后置。
 > 关联：[DECISIONS.md](DECISIONS.md) D-008 · [TECH_SPEC.md](TECH_SPEC.md) §3 · [VS_PLAN.md](VS_PLAN.md) M2。
 
 ## 1. 实体场景契约（所有实体统一）
@@ -68,21 +68,27 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 | `Pest`（害虫） | ✅ 已完成（M3） | `Scenes/Props/Pest.tscn`：Area3D 逻辑根（layer 2）+ Visual 红球；Plot 改为实例化场景 |
 | `CorePickup`（普通 / 强化核心） | ⏳ 轻量实体（未拆 Visual 子场景，可后置） | `Area3D` 逻辑根（layer 2）+ `Mesh`；D-019 新增 `kind`（normal/elite）：普通=青色小球、强化=更大橙金球（`_apply_kind_visual`），拾取按 kind 进 `core_values` / `elite_core_values`，toast 区分；吸附/拾取逻辑不变；组名保持 `cores` |
 | `Mushroom`（小蘑菇） | ✅ 已完成（M3 改版；D-018 E 键采集） | 轻量采集物：Area3D 逻辑根（layer 2，继承 `Interactable` → `interactables` 组）+ Visual；靠近 ≤2.0m 按 E 拾取（不再自动拾取）；`MushroomSpawner` 随机刷新时做障碍探测（layer 1 静态体）与间距约束，不刷入障碍 |
-| `RecycleStation` / `ShopTerminal` | ⏳ 可后置 | 纯交互站，无动画需求；结构补齐即可；D-019 回收站一次结算普通核心+强化核心+蘑菇 |
+| `RecycleStation` | 🗑️ 已移除（D-021） | 场景/脚本与 Level01 实例已删除；回收交付由 `GuideNPC` 接管；`RunState` 的 `recycle_cores` / `recycle_elite_cores` / `sell_mushrooms` / `deliver_cores_and_mushrooms` API 保留 |
+| `GuideNPC`（NPC 阿豆，D-021） | ✅ 已完成 | `Scenes/Props/GuideNPC.tscn`：逻辑根 Node3D（`GuideNPC.gd`，extends Interactable，interactables/guide_npc 组，interaction_range 2.8，E 对话 / F 交付、无货提示、自动开场+「!」）；Visual=Astronaut + AnimationPlayer（运行时加载/回退，1.85m，Idle 静态站姿，面向出生点，隐藏随包 Pistol）；`Collision` StaticBody3D layer 1（Capsule）防穿模并纳入蘑菇避障；VFXAnchor/AudioAnchor/VisualController；逻辑不直接操作 Visual 动画；`arch_layers_test` 已覆盖 |
+| `CrashedShip`（坠毁货船「瓜豆号」，D-021） | ✅ 已完成（纯视觉+碰撞，无逻辑脚本） | `Scenes/Props/CrashedShip.tscn`：根 Node3D 无脚本；`Visual`（`CrashedShipVisual.gd`，运行时加载 Spaceship/回退，4.6m，半埋+倾斜，冻结动画）；`Collision` StaticBody3D layer 1（Box 4.4×1.35×2.9）；不进 arch 实体表（无逻辑层），`Visual` 无碰撞 |
+| `ShopTerminal` | ⏳ 可后置 | 纯交互站，无动画需求；结构补齐即可；商店功能不变 |
 | 玩家 `ViewModel` | ✅ 已完成（D-015 武器链；D-020 朝向） | `Scripts/player/ViewModel.gd` 的 `TOOL_MODELS` 映射：pitchfork（草叉，初始近战）/ pistol（手枪）/ rifle（步枪）/ watering_can（喷壶）；纯视觉，挂相机下，不属实体三层结构；D-020：手枪 yaw +90°（枪口局部 +X → -Z） |
 
 ## 6. 回归守卫
 
 ```powershell
-# 结构契约守卫（覆盖 Plot / Monster / Boss / Pest / Mushroom + D-019 双作物视觉 + D-020 朝向）
+# 结构契约守卫（覆盖 Plot / Monster / Boss / Pest / Mushroom / GuideNPC + D-019 双作物视觉 + D-020 朝向）
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/arch_layers_test.tscn -Frames 300 -NoImport
 
-# 玩法回归（12 个测试，见 TECH_SPEC §8）
+# 玩法回归（13 个测试，见 TECH_SPEC §8）
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/m2_plot_test.tscn -Frames 900 -NoImport
 ```
 
-`Tests/arch_layers_test`（D-019 后 71 断言）守：逻辑根是 Node3D、四个结构子节点存在、Visual 无碰撞且脚本不同、
+`Tests/arch_layers_test`（D-021 后 89 断言）守：逻辑根是 Node3D、四个结构子节点存在、Visual 无碰撞且脚本不同、
 AimArea 在 layer 4、`get_visual_state()` 可调用、Plot 事件信号齐全；PlotVisual 有 `CarrotRoot`/`PumpkinRoot`、
 `PumpkinRoot` 已加载/回退模型、`get_visual_state()` 含 `crop_id`/`mixed`；Monster 默认 `kind=carrot_monster` 且
-STATS 含普通/强化萝卜怪、无瓜怪；D-020 朝向（手枪 yaw=+90、MonsterVisual Model yaw=+90、BossVisual model_yaw=180）；
+STATS 含普通/强化萝卜怪、无瓜怪；**GuideNPC 继承 Interactable、在 interactables 组、提示含“按 E”与“按 F”、
+有 secondary_interact/deliver、有 Marker（!，Label3D）、碰撞为 StaticBody3D layer 1、Visual 含模型且无碰撞**；
+D-020 朝向（手枪 yaw=+90、MonsterVisual Model yaw=+90、BossVisual model_yaw=180）；
 Mushroom 继承 Interactable 且提示含“按 E”。新增迁移实体只需追加对应检查。
+`m5_tutorial_test` 进一步守 GuideNPC 的 E 对话/F 交付、自动开场、头顶「!」隐藏与 F 优先级（见 TECH_SPEC §8）。
