@@ -10,6 +10,9 @@ const VFX_SCENE := preload("res://Scenes/VFX/KillBurst.tscn")
 ## 怪物逻辑根是 CharacterBody3D，静止时原点在地面上方 0.8m（胶囊中心）；
 ## 模型脚底在自身原点，所以 Visual 要下沉 0.8 让脚底贴地。
 const FEET_OFFSET := -0.8
+## D-019：CarrotCharacter 脸在模型局部 +X；逻辑根 -Z 朝向玩家（Monster.gd 转向），
+## 故在 Model 包装层转 +90° 让脸对准玩家（原 0° 时模型侧对玩家）。
+const MODEL_YAW_DEGREES := 90.0
 
 var entity: Node3D = null
 
@@ -22,6 +25,8 @@ var _phase := 0.0
 
 func _ready() -> void:
 	_model = get_node_or_null("Model") as Node3D
+	if _model != null:
+		_model.rotation_degrees.y = MODEL_YAW_DEGREES
 	_collect(self)
 
 

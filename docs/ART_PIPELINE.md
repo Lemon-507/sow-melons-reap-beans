@@ -24,7 +24,7 @@
 |---|---|---|
 | 格式 | `.glb` 优先（`.gltf` 可）；`.fbx` 可接受；避免 `.blend/.psd` | Poly Pizza/Kenney 均 glb 可用 |
 | 单位/缩放 | **不信任文件自称单位**：按探针 `suggested_scale` 与目标尺寸换算 | Poly Pizza 模型经 FBX2glTF 转换，**内部子节点常带 scale×100**（Pistol 子节点 scale=100/88.9，Carrot Character=100）；缩放必须乘在**外层包装节点**上 |
-| 朝向 | 统一「-Z 为正面、脚底/底部对齐原点」在 Visual 包装场景里校正 | 各包朝向不一致，包装层解决，不改模型 |
+| 朝向 | 统一「-Z 为正面、脚底/底部对齐原点」在 Visual 包装场景里校正 | 各包朝向不一致，包装层解决，不改模型。D-019 四向 yaw 探针实测：Pistol 枪口=局部 +X、CarrotCharacter 脸=局部 +X、Pumpkin 脸=局部 +Z |
 | 材质 | 扁平色/单贴图优先；每模型材质数记录 | Pistol 3 材质（略超预算 2，M3 合并）；Carrot 2；Carrot Character 1 贴图；Particle 贴图 1 |
 | 贴图 | ≤1024²（UI 除外）；透明贴图仅 VFX/粒子 | 四件套最大 512²（Kenney spark_04） |
 | 动画 | 命名 `idle/move/attack/hit/death/grow`，阶段动画 `stage_0..n` | M2 到货模型**均无骨骼动画**（无 animations/skins）→ 按 BOOTSTRAP §8 用程序化动作；M3 优先选自带动画包 |
@@ -34,12 +34,12 @@
 
 | 资产 | 三角面 | 材质 | 贴图/动画/骨骼 | 包装缩放 | 用作 |
 |---|---|---|---|---|---|
-| Pistol.glb | 968 | 3 | 无/无/无 | 外层 ×0.121；代码设 yaw −90°（模型枪口在局部 −X → −Z 正面）；内部子节点 scale×100 | 手枪 ViewModel（D-015：商店购买） |
+| Pistol.glb | 968 | 3 | 无/无/无 | 外层 ×0.121；代码设 yaw +90°（模型枪口在局部 +X → −Z 正面；D-019 修正，原 −90° 朝向玩家）；内部子节点 scale×100 | 手枪 ViewModel（D-015：商店购买） |
 | Carrot.glb | 598 | 2 | 无/无/无 | 由 `PlotVisual` 测量包围盒自动归一（成熟株高 0.85m） | 快豆 4 阶段 |
-| CarrotCharacter.glb | 3272 | 1 | 1 贴图/无/无 | 外层 ×0.24（内部子节点 ×100 → 高 ≈1.38m）+ Visual 垂直 −0.8m（怪物体原点=胶囊中心，距地 0.8m） | 豆怪/瓜怪 |
+| CarrotCharacter.glb | 3272 | 1 | 1 贴图/无/无 | 外层 ×0.24（内部子节点 ×100 → 高 ≈1.38m）+ Visual 垂直 −0.8m（怪物体原点=胶囊中心，距地 0.8m）；Model 包装层 yaw +90°（脸在局部 +X，D-019） | 豆怪 |
 | spark_04.png + KillBurst | 28 粒子 | 1 | 512² 贴图 | — | 击杀 VFX |
 | kill_it.ogg | — | — | ogg（≈0.5s） | — | 击杀音效占位 |
-| Pumpkin.glb | 711 | 1 | 1 贴图/无/无 | 运行时自动归一：目标高 2.6m（内部子节点 ×100；AABB 底部对齐胶囊底 −1.6m） | BOSS 霸主植物 |
+| Pumpkin.glb | 711 | 1 | 1 贴图/无/无 | 运行时自动归一：目标高 2.6m（内部子节点 ×100；AABB 底部对齐胶囊底 −1.6m）；model_yaw 180°（脸在局部 +Z，D-019） | BOSS 霸主植物 |
 | WaterCan.glb | 566 | 1 | 无/无/无 | 外层 ×0.05（模型 AABB 长 6.28 单位 → 约 0.31m），按包围盒中心摆放 | 喷壶 viewmodel |
 
 ## 3. 性能预算核对（BOOTSTRAP §4.7）

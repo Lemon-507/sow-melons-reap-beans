@@ -146,3 +146,14 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 1. **刷新避障**（`Scripts/systems/MushroomSpawner.gd`）：每个候选生成点做物理形状探测——以生成点上方 `clearance_radius=0.45m` 处为球心、半径 0.45m 的球（球底 y≈0.05，不误判地面）与 **layer 1 的物理障碍**（`Level01/Geometry` 的围墙/掩体/高台/台阶；M4 用户布局同样受保护）重叠即拒绝并重试，最多 `max_attempts=40` 次，全部失败则本次不刷；生成点还需与地块/商店/回收站/其他蘑菇保持 `avoid_radius=2.0m`、与玩家保持 `player_avoid_radius=2.5m` 水平间距；开局 3 朵延迟 2 个物理帧生成（确保静态碰撞体已进入物理空间）。**刷新间隔 8s、场上上限 6、开局 3 朵、回收价 20 金/朵均保持不变**。
 2. **E 键采集**（`Scripts/world/Mushroom.gd` + `Scenes/Props/Mushroom.tscn`）：蘑菇改为继承 `Interactable`（逻辑根仍为 `Area3D`、碰撞层 2、`mushrooms` 组，加入 `interactables` 组），靠近 ≤2.0m 时 HUD 显示“按 E 采集蘑菇（回收站每朵 20 金）”，按 E 拾取 +1 进背包并移除实体（`interaction_range=2.0`）；**不再靠近自动拾取**。`InteractionComponent` 增加失效引用清理，交互对象自我释放后不残留报错。
 3. 测试与回归：`Tests/m3_economy_test.gd` 新增 27 条断言（E 拾取 +1 / 距离外按 E 无效 / 靠近不自动拾取 / 障碍中心必被拒（15 个障碍点）/ 批量生成逐朵不在障碍 AABB 内、不越界、不贴地块/玩家/彼此 / 玩家位置不可生成）；`Tests/arch_layers_test.gd` 新增 3 条（继承 Interactable、interactables 组、提示含“按 E”）。全量 **11/11 PASS、304 条断言、0 FAIL**（`m3_economy_test` 83 条、`arch_layers_test` 61 条）。截图证据：`docs/images/m3_mushroom_prompt.png`（提示）、`m3_mushroom_pickup.png`（采集 toast）、`m3_mushroom_spawn_avoid.png`（俯视 15 朵均在空地上）。
+
+## D-019 模型朝向修正：手枪 / 南瓜 BOSS / 豆怪（面向玩家）
+
+**日期** 2026-12-14 ｜ **状态** 已采纳（用户试玩反馈）
+
+用户反馈：手枪模型仍然是反的；BOSS 朝向反了（南瓜表情应对准玩家）；豆怪模型侧着（应朝向玩家）。用 4 向 yaw 探针（同一模型 yaw 0/90/180/270 四份、相机在 +Z 朝 −Z）实测各模型局部正面：
+- `Pistol.glb` 枪口在局部 **+X**（旧记录误记为 −X）；`ViewModel` 原 `yaw=-90` 使枪口指向 +Z（朝向玩家）→ 改为 **+90**，枪口指向 −Z。
+- `Pumpkin.glb` 脸在局部 **+Z**；`Boss.gd` 令逻辑根 −Z 朝向玩家，`BossVisual` 原 `model_yaw_degrees=0` 使脸背对玩家 → 改为 **180**。
+- `CarrotCharacter.glb` 脸在局部 **+X**；`Monster.gd` 令逻辑根 −Z 朝向玩家，原包装层无旋转使脸侧向 → `MonsterVisual` 在 `Model` 包装层加 **+90°**（常量 `MODEL_YAW_DEGREES`）。
+
+实现仅在视觉包装层（ViewModel 配置 / BossVisual 导出 / MonsterVisual 包装层），**不改模型文件、不改逻辑/判定/碰撞**。守卫：`arch_layers_test` 新增 3 条朝向断言（`ViewModel` 手枪 yaw=+90、`MonsterVisual` Model yaw=+90、`BossVisual.model_yaw_degrees=180`）；全量 **11/11 PASS、307 条断言、0 FAIL**（`arch_layers_test` 64 条）。截图证据：`docs/images/m3_viewmodel_pistol.png`（更新：枪口朝前）、`m3_monster_facing.png`（豆怪正脸朝玩家）、`m3_boss_facing.png`（南瓜表情对准玩家）。

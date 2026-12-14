@@ -11,7 +11,7 @@
 | M0 基建 | ✅ 固定 Godot 4.8.stable 便携引擎 + dev.ps1/build_exe.ps1 4.8 白名单 + git 基线 |
 | M1 移植 | ✅ 旧仓 v0.5.0 逻辑/场景/资源/10 测试移植（11 测试体系建立，check PASS） |
 | M2 美术管线 Spike | ✅ 四件套（枪/作物 4 阶段/豆怪/VFX+音效）+ 三层拆分（D-008）+ 试玩修复 + **风格冻结（路线 B，ART_BIBLE）** |
-| M3 资产量产 | 🚧 进行中：非资产脚手架 ✅；武器链/BOSS/喷壶资产 ✅；D-015 玩法改版 ✅；D-017 武器调参 ✅；D-018 蘑菇避障+E 键采集 ✅；环境套件暂缓 |
+| M3 资产量产 | 🚧 进行中：非资产脚手架 ✅；武器链/BOSS/喷壶资产 ✅；D-015 玩法改版 ✅；D-017 武器调参 ✅；D-018 蘑菇避障+E 键采集 ✅；D-019 模型朝向修正（手枪/豆怪/BOSS）✅；环境套件暂缓 |
 | M4 Art Pass | ⏸ 未开始（**主场景布局由用户亲手设计**，D-009；AI 只做资产接线/回归/截图） |
 | M5 打磨 / M6 包装 | ⏸ 未开始 |
 
@@ -31,7 +31,7 @@
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check                          # PASS (0 project errors)
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames 900 -NoImport
 ```
-当前：11/11 测试 PASS，**304 断言 / 0 FAIL**（10 个玩法测试 + arch_layers_test 61 断言；其中 `m3_economy_test` 83 条，含 D-018 蘑菇拾取/避障 27 条）。
+当前：11/11 测试 PASS，**307 断言 / 0 FAIL**（10 个玩法测试 + arch_layers_test 64 断言；其中 `m3_economy_test` 83 条含 D-018 蘑菇拾取/避障 27 条，`arch_layers_test` 含 D-019 朝向守卫 3 条）。
 测试名：m1_movement / m2_growth / m2_plot / m3_combat / m3_economy / m3_loop / m4_ritual / m4_boss / m4_result / m5_run_flow / arch_layers。
 
 ## 资产状态（本地 Assets/**，按 D-003 不入 git）
@@ -42,13 +42,13 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 
 ## 文档索引
 
-`docs/VS_PLAN.md`（里程碑/范围）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵）· `docs/DECISIONS.md`（D-001~D-018）·
+`docs/VS_PLAN.md`（里程碑/范围）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵）· `docs/DECISIONS.md`（D-001~D-019）·
 `docs/ARCH_LAYERS.md`（三层拆分）· `docs/ART_BIBLE.md`（已冻结风格 B）· `docs/ART_PIPELINE.md`（资产管线）·
 `docs/ASSET_LIST.md`（下载清单/到货）· `docs/ENVIRONMENT_SLOTS.md`（M4 布局插槽）· `docs/images/`（验收截图）。
 
 ## 下一步（建议顺序）
 
-1. 等用户对 D-015/D-017/D-018 的试玩反馈（数值/手感：蘑菇采集距离、刷新间距、武器节奏等），只改 RunState/PlayerTool/MushroomSpawner/Mushroom 并同步测试。
+1. 等用户对 D-015/D-017/D-018/D-019 的试玩反馈（数值/手感：蘑菇采集距离、刷新间距、武器节奏、模型朝向/视角等），只改 RunState/PlayerTool/MushroomSpawner/Mushroom/ViewModel/MonsterVisual/BossVisual 并同步测试。
 2. 用户下载环境套件 → AI 验收/CREDITS/接入 `LevelArtRoot` 插槽（碰撞留在 Level01）。
 3. M4：用户亲手设计主场景布局；AI 跑 check+全量测试+截图+性能预算后 commit。
 4. M5 打磨（动画/VFX/音频/UI）→ M6 打包（build_exe.ps1 尚未验证）、README/录屏/GIF/发布。

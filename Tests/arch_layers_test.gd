@@ -24,6 +24,7 @@ func _ready() -> void:
 	_check_boss_contract(BOSS_SCENE)
 	_check_pest_contract(PEST_SCENE)
 	_check_mushroom_contract(MUSHROOM_SCENE)
+	_check_visual_orientation()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -114,6 +115,35 @@ func _check_mushroom_contract(scene: PackedScene) -> void:
 	_expect(mushroom.is_in_group("interactables"), "Mushroom.tscn 加入 interactables 组")
 	_expect(str(mushroom.call("get_prompt", null)).contains("按 E"), "Mushroom.tscn 交互提示含按 E")
 	mushroom.queue_free()
+
+## D-019 视觉朝向守卫：逻辑根 -Z 为正面；各模型正面须经包装层转到 -Z（不改模型文件/逻辑）。
+## 4 向 yaw 探针实测：Pistol 枪口=局部 +X；CarrotCharacter 脸=局部 +X；Pumpkin 脸=局部 +Z。
+func _check_visual_orientation() -> void:
+	# 1) 手枪 viewmodel：枪口局部 +X → yaw +90 指向 -Z（-90 会让枪口朝向玩家）
+	var vm_script := load("res://Scripts/player/ViewModel.gd") as GDScript
+	var constants: Dictionary = vm_script.get_script_constant_map() if vm_script != null else {}
+	var tool_models: Dictionary = constants.get("TOOL_MODELS", {})
+	var pistol: Dictionary = tool_models.get("pistol", {})
+	_expect(is_equal_approx(float(pistol.get("yaw", 0.0)), 90.0), "ViewModel 手枪 yaw=+90（枪口朝前，D-019）")
+
+	# 2) 豆怪：CarrotCharacter 脸在局部 +X → MonsterVisual 的 Model 包装层 yaw +90
+	var monster := MONSTER_SCENE.instantiate()
+	add_child(monster)
+	var monster_model := monster.get_node_or_null("Visual/Model") as Node3D
+	_expect(
+		monster_model != null and absf(monster_model.rotation_degrees.y - 90.0) < 0.01,
+		"MonsterVisual Model yaw=+90（豆怪面向玩家，D-019）"
+	)
+	monster.queue_free()
+
+	# 3) BOSS：Pumpkin 脸在局部 +Z → BossVisual.model_yaw_degrees=180（逻辑根 -Z 朝向玩家）
+	var boss := BOSS_SCENE.instantiate()
+	add_child(boss)
+	var boss_visual := boss.get_node_or_null("Visual")
+	var boss_yaw := float(boss_visual.get("model_yaw_degrees")) if boss_visual != null else -1.0
+	_expect(is_equal_approx(boss_yaw, 180.0), "BossVisual model_yaw=180（南瓜表情对准玩家，D-019）")
+	boss.queue_free()
+
 
 func _has_collision(node: Node) -> bool:
 	if node == null:

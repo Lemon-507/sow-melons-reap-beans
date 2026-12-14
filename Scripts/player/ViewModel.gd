@@ -13,7 +13,8 @@ const TOOL_MODELS := {
 	"pistol": {
 		"path": "res://Assets/Models/Weapons/Pistol/Pistol.glb",
 		"scale": 0.121,
-		"yaw": -90.0,
+		# D-019：Pistol 枪口在局部 +X → yaw +90° 指向 -Z（原 -90° 使枪口朝向玩家，已修正）
+		"yaw": 90.0,
 		"pitch": 0.0,
 		"offset": Vector3.ZERO,
 		"recoil": true,

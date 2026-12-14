@@ -1,7 +1,7 @@
 # 技术规格（TECH_SPEC）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片（Godot 4.8）
-> 更新：2026-12-14 · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成 · `check` PASS（0 project errors）、11/11 测试 PASS（304 断言、0 FAIL；D-018 后）
+> 更新：2026-12-14 · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成 · `check` PASS（0 project errors）、11/11 测试 PASS（307 断言、0 FAIL；D-019 后）
 > 相关：[VS_PLAN.md](VS_PLAN.md)（里程碑 / 映射）· [DECISIONS.md](DECISIONS.md)（决策来源）
 
 ## 1. 引擎与固定版本（D-002）
@@ -121,11 +121,11 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 | 8 | `m4_boss_test` | 一阶段命中、暴露伤害×3、二阶段 + 召唤 2 怪、暴露窗口 1.8s、击败释放 |
 | 9 | `m4_result_test` | 评级阈值（S/A/B/C）、面板开关 / 暂停 / 文案 |
 | 10 | `m5_run_flow_test` | `reset_run` 全字段、失败面板、玩家死亡接线 |
-| 11 | `arch_layers_test`（M2 新增） | 实体三层结构契约：逻辑根 Node3D / Visual 无碰撞 / VFX+Audio 锚点 / AimArea layer 4 / 事件信号齐全（当前覆盖 Plot/Monster/Boss/Pest/Mushroom；Mushroom 逻辑根 Area3D 且继承 Interactable，见 [ARCH_LAYERS.md](ARCH_LAYERS.md)） |
+| 11 | `arch_layers_test`（M2 新增） | 实体三层结构契约：逻辑根 Node3D / Visual 无碰撞 / VFX+Audio 锚点 / AimArea layer 4 / 事件信号齐全（当前覆盖 Plot/Monster/Boss/Pest/Mushroom；Mushroom 逻辑根 Area3D 且继承 Interactable；**D-019 朝向守卫**：手枪 yaw=+90、豆怪 Model yaw=+90、BOSS model_yaw=180，见 [ARCH_LAYERS.md](ARCH_LAYERS.md)） |
 
 测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS 是 M1 硬门槛**
 （已完成：10/10 PASS、178 条断言 OK、0 FAIL，commit `4790c96`；分项断言数见 [VS_PLAN.md](VS_PLAN.md) §4）。
-M2 起同一入口跑 `arch_layers_test`（D-018 后当前 11/11 PASS、304 条断言、0 FAIL；arch 测试 61 断言、m3_economy 83 断言，覆盖 Plot/Monster/Boss/Pest/Mushroom）作为三层拆分回归守卫。
+M2 起同一入口跑 `arch_layers_test`（D-019 后当前 11/11 PASS、307 条断言、0 FAIL；arch 测试 64 断言、m3_economy 83 断言，覆盖 Plot/Monster/Boss/Pest/Mushroom 与 D-019 模型朝向守卫）作为三层拆分回归守卫。
 
 ## 9. 构建与导出：`tools/build_exe.ps1`
 
@@ -155,6 +155,7 @@ release（`embed_pck=true` 单文件 exe）→ 窗口冒烟测试（实拍一张
 | M1 10 个测试全绿 | 已完成：10/10 PASS（178 断言，0 FAIL，commit `4790c96`） | — |
 | 用户实机手感试玩 | 待用户执行 `dev.ps1 run` 确认（含 D-018 蘑菇 E 采集/刷新避障） | 用户 |
 | 蘑菇刷入障碍 / 采集方式 | 已修复（D-018）：生成点物理避障 + 间距约束；靠近按 E 采集（不再自动拾取）；`m3_economy_test` 新增 27 条断言 | — |
+| 模型朝向（手枪/豆怪/BOSS） | 已修复（D-019）：视觉包装层 yaw 修正（手枪 +90、豆怪 Model +90、BOSS model_yaw 180）；`arch_layers_test` 新增 3 条朝向守卫 | — |
 | 源码许可（README） | 待定 | 用户 |
 | 正式音乐 / 音效与 AudioBus | 推迟到音频正式接入里程碑；M1 保持旧 `Sfx` 实现（D-007） | 执行 AI |
 | 占位 wav 复现 | 已提供 `tools/gen_placeholder_audio.py`（输出 `Assets/Audio/SFX/`）；干净 clone 无 wav 时 Sfx 静音但安全 | 执行 AI |

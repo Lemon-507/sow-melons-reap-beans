@@ -24,6 +24,8 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 3. **Visual 层无碰撞**：美术场景内不得含 CollisionShape3D / CollisionObject3D（`arch_layers_test` 会拦截）。
 4. **动画命名固定**：`idle` `move` `attack` `hit` `death` `grow`；阶段类动画 `stage_0..stage_n`；
    Visual 根为 `Node3D`、原点在脚底中心、-Z 为正面、缩放 1。
+   模型局部正面因资产而异（D-019 四向 yaw 探针实测：Pistol 枪口 +X、CarrotCharacter 脸 +X、Pumpkin 脸 +Z），
+   必须在 ViewModel 配置 / Visual 包装层转到 -Z；**不改模型文件**；`arch_layers_test` 有朝向守卫。
 5. **锚点可空**：没有 VFX/音频需求时可留空节点，但结构保留（后续美术接入零改逻辑）。
 6. **碰撞层约定**：实体物理碰撞 layer 1；地块瞄准层 4；害虫 layer 2；瞄准射线 mask = 2 | 4 = 6。
 
@@ -58,14 +60,14 @@ Entity (逻辑根: CharacterBody3D / Node3D, 挂逻辑脚本)
 | 实体 | 状态 | 备注 |
 |---|---|---|
 | `Plot`（地块） | ✅ 已完成（M2） | 视觉=胡萝卜 4 阶段（`PlotVisual`，按逻辑信号缩放/换色）；AimArea 仍由逻辑层 `_ready` 创建 |
-| `Monster`（豆怪/瓜怪） | ✅ 已完成（M2） | 视觉=Carrot Character + 程序化动作 + KillBurst 死亡粒子 + 击杀音效（`VisualController.event_sfx`） |
+| `Monster`（豆怪/瓜怪） | ✅ 已完成（M2） | 视觉=Carrot Character + 程序化动作 + KillBurst 死亡粒子 + 击杀音效（`VisualController.event_sfx`）；D-019：`Model` 包装层 yaw +90°（脸在局部 +X）使豆怪面向玩家 |
 | `BossPlot` | ⏳ 待迁移 | 种子球视觉仍在逻辑脚本内 |
-| `Boss` | ✅ 已完成（M3：正式模型已接入） | `BossVisual` 运行时加载 `Pumpkin.glb`（霸主植物，自动归一 2.6m + 贴地 + 材质染色：阶段/暴露/受击）+ 信号驱动贴地预警/死亡粒子；占位胶囊保留为资产缺失回退；逻辑零改动 |
+| `Boss` | ✅ 已完成（M3：正式模型已接入） | `BossVisual` 运行时加载 `Pumpkin.glb`（霸主植物，自动归一 2.6m + 贴地 + 材质染色：阶段/暴露/受击）+ 信号驱动贴地预警/死亡粒子；占位胶囊保留为资产缺失回退；D-019：`model_yaw_degrees=180`（南瓜脸在局部 +Z）让表情对准玩家；逻辑零改动 |
 | `Pest`（害虫） | ✅ 已完成（M3） | `Scenes/Props/Pest.tscn`：Area3D 逻辑根（layer 2）+ Visual 红球；Plot 改为实例化场景 |
 | `CorePickup` | ⏳ 待迁移 | 简单发光球，可并入 M3 一批 |
 | `Mushroom`（小蘑菇） | ✅ 已完成（M3 改版；D-018 E 键采集） | 轻量采集物：Area3D 逻辑根（layer 2，继承 `Interactable` → `interactables` 组）+ Visual；靠近 ≤2.0m 按 E 拾取（不再自动拾取）；`MushroomSpawner` 随机刷新时做障碍探测（layer 1 静态体）与间距约束，不刷入障碍 |
 | `RecycleStation` / `ShopTerminal` | ⏳ 可后置 | 纯交互站，无动画需求；结构补齐即可 |
-| 玩家 `ViewModel` | ✅ 已完成（D-015 武器链） | `Scripts/player/ViewModel.gd` 的 `TOOL_MODELS` 映射：pitchfork（草叉，初始近战）/ pistol（手枪）/ rifle（步枪）/ watering_can（喷壶）；纯视觉，挂相机下，不属实体三层结构 |
+| 玩家 `ViewModel` | ✅ 已完成（D-015 武器链） | `Scripts/player/ViewModel.gd` 的 `TOOL_MODELS` 映射：pitchfork（草叉，初始近战）/ pistol（手枪）/ rifle（步枪）/ watering_can（喷壶）；纯视觉，挂相机下，不属实体三层结构；D-019：手枪 yaw +90°（枪口局部 +X → -Z） |
 
 ## 6. 回归守卫
 
