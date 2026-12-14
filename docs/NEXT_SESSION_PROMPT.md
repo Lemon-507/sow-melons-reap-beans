@@ -42,7 +42,7 @@
   - **测试**：新增 `m5_inventory_test`（377 断言，第 14 个测试）；`m5_tutorial_test` 适配（518）；`m3_coplant_test` 适配（224）；其余不变；全量 **14/14 PASS、1589 断言**（m1=4、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=139、m3_coplant=224、m3_loop=27、m4_ritual=29、m4_boss=10、m4_result=12、m5_run_flow=23、m5_tutorial=518、m5_inventory=377、arch_layers=89）。
 - 资产：无新增（D-022 未改 CREDITS）：Pistol / Assault_Rifle / Pitchfork / WateringCan / Carrot / CarrotCharacter / Pumpkin（CreativeTrio 霸主南瓜）/ Pumpkin（Quaternius 普通南瓜）/ Astronaut + Spaceship（Quaternius）/ Kenney spark_04 / kill_it.ogg。
 - 未开始：M4 Art Pass（用户亲手布局/重摆）；M5 其余打磨（动画、音频总线、MainMenu/PauseMenu 等）；M6（`build_exe.ps1` 尚未实测）。
-- 最近提交：见 HANDOFF「最近提交」（D-022 提交哈希记录在后续 docs(handoff) commit）。
+- 最近提交：`df17b20`(D-022 物品栏与选择性交付：RunState/InventoryPanel/F 交付/Tab/最低价值消耗/测试) `587ba74`(D-022 文档与交接) `a71593b`(D-021 提交哈希记录) `34ea0e4`(D-021 教程/阿豆/回收站替换) `2b052a6`(D-021 文档同步) `451ee6e`(D-019 植物改版) `da7a05b`(D-018 蘑菇) `602c2f8`(D-020 朝向，原记 D-019) `7c1b12f`(D-017) `14cf5c9`(D-015)。
 
 ## 接下来该做什么（先问用户再动手）
 1. **等用户对 D-022 的反馈/改文案**：文案全在 `Scripts/systems/TutorialDialogue.gd`；改后跑 `m5_tutorial_test`/`m5_inventory_test`（关键词断言可能需同步）、check + 14 测试。不要硬编码整段文案进测试。D-022 不改 D-019 数值/植物/武器/蘑菇逻辑（最低价值消耗除外，已定）。
