@@ -1,8 +1,11 @@
 extends Interactable
-## 小蘑菇（M3 改版经济，D-015；D-018 起改为靠近后按 E 采集，不再自动拾取）：
-## 地上随机刷新，背包计数（RunState.mushroom_count），D-021 起交给 NPC 阿豆（F 交付）每朵 20 金。
+## 小蘑菇（M3 改版经济，D-015；D-025 改为靠近后按 E 拾取实体物品）：
+## 地上随机刷新，E 拾取进 5 格物品栏（不堆叠，占 1 格，价值 20 金；D-025 起可交给阿豆 F 交付换钱）。
+## 满格/失败：toast 提示、实体留在原地（不移出分组、不 queue_free）；成功才移出 mushrooms/interactables 并 queue_free。
 ## 三层拆分：逻辑根 Area3D（碰撞层 2，可被瞄准/不影响移动）+ Visual 灰盒蘑菇（无碰撞）；
-## 继承 Interactable 接入玩家 InteractionComponent 的 E 交互（interaction_range 在场景里配置）。
+## 继承 Interactable 接入玩家 InteractionComponent 的 E 交互（interaction_range = 2.0 在场景里配置）。
+
+const FULL_TOAST := "物品栏已满（5/5），无法拾取"
 
 var _visual: Node3D = null
 var _collected: bool = false
@@ -22,21 +25,24 @@ func _process(delta: float) -> void:
 
 
 ## HUD 交互提示（由 InteractionComponent 在玩家进入 interaction_range 时读取）
+## → 按 E 拾取 蘑菇（价值 20 金）
 func get_prompt(_player: Node) -> String:
-	return "按 E 采集蘑菇（交给阿豆每朵 %d 金）" % RunState.MUSHROOM_PRICE
+	return RunState.format_pickup_prompt("mushroom", RunState.MUSHROOM_PRICE)
 
 
-## 按 E 采集：进背包并移除实体（D-018；不再靠近自动拾取）
+## 按 E 拾取：成功才入物品栏并移除实体（D-025；满格保持实体；重复同帧调用由 _collected 保护）
 func interact(_player: Node) -> void:
 	if _collected:
 		return
+	if get_tree().paused:
+		return
+	var slot := RunState.add_item("mushroom", RunState.MUSHROOM_PRICE)
+	if slot < 0:
+		show_toast(FULL_TOAST)
+		return
+	# 成功后才置位并立即退出分组，避免同一帧内被交互组件/刷新器重复计数
 	_collected = true
-	RunState.add_mushroom(1)
-	# 立即退出分组，避免同一帧内被交互组件/刷新器重复计数
 	remove_from_group("mushrooms")
 	remove_from_group("interactables")
-	show_toast("采集蘑菇 +1（背包 %d 朵，交给阿豆每朵 %d 金）" % [
-		RunState.mushroom_count,
-		RunState.MUSHROOM_PRICE,
-	])
+	show_toast(RunState.format_pickup_toast("mushroom", RunState.MUSHROOM_PRICE))
 	queue_free()

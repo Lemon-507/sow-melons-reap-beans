@@ -54,11 +54,44 @@
 .PARAMETER GuideGroup
   shot/调试用：置阶段累积标记 0..4（DevTools `--guide-group=<n>`；不自动冒泡，配合 -Interact 拍组 1–4 气泡/自动售货机锁定解锁）。
 
+.PARAMETER Seed
+  shot 时选中第一个对应种子槽（DevTools `--seed=<carrot|pumpkin|boss>`，可传完整 item_id；没有该种子则不改选中）。
+
+.PARAMETER Tool
+  shot 时选中第一个对应工具/武器槽（DevTools `--tool=<pitchfork|watering_can|pistol|rifle>`；没有则不改选中）。
+
+.PARAMETER UseTool
+  shot 时第 14 帧使用当前选中物品（DevTools `--use-tool`；D-025 起按选中物品执行：种地/浇水/射击/施肥/医疗包等）。
+
+.PARAMETER Harvest
+  shot 时第 18 帧再触发一次 E（DevTools `--harvest`；提前收割/查看怪物）。
+
+.PARAMETER Cores
+  shot 时授予 N 个基础核心（DevTools `--cores=<n>`，每个价值 150；逐件入 5 格物品栏）。
+
+.PARAMETER BossSeed
+  shot 时授予 1 个霸主种子并解锁（DevTools `--boss-seed`；顺带置强化核心已获得标记）。
+
+.PARAMETER Ritual
+  shot 时第 12 帧自动走新物品流程的霸主养育仪式并快进破土（DevTools `--ritual`；缺件补到空槽，补不进则警告跳过）。
+
 .PARAMETER GrantTools
-  shot 时授予工具（DevTools `--grant-tools=<id,id>`，如 "pistol,rifle"；自动选中最后一把新工具，可被 -Tool 覆盖）。
+  shot 时逐件授予工具/武器（DevTools `--grant-tools=<id,id>`，接受 pitchfork/watering_can/pistol/rifle；如 "pistol,rifle"；不 dedup，自动选中最后加入项，可被 -Tool 覆盖）。
 
 .PARAMETER GrantSeeds
-  shot 时授予种子（DevTools `--grant-seeds=<id>:<n>,...`，如 "carrot:2,pumpkin:1"；授予后若当前选中种子无库存则自动选中）。
+  shot 时逐件授予种子（DevTools `--grant-seeds=<id>:<n>,...`，如 "carrot:2,pumpkin:1,boss:1"；自动选中最后加入项，可被 -Seed 覆盖）。
+
+.PARAMETER GrantItems
+  shot 时按 item_id 授予物品（DevTools `--grant-items=<item_id[=value],...>`，支持全部 14 个 item_id，如 "pistol,carrot_seed" 或 "mushroom=30"；value 省略用 RunState 调试默认；超 5 格/未知项忽略并 WARNING；自动选中最后加入项）。
+
+.PARAMETER SelectSlot
+  shot 时选中物品栏槽位 1..5（DevTools `--select-slot=<n>`；空槽也可选；在全部授权与 -Seed/-Tool 之后最后应用）；0 表示不指定。
+
+.PARAMETER DropItem
+  shot 时第 20 帧丢弃当前选中物品（DevTools `--drop-item` → PlayerTool.debug_drop_item()；空槽/暂停无动作）。
+
+.PARAMETER DeliverItem
+  shot 时第 16 帧向阿豆交付当前选中物品（DevTools `--deliver-item` → PlayerTool.debug_deliver()；需在 interaction_range 内，否则无动作）。
 
 .PARAMETER Resolution
   shot 时窗口分辨率（默认 1280x720；可传 1920x1080 验证 HUD）。
@@ -105,9 +138,11 @@ param(
 
     [switch]$UseTool,
 
-    [switch]$Fertilize,
-
     [switch]$Harvest,
+
+    [switch]$DropItem,
+
+    [switch]$DeliverItem,
 
     [int]$Cores = 0,
 
@@ -130,6 +165,10 @@ param(
     [string]$GrantTools = '',
 
     [string]$GrantSeeds = '',
+
+    [string]$GrantItems = '',
+
+    [int]$SelectSlot = 0,
 
     [string]$Resolution = '1280x720',
 
@@ -460,7 +499,7 @@ function Run-Game {
 }
 
 function Run-Shot {
-    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [int]$AutoInteractCount = 0, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoFertilize, [switch]$AutoHarvest, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial, [int]$GuideGroupValue = -1, [string]$GrantTools = '', [string]$GrantSeeds = '', [string]$Resolution = '1280x720')
+    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [int]$AutoInteractCount = 0, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoHarvest, [switch]$AutoDropItem, [switch]$AutoDeliverItem, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial, [int]$GuideGroupValue = -1, [string]$GrantTools = '', [string]$GrantSeeds = '', [string]$GrantItems = '', [int]$SelectSlotValue = 0, [string]$Resolution = '1280x720')
 
     if ($Resolution -notmatch '^\d+x\d+$') {
         Write-Host ('非法 -Resolution: ' + $Resolution + '（应形如 1280x720）') -ForegroundColor Red
@@ -494,8 +533,9 @@ function Run-Shot {
     if ($SeedId) { [void]$args.Add('--seed=' + $SeedId) }
     if ($ToolId) { [void]$args.Add('--tool=' + $ToolId) }
     if ($AutoUseTool) { [void]$args.Add('--use-tool') }
-    if ($AutoFertilize) { [void]$args.Add('--fertilize') }
     if ($AutoHarvest) { [void]$args.Add('--harvest') }
+    if ($AutoDropItem) { [void]$args.Add('--drop-item') }
+    if ($AutoDeliverItem) { [void]$args.Add('--deliver-item') }
     if ($DemoCores -gt 0) { [void]$args.Add('--cores=' + $DemoCores) }
     if ($GiveBossSeed) { [void]$args.Add('--boss-seed') }
     if ($AutoRitual) { [void]$args.Add('--ritual') }
@@ -507,6 +547,8 @@ function Run-Shot {
     if ($GuideGroupValue -ge 0) { [void]$args.Add('--guide-group=' + $GuideGroupValue) }
     if ($GrantTools) { [void]$args.Add('--grant-tools=' + $GrantTools) }
     if ($GrantSeeds) { [void]$args.Add('--grant-seeds=' + $GrantSeeds) }
+    if ($GrantItems) { [void]$args.Add('--grant-items=' + $GrantItems) }
+    if ($SelectSlotValue -gt 0) { [void]$args.Add('--select-slot=' + $SelectSlotValue) }
 
     $result = Invoke-Godot -GodotArguments $args.ToArray() -LogName ('shot_' + $ShotName)
     Write-Host ("   exit={0}  {1}s  log={2}" -f $result.ExitCode, $result.Seconds, $result.Log)
@@ -547,7 +589,7 @@ Write-Host ''
 switch ($Command) {
     'check' { Run-Check -FrameCount $Frames -ScenePath $Scene }
     'run' { Run-Game -ScenePath $Scene }
-    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -AutoInteractCount $InteractCount -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial -GuideGroupValue $GuideGroup -GrantTools $GrantTools -GrantSeeds $GrantSeeds -Resolution $Resolution }
+    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -AutoInteractCount $InteractCount -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoHarvest:$Harvest -AutoDropItem:$DropItem -AutoDeliverItem:$DeliverItem -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial -GuideGroupValue $GuideGroup -GrantTools $GrantTools -GrantSeeds $GrantSeeds -GrantItems $GrantItems -SelectSlotValue $SelectSlot -Resolution $Resolution }
     'import' {
         $importRun = Run-ImportStep
         $issues = Get-LogIssues -Paths @($importRun.Log, $importRun.Stdout)

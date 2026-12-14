@@ -1,4 +1,4 @@
-# 素材清单与到货状态（ASSET_LIST，D-023 后；D-023 无新素材，CREDITS 不变）
+# 素材清单与到货状态（ASSET_LIST，D-025 后；D-025 新增医疗包 / 肥料两件 CC0 素材）
 
 > 用途：记录「用户下载 → `Assets/_inbox/` → 探针验收 → 复制到 `Assets/<类别>/` → CREDITS 登记」的到货状态与后续下载清单。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git，含 `.gdignore`），
@@ -6,26 +6,29 @@
 > 许可红线：只收 **CC0 / Public domain** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 > 关联：[CREDITS.md](../Assets/Licenses/CREDITS.md)（逐文件登记 + 必须展示的署名）· [ART_PIPELINE.md](ART_PIPELINE.md) · [ART_BIBLE.md](ART_BIBLE.md)。
 
-## 0. 当前到货与接入状态（2026-12-14，D-023 后；D-023 未新增素材）
+## 0. 当前到货与接入状态（2026-12-15，D-025 后）
 
-| 资产 | 作者 / 许可 | 用途（D-019 后） | 状态 |
+| 资产 | 作者 / 许可 | 用途（D-025 现状） | 状态 |
 |---|---|---|---|
-| `Pistol.glb` | Quaternius / Public domain（CC0） | **手枪** viewmodel（自动售货机 150 金；D-020 yaw +90°） | ✅ 已接入 |
-| `Assault_Rifle.glb` | Zsky / CC-BY 3.0 | **步枪** viewmodel（300 金 + 1 个基础核心；可长按连发） | ✅ 已接入 |
-| `Pitchfork.glb` | Poly by Google / CC-BY 3.0 | **草叉** viewmodel（初始近战；10 伤害/2.2m/0.6s） | ✅ 已接入 |
-| `WaterCan.glb` | Zoe XR / CC-BY 3.0 | **喷壶** viewmodel | ✅ 已接入 |
-| `Carrot.glb` | Poly by Google / CC-BY 3.0 | **胡萝卜** 4 阶段（600 tris；10s 成熟、早收 45） | ✅ 已接入（`PlotVisual/CarrotRoot`） |
-| `Pumpkin.glb`（Quaternius，`bvLvqnU1jX`） | Quaternius / Public domain（CC0） | **普通南瓜** 作物（644 tris、2 材质、无贴图/动画；成熟高归一到 0.9m） | ✅ 2026-12-14 到货并接入（`PlotVisual/PumpkinRoot` 运行时加载） |
+| `Pistol.glb` | Quaternius / Public domain（CC0） | **手枪** viewmodel（自动售货机 150 金；D-020 yaw +90°；D-025 选中后按左键点按射击） | ✅ 已接入 |
+| `Assault_Rifle.glb` | Zsky / CC-BY 3.0 | **步枪** viewmodel（自动售货机 300 金 + 栏内 1 个基础核心；可长按连发；D-025 选中后按左键使用） | ✅ 已接入 |
+| `Pitchfork.glb` | Poly by Google / CC-BY 3.0 | **草叉** viewmodel（自动售货机 20 金；10 伤害/2.2m/0.6s；D-025 初始 5 格空、不再自带，选中后按左键近战） | ✅ 已接入 |
+| `WaterCan.glb` | Zoe XR / CC-BY 3.0 | **喷壶** viewmodel（自动售货机 20 金；D-025 选中后按左键给 2m 内作物浇水） | ✅ 已接入 |
+| `Carrot.glb` | Poly by Google / CC-BY 3.0 | **胡萝卜** 4 阶段（600 tris；10s 成熟、早收 45）；D-025 起收获的胡萝卜作为物品入 5 格物品栏，可交付阿豆换 45 金 | ✅ 已接入（`PlotVisual/CarrotRoot`）；D-025 起 HUD 图标复用为 `carrot_seed` 图标 |
+| `Pumpkin.glb`（Quaternius，`bvLvqnU1jX`） | Quaternius / Public domain（CC0） | **普通南瓜** 作物（644 tris、2 材质、无贴图/动画；成熟高归一到 0.9m）；D-025 起 `pumpkin_seed` HUD 图标复用本模型 | ✅ 2026-12-14 到货并接入（`PlotVisual/PumpkinRoot` 运行时加载） |
 | `CarrotCharacter.glb` | Polygonal Mind / Public domain（CC0） | **萝卜怪 / 强化萝卜怪**（3272 tris、1 贴图；强化怪放大 1.25× + 橙红染色） | ✅ 已接入 |
-| `Pumpkin.glb`（CreativeTrio，`XYPzyxSw3c`） | CreativeTrio / Public domain（CC0） | **霸主南瓜** BOSS（711 tris、1 贴图；自动归一 2.6m） | ✅ 已接入 |
-| `Astronaut.glb`（Quaternius，`zbtPq4dOJL`） | Quaternius / Public domain（CC0） | **NPC「阿豆」** 视觉（D-021；7938 tris、2 网格、18 动画；运行时加载归一 1.85m、默认 Idle 站姿、隐藏随包 Pistol、面向出生点） | ✅ 2026-12-14 到货并接入（`GuideNPCVisual`） |
+| `Pumpkin.glb`（CreativeTrio，`XYPzyxSw3c`） | CreativeTrio / Public domain（CC0） | **霸主南瓜** BOSS（711 tris、1 贴图；自动归一 2.6m）；D-025 起 `boss_seed` HUD 图标复用 Boss/Pumpkin 副本 | ✅ 已接入 |
+| `Astronaut.glb`（Quaternius，`zbtPq4dOJL`） | Quaternius / Public domain（CC0） | **NPC「阿豆」** 视觉（D-021；7938 tris、2 网格、18 动画；运行时加载归一 1.85m、默认 Idle 站姿、隐藏随包 Pistol、面向出生点；D-025 起 F 直接交付选中物品） | ✅ 2026-12-14 到货并接入（`GuideNPCVisual`） |
 | `Spaceship.glb`（Quaternius，`Jqfed124pQ`） | Quaternius / Public domain（CC0） | **坠毁货船「瓜豆号」** 视觉（D-021；2814 tris、1 网格、0 动画；运行时加载归一 4.6m、半埋/倾斜；碰撞单独在 `CrashedShip/Collision`） | ✅ 2026-12-14 到货并接入（`CrashedShipVisual`） |
+| **`FirstAidKit.glb`**（Quaternius，`wP00rePSRD`，D-025 新到货） | **Quaternius / Public domain（CC0）** | **医疗包**（D-025：自动售货机 30 金；HUD 物品栏 3D 图标 + `ItemPickup` 地面 3D 掉落模型；选中后按左键回复 50 HP、满血拒绝不消耗；探针 754 tris、3 材质 Red/Black/White、无贴图/无动画；原始 AABB 最长边约 0.0079m，由 AABB 归一） | ✅ 2026-12-15 到货并接入（`Assets/Models/Items/Medkit/FirstAidKit.glb`） |
+| **`FertilizerBag.glb`**（Quaternius，`rJuZexcuhU`，D-025 新到货） | **Quaternius / Public domain（CC0）** | **肥料**（D-025：自动售货机 10 金；HUD 物品栏 3D 图标 + `ItemPickup` 地面 3D 掉落模型；选中后按左键对 2m 内作物施肥 +15 品质、每株最多 2 次、成功才消耗；探针 280 tris、2 材质 Bag/Bag_Inside、无贴图/无动画；原始 AABB 最长边约 0.002m，由 AABB 归一） | ✅ 2026-12-15 到货并接入（`Assets/Models/Items/Fertilizer/FertilizerBag.glb`） |
 | Kenney Particle Pack 1.1 `spark_04.png` | Kenney / CC0 1.0 | 击杀 VFX（KillBurst） | ✅ 已接入 |
 | Kenney Voiceover Pack: Fighter `kill_it.ogg` | Kenney / CC0 1.0 | 击杀确认音占位 | ✅ 已接入（M5 换正式音效） |
 
-> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship）；
+> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship + 2026-12-15 新增 First Aid Kit / Bag Open）；
 > 所有已接入素材逐件登记于 [CREDITS.md](../Assets/Licenses/CREDITS.md)，二进制文件留在本地 `Assets/` / 网盘（D-003 不入 git）。
-> D-023 的 2D 阿豆气泡（`SpeechBubble`）为纯 UI，沿用现有深色面板 + 橙金描边与中文字体，**无新外部素材**（CREDITS 不变）；自动售货机面板沿用既有 UI 素材与主题。
+> D-023 的 2D 阿豆气泡（`SpeechBubble`）为纯 UI，沿用现有深色面板 + 橙金描边与中文字体，无新外部素材；自动售货机面板沿用既有 UI 主题与样式（`ShopTerminal` 外观不改）。
+> D-025 的 `Vending Machine by J-Toastie`（CC-BY 3.0）已下载但**未使用、未接入、未登记 CREDITS**，留在 `Assets/_inbox/`，留待 M4 评估（见 §6）。
 
 ## 1. 风格路线（已冻结，D-013）
 
@@ -37,13 +40,14 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 ① 玩家枪 viewmodel（Pistol）② 胡萝卜 4 阶段（Carrot）③ 萝卜怪（CarrotCharacter）④ 击杀 VFX（Kenney spark_04）+ 1 音效（Kenney kill_it.ogg）。
 四件套管线验证见 [ART_PIPELINE.md](ART_PIPELINE.md)；D-019 后胡萝卜成为正式作物（10s 成熟 / 早收 45），豆怪正名萝卜怪，新增强化萝卜怪外观（复用 CarrotCharacter）。
 
-## 3. M3 / D-019 到货结论
+## 3. M3 / D-019 / D-025 到货结论
 
-- **武器链**：草叉（Pitchfork）→ 手枪（Pistol）→ 步枪（Assault_Rifle）+ 喷壶（WaterCan）已齐。
+- **武器链**：草叉（Pitchfork）→ 手枪（Pistol）→ 步枪（Assault_Rifle）+ 喷壶（WaterCan）已齐；D-025 起草叉/喷壶也由自动售货机各 20 金出售、初始 5 格全空。
 - **作物**：胡萝卜（Carrot）+ 普通南瓜（Quaternius Pumpkin）已齐；普通模型与霸主南瓜（CreativeTrio，2.6m）区分明显。
 - **怪物**：萝卜怪 / 强化萝卜怪复用 CarrotCharacter；强化怪由视觉层只读 kind 区分（1.25× + 橙红染色）。
 - **BOSS**：霸主南瓜（CreativeTrio Pumpkin）。
 - **D-021 阿豆/飞船**：Astronaut（阿豆）与 Spaceship（瓜豆号）已到货并接入；交付由阿豆接管。**D-023**：阿豆改 2D 气泡阶段对话（视觉为 UI，无新素材）；自动售货机沿用既有 UI 主题。
+- **D-025 新到货**：`FirstAidKit.glb`（医疗包，Quaternius，CC0）与 `FertilizerBag.glb`（肥料，Quaternius，CC0）已到货并接入 HUD 物品栏图标与 `ItemPickup` 地面 3D 模型（`Assets/Models/Items/{Medkit,Fertilizer}/`）。`Vending Machine by J-Toastie`（CC-BY 3.0）已下载但未使用、未接入、不登记 CREDITS，留待 M4。
 - **仍需用户**：环境套件（P0，用户暂缓，M4 布局前下载）；害虫低模（可选，当前 Pest 为灰盒红球）；可选普通南瓜替换。
 
 ## 4. 下载与交付规格（减少返工）
@@ -64,20 +68,21 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 ## 5. 到货后 AI 做什么
 
 - 用 `tools/probe_glb.gd` 对每件资产做 headless 只读验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / AABB 尺寸；新模型同时确认三角面/材质/贴图预算）；
-- 复制到 `Assets/<类别>/` → `dev.ps1 import` → 运行时加载/归一到目标尺寸 → 接入 Visual 包装层（三层契约，见 [ARCH_LAYERS.md](ARCH_LAYERS.md)）；
+- 复制到 `Assets/<类别>/` → `dev.ps1 import` → 运行时加载/归一到目标尺寸 → 接入 Visual 包装层或 HUD/ItemPickup（三层契约，见 [ARCH_LAYERS.md](ARCH_LAYERS.md)）；
 - 在 [CREDITS.md](../Assets/Licenses/CREDITS.md) 逐件登记并更新署名段；
-- 截图验收（`dev.ps1 shot` / `Tests/_tmp` 探针）→ check + 全量 14 测试回归 → commit。
+- 截图验收（`dev.ps1 shot` / `Tests/_tmp` 探针）→ check + 全量 15 测试回归 → commit。
 
 ## 6. 待下载清单（用户按需）
 
 | 优先级 | 类别 | 需求 | 候选（需逐条核实许可） | 状态 |
 |---|---|---|---|---|
-| P0 | 环境套件 | 地面/围栏/高台/掩体/自动售货机/飞船停靠区/装饰 一套（低模平色）；交付/对话由阿豆负责，不再需要旧交付站模型 | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | ⏸ 用户暂缓（M4 布局前再下载） |
+| P0 | 环境套件 | 地面/围栏/高台/掩体/自动售货机/飞船停靠区/装饰 一套（低模平色）；交付/对话由阿豆负责，不再需要旧交付点模型 | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | ⏸ 用户暂缓（M4 布局前再下载） |
 | P1（可选） | 害虫模型 | 小虫/甲虫低模（当前 Pest 为灰盒红球） | Kenney / Poly Pizza CC0 | 待定 |
 | P2（M5） | UI 套件 + 字体 | Kenney UI Pack（CC0）+ Google Fonts（OFL） | Kenney、Google Fonts | M5 |
 | P2（M5） | 正式音效 + 音乐 | 射击/受击/回收/UI/农务 等 ~25 音效 + 循环音乐（CC0） | Kenney Audio（CC0）、Freesound 筛 CC0 | M5 |
 | — | HDRI / 天空 / 光照贴图 | M4 光照用 | Poly Haven（CC0） | M4 |
 | — | 普通南瓜替换（可选） | 若现有 Quaternius Pumpkin 不满意，可换同风格 CC0/CC-BY 普通南瓜 | Poly Pizza / Quaternius | 当前已用 Quaternius |
 | — | NPC/飞船替换（可选） | 若现有 Astronaut/Spaceship 不满意，可换同风格 CC0/CC-BY 低模（注意 NPC 需要可用的 Idle 站姿） | Poly Pizza / Quaternius | 当前已用 Quaternius；可替换 |
+| — | 自动售货机外观（D-025 已下载未使用） | `Vending Machine by J-Toastie`（CC-BY 3.0，`Assets/_inbox/Vending Machine by J-Toastie - ZhziWexNWk.glb`） | Poly Pizza（https://poly.pizza/m/ZhziWexNWk） | 已下载未使用；未接入、不入 CREDITS，留待 M4 评估；当前 `ShopTerminal` 外观不改 |
 
 **注意**：环境套件按类别一批一批下；风格不符的宁可换件（D-013）。用户下载到 `Assets/_inbox/<pack名>/` + `SOURCE.txt` 后通知 AI。

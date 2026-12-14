@@ -83,9 +83,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		)
 		if head:
 			head.rotation.x = _pitch
-	elif event.is_action_pressed("seed_cycle"):
-		# Q：在已拥有的种子之间循环（HUD 实时显示）
-		RunState.cycle_seed()
 	elif event.is_action_pressed("ui_cancel"):
 		# 临时开发用：M1 还没有 UI，按 ESC 切换鼠标捕获，方便离开窗口。
 		# 自动售货机等 UI 接入后由 UI 接管鼠标可见性。

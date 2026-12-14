@@ -1,21 +1,23 @@
 extends Interactable
-## NPC「阿豆」（D-021 接管交付；D-022 F 打开交付面板；D-023 改为 2D 头顶气泡阶段对话）
+## NPC「阿豆」（D-021 接管交付；D-023 改为 2D 头顶气泡阶段对话；D-025 F 改为直接交付当前选中物品）
 ##
-## D-023 口径：
+## D-023/D-025 口径：
 ## - E：只操作气泡/结算（旧对话面板已删除）。气泡隐藏时显示当前组当前句（不前进）；气泡显示中 → 下一句（组内循环回第 1 句）。
 ##   首次在阿豆旁按 E 置 RunState.guide_met=true（自动首显不算聊过）。不暂停、不改鼠标、不切输入模式。
 ## - 气泡：2D 头顶投影（SpeechBubble；锚点 BubbleAnchor ~2.3m）；玩家在 bubble_visible_range 内才显示；
-##   离开范围 / 自动售货机·物品栏·结算任一暂停面板打开 / 死亡（失败结算）/ 切场景 → 隐藏；不设超时；隐藏不清句子进度。
+##   离开范围 / 自动售货机·结算任一暂停面板打开 / 死亡（失败结算）/ 切场景 → 隐藏；不设超时；隐藏不清句子进度。
 ##   阿豆不在镜头内/相机后方 → 只是投影隐藏（逻辑 active 保留）；此时按 E 不跳过未读句，转向阿豆后自动可见。
 ## - 自动首显：新进程开局约 0.75s 显示组 0 第 1 句（不暂停、可走开；只发生一次；R 重开不自动显示）。
 ##   headless 与 --shot 默认跳过；--tutorial 强制；测试可 allow_headless_auto_open=true。
-## - 组切换：RunState.get_guide_group() 变化 → 句子进度归 0、隐藏气泡；除“交付面板关闭后组 0→1 且在范围内”
+## - 组切换：RunState.get_guide_group() 变化 → 句子进度归 0、隐藏气泡；除“交付蘑菇后组 0→1 且在范围内”
 ##   自动显示组 1 第 1 句外，其余组切换只亮头顶「!」，等玩家按 E。
 ## - 头顶「!」（Marker Label3D）：RunState.has_unread_guide_content() 且气泡未显示时可见；
 ##   自动首显后 guide_met 仍 false → 气泡隐藏/离开后「!」仍亮，直到首次按 E；阶段 4 保持到通关结算打开。
 ## - 阶段 4（boss_defeated）：E 显示最后一句（提示“按 E 结算 ▸”）；再按 E → 隐藏气泡并打开 ResultPanel（open()；
 ##   置 boss_result_shown）；ESC 关闭后可重复（E 显示最后一句 → E 再开结算）。
-## - F：secondary_interact() → 打开 InventoryPanel 交付模式（D-022 不变）；deliver() 仅兼容/调试。
+## - F：secondary_interact() → 直接交付当前选中物品（RunState.deliver_selected_item()）；不打开面板、不暂停、不改鼠标。
+##   成功/空槽/不可交付只 toast；不检查与阿豆距离（PlayerTool 的 F 入口负责 ≤ interaction_range）。
+## - 组 0→1 自动显示：监听 RunState.mushroom_delivered（交付蘑菇成功时 emit），不再依赖任何面板关闭。
 ## 三层拆分（D-008）：逻辑根（本脚本）+ Visual 子场景（Astronaut + AnimationPlayer，无碰撞）+
 ## 碰撞（StaticBody3D/CollisionShape3D，layer 1）+ 锚点 + VisualController；本脚本不操作 Visual 内部动画/网格。
 ## 气泡属 UI 层（SpeechBubble，CanvasLayer），本脚本只通过其公开方法更新文本/目标。
@@ -29,10 +31,12 @@ extends Interactable
 
 const HINT_CONTINUE := "按 E 继续 ▸"
 const HINT_SETTLE := "按 E 结算 ▸"
-const PROMPT_NORMAL := "按 E 与%s对话 · 按 F 交付核心/蘑菇"
-const PROMPT_CONTINUE := "按 E 继续 · 按 F 交付核心/蘑菇"
-const PROMPT_SETTLE := "按 E 结算 · 按 F 交付核心/蘑菇"
+const PROMPT_NORMAL := "按 E 与%s对话 · 按 F 交付选中物品"
+const PROMPT_CONTINUE := "按 E 继续 · 按 F 交付选中物品"
+const PROMPT_SETTLE := "按 E 结算 · 按 F 交付选中物品"
 const RESULT_PANEL_MISSING_TOAST := "结算面板未加载（场景缺少 ResultPanel）"
+const DELIVER_EMPTY_TOAST := "请先选中要交付的物品（1-5 选择物品栏）"
+const DELIVER_NOT_DELIVERABLE_TOAST := "%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）"
 
 var _marker: Label3D = null
 var _speech_bubble: Node = null
@@ -43,20 +47,17 @@ var _group: int = 0
 var _sentence_index: int = 0
 ## 气泡是否逻辑显示（= SpeechBubble.visible；headless/离屏时内层内容安全隐藏但逻辑仍为 true）
 var _bubble_active: bool = false
-## 交付面板：打开时记录当时组号；关闭时若组 0→1 且仍在范围内，自动显示组 1 第 1 句（Q7）
-var _inventory_panel: Node = null
-var _group_at_inventory_open: int = -1
 
 
 func _ready() -> void:
 	super._ready()
 	add_to_group("guide_npc")
-	# 暂停（打开自动售货机/物品栏/结算等）时仍需隐藏气泡/刷新「!」；本节点不暂停游戏、不改鼠标
+	# 暂停（打开自动售货机/结算等）时仍需隐藏气泡/刷新「!」；本节点不暂停游戏、不改鼠标
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_marker = get_node_or_null("Marker") as Label3D
 	_group = RunState.get_guide_group()
 	_refresh_marker()
-	_ensure_inventory_connection.call_deferred()
+	_ensure_mushroom_connection()
 	_auto_show_initial.call_deferred()
 
 
@@ -110,40 +111,32 @@ func interact(_player: Node) -> void:
 	_refresh_marker()
 
 
-## F（次级交互，D-022）：打开物品栏交付模式（不直接卖光）；返回 true 表示已处理（PlayerTool 不再走施肥）。
-## 无可卖物时不打开面板，toast 提示；找不到 InventoryPanel 时 toast 提示。
+## F（D-025）：直接交付当前选中物品（不打开任何面板、不暂停、不改鼠标）。
+## 暂停或有阻挡面板时返回 false（不动作）；其余情况返回 true（无论成功/空槽/不可交付，均只 toast、不改数据）。
+## 不检查与阿豆距离、不要求自己是最近可交互对象（由 PlayerTool 的 F 入口判定距离 ≤ interaction_range）。
 func secondary_interact(_player: Node) -> bool:
-	if RunState.core_count() + RunState.elite_core_count() + RunState.mushroom_count <= 0:
-		show_toast("背包里没有核心或蘑菇（打怪掉核心 / 地上采蘑菇）")
+	if not is_inside_tree():
+		return false
+	if get_tree().paused or _blocking_panel_open():
+		return false
+	var result: Dictionary = RunState.deliver_selected_item()
+	if bool(result.get("ok", false)):
+		Sfx.play_recycle()
+		show_toast("交付 %s：+%d 金（当前金币 %d）" % [
+			str(result.get("name", "")),
+			int(result.get("value", 0)),
+			int(result.get("gold_after", RunState.gold)),
+		])
+		# 非蘑菇可交付物（核心/作物）可能让组号上升：同步组号/收起气泡/刷新「!」；
+		# 蘑菇交付的组 0→1 自动显示由 _on_mushroom_delivered 处理（此处 _group 已是 1，不会重复动作）。
+		_sync_group()
+		_refresh_marker()
 		return true
-	var inventory := get_tree().get_first_node_in_group("inventory_panel")
-	if inventory == null or not inventory.has_method("open_deliver"):
-		show_toast("物品栏面板未加载（场景缺少 InventoryPanel）")
+	if str(result.get("reason", "")) == "empty":
+		show_toast(DELIVER_EMPTY_TOAST)
 		return true
-	var opened := bool(inventory.call("open_deliver"))
-	if not opened:
-		show_toast("无法打开交付面板（可能有其它面板打开）")
+	show_toast(DELIVER_NOT_DELIVERABLE_TOAST % str(result.get("name", "")))
 	return true
-
-
-## D-021 旧“一次卖光”入口：仅保留为兼容/调试用（F 不调用；出售统一走 InventoryPanel → deliver_selected）。
-func deliver(_player: Node = null) -> Dictionary:
-	var result: Dictionary = RunState.deliver_cores_and_mushrooms()
-	var normal_count := int(result.get("normal_count", 0))
-	var elite_count := int(result.get("elite_count", 0))
-	var mushroom_count := int(result.get("mushroom_count", 0))
-	if normal_count <= 0 and elite_count <= 0 and mushroom_count <= 0:
-		show_toast("背包里没有核心或蘑菇（打怪掉核心 / 地上采蘑菇）")
-		return result
-	Sfx.play_recycle()
-	show_toast("交付 基础核心 %d + 强化核心 %d + 蘑菇 %d：+%d 金（当前金币 %d）" % [
-		normal_count,
-		elite_count,
-		mushroom_count,
-		int(result.get("gold", 0)),
-		RunState.gold,
-	])
-	return result
 
 
 # ================================================================ 状态同步（组切换 / 范围 / 面板 / 「!」）
@@ -154,12 +147,12 @@ func refresh_state() -> void:
 		return
 	_find_player()
 	_find_bubble()
-	_ensure_inventory_connection()
+	_ensure_mushroom_connection()
 	_sync_group_and_overlays()
 	_refresh_marker()
 
 
-## 当前组变化时：句子进度归 0、隐藏气泡；不自动显示（组 1 的自动显示只由交付面板关闭触发）
+## 当前组变化时：句子进度归 0、隐藏气泡；不自动显示（组 1 的自动显示只由蘑菇交付信号触发）
 func _sync_group() -> void:
 	var current := RunState.get_guide_group()
 	if current == _group:
@@ -171,12 +164,8 @@ func _sync_group() -> void:
 
 func _sync_group_and_overlays() -> void:
 	_sync_group()
-	# 交付面板可能已经可见但 opened 信号尚未被记到（例如连接稍晚）：补记打开时组号
-	if _inventory_panel != null and is_instance_valid(_inventory_panel) and bool(_inventory_panel.get("visible")):
-		if _group_at_inventory_open < 0:
-			_group_at_inventory_open = _group
 	if _is_blocked():
-		# 任意暂停面板（自动售货机/物品栏/交付/结算）或树暂停 → 隐藏并收起气泡（进度保留；关闭后不自动恢复）
+		# 任意暂停面板（自动售货机/结算）或树暂停 → 隐藏并收起气泡（进度保留；关闭后不自动恢复）
 		if _bubble_active:
 			_set_bubble_active(false)
 		return
@@ -196,7 +185,7 @@ func _is_blocked() -> bool:
 func _blocking_panel_open() -> bool:
 	if not is_inside_tree():
 		return false
-	for group_name in ["shop_panel", "inventory_panel", "result_panel"]:
+	for group_name in ["shop_panel", "result_panel"]:
 		var panel := get_tree().get_first_node_in_group(group_name)
 		if panel != null and bool(panel.get("visible")):
 			return true
@@ -317,46 +306,35 @@ func is_npc_in_camera_view() -> bool:
 	return Rect2(Vector2.ZERO, view_size).grow(48.0).has_point(center_screen)
 
 
-# ================================================================ 交付面板联动（Q7：组 0→1 自动首显）
+# ================================================================ 蘑菇交付联动（组 0→1 自动首显；D-025）
 
-func _ensure_inventory_connection() -> void:
+## 连接 RunState.mushroom_delivered（防重复连接）；RunState 是 autoload，连接在 GuideNPC 释放时自动断开
+func _ensure_mushroom_connection() -> void:
 	if not is_inside_tree():
 		return
-	var inventory := get_tree().get_first_node_in_group("inventory_panel")
-	if inventory == null or inventory == _inventory_panel:
-		return
-	_inventory_panel = inventory
-	if _inventory_panel.has_signal("opened") and not _inventory_panel.is_connected("opened", _on_inventory_opened):
-		_inventory_panel.connect("opened", _on_inventory_opened)
-	if _inventory_panel.has_signal("closed") and not _inventory_panel.is_connected("closed", _on_inventory_closed):
-		_inventory_panel.connect("closed", _on_inventory_closed)
+	if not RunState.mushroom_delivered.is_connected(_on_mushroom_delivered):
+		RunState.mushroom_delivered.connect(_on_mushroom_delivered)
 
 
-func _on_inventory_opened() -> void:
-	# 交付/查看面板打开：记录当时组号，并立即收起气泡（暂停面板期间隐藏）
-	_group_at_inventory_open = RunState.get_guide_group()
-	_sync_group()
-	if _bubble_active:
-		_set_bubble_active(false)
-	_refresh_marker()
-
-
-func _on_inventory_closed() -> void:
+## 交付蘑菇成功（RunState.deliver_selected_item 置 guide_mushroom_delivered 并 emit）：
+## - 此前 _group == 0 且当前组为 1、未被暂停/面板挡住、玩家在气泡范围内 → 自动显示组 1 第 1 句
+##   （_show_current_sentence 置已读并让气泡逻辑 active；阿豆不在镜头内仍只做投影隐藏；guide_met 保持 false）。
+## - 否则：组变化则同步组、句子归 0、收气泡；只按未读条件亮「!」（在范围但被挡/不在范围不显示）。
+## - _group 已是 1 时再次卖蘑菇不重复自动显示；只卖核心/作物不 emit 该信号（不进入这里）。
+func _on_mushroom_delivered() -> void:
 	if not is_inside_tree():
 		return
 	var current := RunState.get_guide_group()
+	if _group == 0 and current == 1 and not _is_blocked() and is_player_in_bubble_range():
+		_group = 1
+		_sentence_index = 0
+		_show_current_sentence()
+		return
 	if current != _group:
 		_group = current
 		_sentence_index = 0
 		_set_bubble_active(false)
-	# Q7：交付面板关闭后，若组 0→1 且玩家仍在阿豆旁、无任何暂停/面板 → 自动显示组 1 第 1 句；
-	# 不在范围或面板打开 → 不显示，只亮「!」。其他路径的组切换不自动显示。
-	if current == 1 and _group_at_inventory_open == 0 and RunState.guide_mushroom_delivered and not _is_blocked() and is_player_in_bubble_range():
-		_group = 1
-		_sentence_index = 0
-		_show_current_sentence()
-	else:
-		_refresh_marker()
+	_refresh_marker()
 
 
 # ================================================================ 首次自动显示
@@ -369,7 +347,7 @@ func _auto_show_initial() -> void:
 		return
 	if _should_skip_auto_open():
 		return
-	# 先等一帧，确保 Level01 的 Player / SpeechBubble / InventoryPanel 都已进树
+	# 先等一帧，确保 Level01 的 Player / SpeechBubble 都已进树
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return

@@ -1,8 +1,8 @@
 class_name ItemIcon3D
 extends Control
-## D-024 HUD 3D 微缩图标组件（纯 UI 展示，不属于实体/玩法层；不改任何玩法数值/逻辑）
+## HUD 3D 微缩图标组件（D-024 引入；D-025 扩展到 14 个 item_id；纯 UI 展示，不属于实体/玩法层；不改任何玩法数值/逻辑）
 ##
-## 用途：HUD 槽位内显示物品的静态 3D 小图标。父级用 anchors 把本控件铺满槽位内边距；
+## 用途：HUD 5 格物品栏槽位内显示物品的静态 3D 小图标。父级用 anchors 把本控件铺满槽位内边距；
 ## 本控件不设置自身尺寸、不拦截输入（自身与全部子 Control 均 MOUSE_FILTER_IGNORE）。
 ##
 ## 懒加载：只有 HUD 调用 setup(item_id) 时才 load 模型并创建 SubViewport / 相机 / 灯光；
@@ -64,15 +64,17 @@ const RIM_LIGHT_COLOR := Color(0.82, 0.88, 1.0, 1.0)
 const RIM_LIGHT_ENERGY: float = 0.50
 const RIM_LIGHT_TRAVEL := Vector3(0.50, -0.60, 0.70)
 
-## 物品 → 静态姿势与取景配置（只复用本地已有 GLB，不新增素材）。
+## 物品 → 静态姿势与取景配置（D-025：14 个 item_id；11 个模型路径含复用，3 个空路径走 2D Fallback）。
 ## 字段：
-##   path     模型 res:// 路径（运行时 ResourceLoader.exists + load 检查，失败走 Fallback）
+##   path     模型 res:// 路径（运行时 ResourceLoader.exists + load 检查，失败/空路径走 Fallback）
 ##   yaw      模型绕 Y 旋转（度）——调整物品在统一 3/4 视角下的正面朝向
 ##   pitch    模型绕 X 旋转（度）——枪械轻微俯仰 / 让长枪斜向更饱满
 ##   roll     模型绕 Z 旋转（度）——画面内斜放/倾斜
-##   fill     最大投影边占视口比例（留白 = (1 - fill) / 2）
+##   fill     最大投影边占视口比例（留白 = (1 - fill) / 2；种子明显小于收获物）
 ##   exposure 该物品的灯光增益（只补偿深色材质：手枪/步枪固有色偏暗，提亮后与其它图标观感一致）
-##   symbol   2D 占位块里显示的简单符号/文字
+##   symbol   2D 占位块里显示的简单符号/文字（模型加载失败或空路径时显示；mushroom=菇 / base_core=核 / elite_core=强）
+## 既有 4 武器与 carrot/pumpkin 的原配置保持不变；新素材原始 AABB 极小（FirstAidKit≈0.008m、FertilizerBag≈0.002m），
+## 由取景逻辑按实际投影包围自动归一缩放，不依赖原始模型单位。
 const ITEM_CONFIGS: Dictionary = {
 	# 草叉：模型长轴原沿 Z、平放；利用统一 3/4 视角直接斜放（不额外旋转），叉齿朝左下、握柄朝右上。
 	"pitchfork": {
@@ -135,6 +137,87 @@ const ITEM_CONFIGS: Dictionary = {
 		"fill": 0.88,
 		"exposure": 0.86,
 		"symbol": "瓜",
+	},
+	# 胡萝卜种子（D-025）：复用胡萝卜模型，朝向/曝光与 carrot 一致；fill 0.68 明显小于收获物 0.88（槽内更小 + 角标「种」区分）。
+	"carrot_seed": {
+		"path": "res://Assets/Models/Crops/Carrot/Carrot.glb",
+		"yaw": 24.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.68,
+		"exposure": 1.0,
+		"symbol": "萝种",
+	},
+	# 南瓜种子（D-025）：复用南瓜模型，朝向/曝光与 pumpkin 一致；fill 0.68 明显小于收获物 0.88。
+	"pumpkin_seed": {
+		"path": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
+		"yaw": 10.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.68,
+		"exposure": 0.86,
+		"symbol": "瓜种",
+	},
+	# 霸主种子（D-025）：霸主南瓜模型（Boss/Pumpkin）；Y 向上、朝向近似作物南瓜（+Z 为正面），
+	# yaw=10° 保留 3/4 角度；fill 0.70（种子类，明显小于收获物 0.88）。
+	"boss_seed": {
+		"path": "res://Assets/Models/Boss/Pumpkin/Pumpkin.glb",
+		"yaw": 10.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.70,
+		"exposure": 1.0,
+		"symbol": "霸种",
+	},
+	# 肥料袋（D-025 新素材）：原始 AABB 约 0.002m，按 AABB 自动归一；yaw 微转露出袋口与正面。
+	"fertilizer": {
+		"path": "res://Assets/Models/Items/Fertilizer/FertilizerBag.glb",
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.80,
+		"exposure": 1.0,
+		"symbol": "肥",
+	},
+	# 医疗包（D-025 新素材）：原始 AABB 约 0.008m，按 AABB 自动归一；yaw 微转展示急救箱正面。
+	"medkit": {
+		"path": "res://Assets/Models/Items/Medkit/FirstAidKit.glb",
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.80,
+		"exposure": 1.0,
+		"symbol": "医",
+	},
+	# 蘑菇（D-025）：不加载 GLB，空路径 → setup 返回 false → 2D Fallback 显示「菇」（不再显示 ?）。
+	"mushroom": {
+		"path": "",
+		"yaw": 0.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.80,
+		"exposure": 1.0,
+		"symbol": "菇",
+	},
+	# 基础核心（D-025）：不加载 GLB，空路径 → 2D Fallback 显示「核」。
+	"base_core": {
+		"path": "",
+		"yaw": 0.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.80,
+		"exposure": 1.0,
+		"symbol": "核",
+	},
+	# 强化核心（D-025）：不加载 GLB，空路径 → 2D Fallback 显示「强」。
+	"elite_core": {
+		"path": "",
+		"yaw": 0.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.80,
+		"exposure": 1.0,
+		"symbol": "强",
 	},
 }
 

@@ -1,11 +1,13 @@
 extends Interactable
-## 种植地块（D-019：胡萝卜 / 南瓜 / 套种混种体；三层拆分 D-008）
+## 种植地块（D-019：胡萝卜 / 南瓜 / 套种混种体；D-025：选中物品 + 左键种植/套种，E 只收获）
 ##
 ## 普通地块 2x2m 单株，霸主南瓜地 3x3m 专用（BossPlot.gd 负责养育仪式）。
 ## 逻辑在 CropGrowth（纯 RefCounted）：单 CropGrowth 承载「单作物 / 混种体」两种形态
 ## （混种体 = 南瓜的 CropGrowth + co_planted，等效一株：单进度 / 单份水肥虫 / 单份品质）。
-## 本脚本只做：推进时间、E/F/浇水交互、吃种子与肥料、生成怪物/核心、发视觉信号、HUD 提示。
-## 逻辑只发信号；视觉由 VisualController → PlotVisual 读取 get_visual_state() 驱动（只读）。
+## 本脚本只做：推进时间、E 收获 / 左键 use_seed、浇水/施肥入口、生成怪物/核心、发视觉信号、HUD 提示。
+## D-025：不再持有独立的种子/肥料计数；种植/套种由 use_seed(当前选中种子) 驱动，
+## 施肥成功才消耗当前选中肥料，收获把作物放进物品栏（不再直接加金币）；E 只在作物可收获时收获，
+## 其余状态仅提示、不推进。逻辑只发信号；视觉由 VisualController → PlotVisual 读取 get_visual_state() 驱动（只读）。
 
 const PEST_SCENE := preload("res://Scenes/Props/Pest.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -14,6 +16,13 @@ const CORE_SCENE := preload("res://Scenes/Props/CorePickup.tscn")
 const AIM_LAYER := 4
 const CARROT_ID := "carrot"
 const PUMPKIN_ID := "pumpkin"
+const CARROT_SEED_ID := "carrot_seed"
+const PUMPKIN_SEED_ID := "pumpkin_seed"
+const BOSS_SEED_ID := "boss_seed"
+const FERTILIZER_ID := "fertilizer"
+const FULL_HARVEST_TOAST := "物品栏已满（5/5），无法收获（先丢弃或交付一件物品）"
+const BOSS_PLOT_FALLBACK_PROMPT := "霸主南瓜地：选中霸主种子按左键种下"
+const BOSS_SEED_WRONG_PLOT := "霸主种子只能在霸主南瓜地使用（靠近霸主南瓜地后选中按左键）"
 
 ## 地块 ID（HUD 提示 / 后续存档与状态查询）
 @export var plot_id: String = ""
@@ -52,7 +61,7 @@ func _process(delta: float) -> void:
 
 func get_prompt(_player: Node) -> String:
 	if is_boss_plot:
-		return "霸主南瓜地：按 E 养育（专用地块）"
+		return BOSS_PLOT_FALLBACK_PROMPT
 	if _crop.state == CropGrowth.State.EMPTY or _crop.data == null:
 		return _empty_prompt()
 	if _crop.co_planted:
@@ -62,47 +71,36 @@ func get_prompt(_player: Node) -> String:
 	return _carrot_prompt()
 
 
+## 空地：提示选中种子后按左键（D-025：种子作为物品放在物品栏，不再有独立种子栏）
 func _empty_prompt() -> String:
-	var crop := RunState.selected_crop()
-	if crop == null:
-		return "无可用种子（自动售货机购买）"
-	if RunState.seed_count(crop.id) <= 0:
-		return "无可用种子（%s 种子不足，自动售货机购买；按 Q 切换）" % crop.display_name
-	return "按 E 种下 %s（剩 %d）" % [crop.display_name, RunState.seed_count(crop.id)]
+	return "空地：选中种子后按左键种植"
 
 
-## 胡萝卜单作提示（成熟/预警可按 E 早收 45；发芽/成长中不可叠种）
+## 胡萝卜单作提示（成熟/异变预警按 E 收获，价值取早收价 45；发芽/成长中不可叠种）
 func _carrot_prompt() -> String:
 	var progress := int(round(_crop.get_progress() * 100.0))
 	match _crop.state:
 		CropGrowth.State.MONSTER:
 			return "胡萝卜：萝卜怪 HP %d（用武器击败）" % _monster_hp()
 		CropGrowth.State.MATURE:
-			return "胡萝卜：成熟可收割 %d%%  按 E 提前收割（+%d）" % [progress, _crop.data.early_harvest_price]
+			return "胡萝卜：成熟可收割 %d%%  按 E 收获（价值 %d 金）" % [progress, _crop.data.early_harvest_price]
 		CropGrowth.State.MUTATING:
-			return "胡萝卜：异变预警 %d%%  按 E 提前收割（+%d）" % [progress, _crop.data.early_harvest_price]
+			return "胡萝卜：异变预警 %d%%  按 E 收获（价值 %d 金）" % [progress, _crop.data.early_harvest_price]
 		_:
-			return "胡萝卜：%s %d%%" % [_crop.get_state_label(), progress]
+			return "胡萝卜：%s %d%%（成熟后按 E 收获）" % [_crop.get_state_label(), progress]
 
 
-## 南瓜单作提示（未成熟可按 E 套种胡萝卜；成熟按 E 品质收获）
+## 南瓜单作提示（未成熟时选中胡萝卜种子按左键可套种；成熟按 E 收获品质价）
 func _pumpkin_prompt() -> String:
 	var progress := int(round(_crop.get_progress() * 100.0))
 	match _crop.state:
 		CropGrowth.State.GERMINATING, CropGrowth.State.GROWING:
-			var selected := RunState.selected_crop()
-			var suffix := ""
-			if selected != null and selected.id == CARROT_ID:
-				var carrot_stock := RunState.seed_count(CARROT_ID)
-				if carrot_stock > 0:
-					suffix = "  按 E 套种胡萝卜（剩 %d；混种不可收获 → 强化萝卜怪）" % carrot_stock
-				else:
-					suffix = "  套种需要胡萝卜种子（自动售货机购买；按 Q 切换）"
-			else:
-				suffix = "  套种需按 Q 切到胡萝卜（南瓜不能叠种）"
+			var suffix := "  左键套种胡萝卜"
+			if RunState.get_selected_item_id() != CARROT_SEED_ID:
+				suffix = "  选中胡萝卜种子按左键可套种"
 			return "南瓜：%s %d%%%s" % [_crop.get_state_label(), progress, suffix]
 		CropGrowth.State.MATURE:
-			return "南瓜：成熟可收获 %d%%  按 E 收获（品质 %d，预计 +%d 金）" % [
+			return "南瓜：成熟可收获 %d%%  按 E 收获（品质 %d，价值 %d 金）" % [
 				progress,
 				_crop.compute_care_score(),
 				_crop.get_harvest_price(),
@@ -128,95 +126,108 @@ func _mixed_prompt() -> String:
 			return "混种（南瓜+胡萝卜）"
 
 
-# ================================================================ E 键交互
+# ================================================================ E 键交互（只收获）
 
+## 按 E：只在 _crop.can_harvest() 为真时收获（胡萝卜成熟/异变预警、南瓜成熟）；其余状态
+## （空地/发芽/成长/混种/怪物/南瓜成熟前/霸主地回退）不改状态、不消耗、不种植/套种/投喂，只提示。
+## 种植/套种走左键 use_seed；浇水/施肥/投喂分别由喷壶/肥料/强化核心的左键入口触发。
 func interact(_player: Node) -> void:
-	if is_boss_plot:
-		show_toast("霸主南瓜地：养育仪式在专用地块进行")
+	if _crop.can_harvest():
+		_harvest_crop()
 		return
-	match _crop.state:
-		CropGrowth.State.EMPTY:
-			_plant_selected()
-			return
-		_:
-			pass
+	show_toast(get_prompt(null))
+
+
+# ================================================================ 左键种子入口（种植 / 套种）
+
+## 左键种子入口（PlayerTool 在 2.5m 内最近普通地块调用；霸主地由 BossPlot 处理）。
+## 校验当前选中物品与 seed_item_id 一致；任何失败都不消耗、不改地块状态。返回并 toast 给玩家看的文本。
+func use_seed(seed_item_id: String) -> String:
+	var selected_id := RunState.get_selected_item_id()
+	if selected_id.is_empty() or selected_id != seed_item_id:
+		return _seed_result("现在不能种植")
+	if seed_item_id == BOSS_SEED_ID:
+		return _seed_result(BOSS_SEED_WRONG_PLOT)
+	if is_boss_plot:
+		return _seed_result("现在不能种植")
+	if seed_item_id != CARROT_SEED_ID and seed_item_id != PUMPKIN_SEED_ID:
+		return _seed_result("现在不能种植")
+	# 空地：种下对应作物（成功才消耗当前选中种子）
+	if _crop.state == CropGrowth.State.EMPTY or _crop.data == null:
+		return _plant_from_seed(seed_item_id)
+	# 混种体：不可再种/套种（怪物阶段给怪物提示）
 	if _crop.co_planted:
 		if _crop.state == CropGrowth.State.MONSTER:
-			show_toast("强化萝卜怪 HP %d：用武器击败它" % _monster_hp())
-		else:
-			show_toast("混种中，无法采收/再种（成熟将直接异变为强化萝卜怪）")
-		return
-	if _crop.data != null and _crop.data.id == PUMPKIN_ID:
+			return _seed_result("混种（南瓜+胡萝卜）：强化萝卜怪 HP %d（用武器击败）" % _monster_hp())
+		return _seed_result("现在不能种植")
+	# 南瓜单作
+	if _crop.data.id == PUMPKIN_ID:
 		match _crop.state:
 			CropGrowth.State.GERMINATING, CropGrowth.State.GROWING:
-				_try_co_plant()
+				if seed_item_id == CARROT_SEED_ID:
+					return _co_plant_from_seed()
+				return _seed_result("南瓜不能叠种南瓜（选中胡萝卜种子按左键可套种）")
 			CropGrowth.State.MATURE:
-				_harvest_crop()
+				return _seed_result("南瓜已成熟，按 E 收获")
 			_:
-				show_toast("南瓜：%s" % _crop.get_state_label())
-		return
+				return _seed_result("现在不能种植")
 	# 胡萝卜单作
 	match _crop.state:
 		CropGrowth.State.MATURE, CropGrowth.State.MUTATING:
-			_harvest_crop()
+			return _seed_result("胡萝卜已成熟，按 E 收获")
 		CropGrowth.State.MONSTER:
-			show_toast("萝卜怪 HP %d：用武器击败它" % _monster_hp())
+			return _seed_result("胡萝卜：萝卜怪 HP %d（用武器击败）" % _monster_hp())
+		CropGrowth.State.GERMINATING, CropGrowth.State.GROWING:
+			if seed_item_id == CARROT_SEED_ID:
+				return _seed_result("胡萝卜不能叠种胡萝卜")
+			return _seed_result("只能先种南瓜，再在南瓜未成熟时套种胡萝卜")
 		_:
-			# 胡萝卜（发芽/成长）不能叠种：按当前选中的种子给出明确拒绝
-			var selected := RunState.selected_crop()
-			if selected != null and selected.id == PUMPKIN_ID:
-				show_toast("只能先种南瓜，再在南瓜未成熟时套种胡萝卜")
-			else:
-				show_toast("胡萝卜不能叠种胡萝卜")
+			return _seed_result("现在不能种植")
 
 
-## 空地种植：按当前选中的种子（胡萝卜 / 南瓜）种下并消耗 1 个种子
-func _plant_selected() -> void:
-	var crop := RunState.selected_crop()
+## 空地种植：消耗当前选中种子并种下；失败不消耗、不改地块
+func _plant_from_seed(seed_item_id: String) -> String:
+	var crop_id := CARROT_ID if seed_item_id == CARROT_SEED_ID else PUMPKIN_ID
+	var crop := RunState.get_crop(crop_id)
 	if crop == null:
-		show_toast("没有可用种子（自动售货机购买）")
-		return
-	if RunState.seed_count(crop.id) <= 0:
-		show_toast("%s种子不足（自动售货机购买；按 Q 切换）" % crop.display_name)
-		return
-	if not RunState.consume_seed(crop.id):
-		show_toast("%s种子不足，按 Q 切换种子" % crop.display_name)
-		return
+		return _seed_result("现在不能种植")
+	if RunState.remove_item_at(RunState.get_selected_slot()).is_empty():
+		return _seed_result("现在不能种植")
 	_clear_pests()
 	_crop.plant(crop)
-	if crop.id == PUMPKIN_ID:
-		show_toast("种下 南瓜（15 秒成熟；未成熟时可按 E 套种胡萝卜）")
-	else:
-		show_toast("种下 胡萝卜（10 秒成熟；5 秒窗口内可早收 45 金，否则变异）")
+	if crop_id == PUMPKIN_ID:
+		return _seed_result("种下 南瓜（15 秒成熟；未成熟时选中胡萝卜种子按左键可套种）")
+	return _seed_result("种下 胡萝卜（10 秒成熟；5 秒窗口内可早收 45 金，否则变异）")
 
 
-## 南瓜未成熟时套种胡萝卜（D-019）：消耗 1 个胡萝卜种子，保留南瓜进度与照料
-func _try_co_plant() -> void:
-	var selected := RunState.selected_crop()
-	if selected == null or selected.id != CARROT_ID:
-		show_toast("南瓜不能叠种南瓜（按 Q 切到胡萝卜可套种）")
-		return
-	if RunState.seed_count(CARROT_ID) <= 0:
-		show_toast("需要胡萝卜种子（自动售货机购买；按 Q 切换）")
-		return
-	if not _crop.can_co_plant(selected):
-		show_toast("现在不能套种（南瓜成熟后不可套种）")
-		return
-	if not RunState.consume_seed(CARROT_ID):
-		show_toast("需要胡萝卜种子（自动售货机购买；按 Q 切换）")
-		return
-	_crop.co_plant(selected)
-	show_toast("套种胡萝卜成功：混种后不可收获，成熟将直接异变为强化萝卜怪")
+## 南瓜未成熟时套种胡萝卜（D-019）：消耗当前选中胡萝卜种子，保留南瓜进度与照料
+func _co_plant_from_seed() -> String:
+	var carrot := RunState.get_crop(CARROT_ID)
+	if carrot == null:
+		return _seed_result("现在不能种植")
+	if not _crop.can_co_plant(carrot):
+		return _seed_result("现在不能套种（南瓜成熟后不可套种）")
+	if RunState.remove_item_at(RunState.get_selected_slot()).is_empty():
+		return _seed_result("现在不能套种（南瓜成熟后不可套种）")
+	if not _crop.co_plant(carrot):
+		return _seed_result("现在不能套种（南瓜成熟后不可套种）")
+	return _seed_result("套种胡萝卜成功：混种后不可收获，成熟将直接异变为强化萝卜怪")
+
+
+## 种子反馈统一出口：toast 并返回同一文本（PlayerTool 拿返回值再 toast 一次也是同一句话）
+func _seed_result(text: String) -> String:
+	show_toast(text)
+	return text
 
 
 # ================================================================ 浇水 / 施肥
 
-## 浇水（喷壶左键；M2-S2）：返回给玩家看的反馈文本
+## 浇水（喷壶左键；M2-S2）：返回给玩家看的反馈文本；不消耗喷壶
 func water_crop() -> String:
 	if is_boss_plot:
-		return "霸主南瓜地：养育仪式在专用地块进行"
+		return "先选中霸主种子按左键种下"
 	if _crop.state == CropGrowth.State.EMPTY:
-		return "地块是空的，先按 E 种植"
+		return "地块是空的，先选中种子按左键种植"
 	if not _crop.is_active() or _crop.state == CropGrowth.State.MONSTER:
 		return "现在不能浇水"
 	if _crop.water_units >= _crop.data.water_required:
@@ -229,25 +240,21 @@ func water_crop() -> String:
 	return "现在不能浇水"
 
 
-## 施肥（F；M2-S2；D-019 每次 +15 品质）：返回给玩家看的反馈文本
+## 施肥（肥料左键；M2-S2；D-019 每次 +15 品质；D-025 成功才消耗当前选中 1 个肥料）：返回给玩家看的反馈文本
 func fertilize_crop() -> String:
 	if is_boss_plot:
-		return "霸主南瓜地：养育仪式在专用地块进行"
-	if _crop.state == CropGrowth.State.EMPTY or _crop.state == CropGrowth.State.MONSTER:
+		return "现在不能施肥"
+	if _crop.state == CropGrowth.State.EMPTY or _crop.state == CropGrowth.State.MONSTER or _crop.data == null:
 		return "现在不能施肥"
 	if _crop.fertilized_count >= _crop.data.fertilize_max:
 		return "施肥已达上限（%d/%d）" % [_crop.fertilized_count, _crop.data.fertilize_max]
-	if RunState.fertilizer_count <= 0:
-		return "没有肥料了（自动售货机购买：10 金 / 袋）"
-	if _crop.fertilize():
-		RunState.consume_fertilizer()
-		fertilized.emit()
-		return "施肥 +15 品质（%d/%d，剩肥料 %d）" % [
-			_crop.fertilized_count,
-			_crop.data.fertilize_max,
-			RunState.fertilizer_count,
-		]
-	return "现在不能施肥"
+	if RunState.get_selected_item_id() != FERTILIZER_ID:
+		return "现在不能施肥"
+	if not _crop.fertilize():
+		return "现在不能施肥"
+	RunState.remove_item_at(RunState.get_selected_slot())
+	fertilized.emit()
+	return "施肥 +15 品质（%d/%d）" % [_crop.fertilized_count, _crop.data.fertilize_max]
 
 
 # ================================================================ 瞄准信息
@@ -278,7 +285,7 @@ func get_crop_status_text() -> String:
 		else:
 			text += " · 成熟将异变为强化萝卜怪（不可采收）"
 	elif _crop.data.harvest_uses_quality and _crop.state == CropGrowth.State.MATURE:
-		text += " · 可收获（品质 %d，按品质结算 +%d 金）" % [
+		text += " · 可收获（品质 %d，价值 %d 金）" % [
 			_crop.compute_care_score(),
 			_crop.get_harvest_price(),
 		]
@@ -323,40 +330,45 @@ func _on_crop_state_changed(new_state: int) -> void:
 		var count := _crop.try_spawn_pests()
 		if count > 0:
 			_spawn_pests(count)
-			show_toast("发现虫害：%d 只（切换手枪射击清除）" % count)
+			show_toast("发现虫害：%d 只（用手枪射击清除）" % count)
 	crop_state_changed.emit(new_state, _crop.get_state_label())
 
 
 # ================================================================ 收获 / 异变 / 击杀
 
-## 收获（胡萝卜早收固定 45 / 南瓜按品质结算）；混种体不可收获
+## 收获（E；D-025）：先查物品栏空位，满 5 格不改作物；成功把作物作为物品放入第一个空槽（不自动选中），
+## 不再直接加金币；胡萝卜 value=45，南瓜 value=品质价（与 harvest_early() 返回值一致）；harvested 信号照旧。
 func _harvest_crop() -> void:
 	if _crop.data == null or not _crop.can_harvest():
 		show_toast("混种中不可采收" if _crop.co_planted else "现在不能采收")
 		return
-	var crop_name: String = _crop.data.display_name
+	if not RunState.has_free_slot():
+		show_toast(FULL_HARVEST_TOAST)
+		return
+	var item_id: String = _crop.data.id
 	var quality_based: bool = _crop.data.harvest_uses_quality
 	var care: int = _crop.compute_care_score()
-	var water_ok := _crop.water_units >= _crop.data.water_required and not _crop.water_penalty_applied
-	var pest_free := _crop.pest_count <= 0
-	var fert_count := _crop.fertilized_count
-	var gold: int = _crop.harvest_early()
-	if gold <= 0:
+	var value: int = _crop.get_harvest_price()
+	if value <= 0:
 		show_toast("现在不能采收")
 		return
-	RunState.add_gold(gold)
+	# 防御性：先入栏再收作物；入栏失败绝不改变作物状态
+	var slot := RunState.add_item(item_id, value)
+	if slot < 0:
+		show_toast(FULL_HARVEST_TOAST)
+		return
+	var gold: int = _crop.harvest_early()
+	if gold <= 0:
+		# 防御性回滚：作物仍在，移除刚放入的物品
+		RunState.remove_item_at(slot)
+		show_toast("现在不能采收")
+		return
 	_clear_pests()
 	harvested.emit(gold, care)
-	var verb := "收获" if quality_based else "提前收割"
-	show_toast("%s %s +%d 金 · 品质 %d（水%s 肥%d 虫%s）" % [
-		crop_name,
-		verb,
-		gold,
-		care,
-		"达标" if water_ok else "缺水",
-		fert_count,
-		"已清" if pest_free else "残留",
-	])
+	if quality_based:
+		show_toast("收获 南瓜：价值 %d 金 · 品质 %d（已放入物品栏）" % [gold, care])
+	else:
+		show_toast("提前收割 胡萝卜：价值 %d 金（已放入物品栏）" % gold)
 
 
 func _on_became_monster() -> void:
@@ -377,7 +389,7 @@ func _on_became_monster() -> void:
 		show_toast("变异了！萝卜怪出现（HP %d，用武器击败）" % hp)
 
 
-## 怪物被击败（monster.gd 回调）：清空地块 + 掉落核心（基础 / 强化）
+## 怪物被击败（monster.gd 回调）：清空地块 + 掉落核心（基础 / 强化；D-025 核心改为 E 拾取）
 func on_monster_killed(monster: Node) -> void:
 	if monster != _monster:
 		return

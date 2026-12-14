@@ -1,11 +1,13 @@
 extends CanvasLayer
-## 自动售货机面板（M3-S2；D-023 术语统一 + 种子解锁）
+## 自动售货机面板（M3-S2；D-023 术语统一 + 种子解锁；D-025 适配 9 项商品、删除与旧面板的互斥）
 ##
 ## 打开时暂停游戏、鼠标可见；ESC 或关闭按钮退出。
-## 商品与购买逻辑在 RunState.SHOP_ITEMS / RunState.buy_item（便于 headless 测试）。
+## 商品与购买逻辑在 RunState.SHOP_ITEMS（9 项，顺序固定）/ RunState.buy_item（便于 headless 测试）；面板按
+## RunState.SHOP_ITEMS.keys() 动态构建按钮，不硬编码商品列表；9 项在 1152×648 逻辑画布内完整显示（实测面板高 541，无需滚动）。
 ## 锁定的商品（南瓜种子←首次获得基础核心；霸主种子←首次获得强化核心）在面板内灰显/禁用，
 ## 并在按钮上显示解锁条件（RunState.get_shop_item_lock_hint）；open() / refresh() 按最新状态重渲染，
 ## 解锁后按钮恢复可买；锁定时购买会被 RunState.buy_item 拒绝且不扣钱。
+## 购买成功后立即 refresh()；HUD 自己订阅 RunState.inventory_changed，暂停中也会即时刷新物品栏/金币。
 ## 面板节点 process_mode = ALWAYS，暂停时仍可操作。
 
 @onready var _items: VBoxContainer = $Root/Center/Panel/Margin/VBox/Items
@@ -115,8 +117,8 @@ func refresh() -> void:
 
 
 func open() -> void:
-	# D-022：互斥——物品栏打开或树已暂停（结算/物品栏等）时不再叠开；正常流程树未暂停
-	if visible or get_tree().paused or _inventory_panel_open():
+	# D-025：仅在已打开或树已暂停（结算等暂停面板）时拒绝，不再有旧面板互斥
+	if visible or get_tree().paused:
 		return
 	visible = true
 	_message.text = ""
@@ -124,11 +126,6 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# D-023：每次打开都按最新解锁状态刷新（期间可能获得基础/强化核心）
 	refresh()
-
-
-func _inventory_panel_open() -> bool:
-	var inventory := get_tree().get_first_node_in_group("inventory_panel")
-	return inventory != null and bool(inventory.get("visible"))
 
 
 func close() -> void:

@@ -1,16 +1,22 @@
 extends Interactable
-## 霸主南瓜地（M4-S1）：霸主种子 3 步养育仪式
+## 霸主南瓜地（M4-S1）：霸主种子 3 步养育仪式（D-025：全部改为「选中物品 + 左键」，E 只提示/不推进）
 ##
-## 流程（MVP_SPEC §6.3；D-019 投喂物改为强化核心；D-023 击败后延后结算）：
-##   E 种下霸主种子 → 喷壶浇水 1 格 → F 施肥 1 次 → E 投喂 1 个强化核心
-##   → 5 秒后霸主南瓜破土（两阶段战斗在 M4-S2）。基础核心不能顶替强化核心。
+## 流程（MVP_SPEC §6.3；D-019 投喂物改为强化核心；D-023 击败后延后结算；D-025 改为选中物品 + 左键）：
+##   选中霸主种子按左键（plant_boss_seed）→ 选中喷壶按左键（water_crop）
+##   → 选中肥料按左键（fertilize_crop）→ 选中强化核心按左键（feed_elite_core）
+##   → 5 秒后霸主南瓜破土（两阶段战斗在 M4-S2）。基础核心不能顶替强化核心；E 绝不推进/不消耗。
 ##   D-023：击败霸主南瓜后不直接打开 ResultPanel —— 置 boss_defeated、停表、toast 引导回阿豆处；
 ##   玩家回到阿豆按 E 看最后一句、再按 E 才打开通关结算（ResultPanel.open()）。
-## 该脚本挂在 Scenes/Props/boss_plot.tscn 上；普通地块用 plot.gd。
+## 该脚本挂在 Scenes/Props/BossPlot.tscn 上；普通地块用 Plot.gd。
+## 逻辑只发信号；本脚本直接维护占位视觉（种子球）与瞄准碰撞体。
 
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
 const EMERGE_DELAY := 5.0
 const AIM_LAYER := 4
+const BOSS_SEED_ID := "boss_seed"
+const ELITE_CORE_ID := "elite_core"
+const FERTILIZER_ID := "fertilizer"
+const ORDER_HINT := "现在不需要投喂强化核心（仪式顺序：霸主种子 → 浇水 → 施肥 → 强化核心）"
 
 enum Ritual { EMPTY, PLANTED, WATERED, FERTILIZED, WAITING, BOSS }
 
@@ -24,6 +30,7 @@ var _seed_material: StandardMaterial3D = null
 func _ready() -> void:
 	super._ready()
 	add_to_group("plots")
+	add_to_group("boss_plots")
 	_create_visuals()
 
 
@@ -40,75 +47,85 @@ func get_prompt(_player: Node) -> String:
 		return "霸主南瓜战进行中（HP %d/%d）" % [int(_boss.call("get_hp")), int(_boss.call("get_max_hp"))]
 	match _ritual:
 		Ritual.EMPTY:
-			return "霸主南瓜地：按 E 种下霸主种子（持有 %d）" % RunState.seed_count("boss")
+			return "霸主南瓜地：选中霸主种子按左键种下"
 		Ritual.PLANTED:
-			return "养育仪式 1/3：用喷壶浇水（左键）"
+			return "养育仪式 1/3：选中喷壶按左键浇水"
 		Ritual.WATERED:
-			return "养育仪式 2/3：按 F 施肥"
+			return "养育仪式 2/3：选中肥料按左键施肥"
 		Ritual.FERTILIZED:
-			return "养育仪式 3/3：按 E 投喂 1 个强化核心（背包 %d）" % RunState.elite_core_count()
+			return "养育仪式 3/3：选中强化核心按左键投喂"
 		Ritual.WAITING:
 			return "仪式完成！霸主南瓜 %.1f 秒后破土…" % maxf(_wait_timer, 0.0)
+		Ritual.BOSS:
+			return "霸主南瓜战进行中"
 	return ""
 
 
+## 按 E：绝不改 _ritual、不消耗；只提示当前提示文案（种植/浇水/施肥/投喂全部走左键物品入口）
 func interact(_player: Node) -> void:
-	if _boss and is_instance_valid(_boss):
-		show_toast("霸主南瓜战进行中：打它的破绽！")
-		return
-	match _ritual:
-		Ritual.EMPTY:
-			if RunState.seed_count("boss") <= 0:
-				show_toast("需要霸主种子：自动售货机 250 金购买（获得强化核心后解锁）")
-				return
-			RunState.seed_stock["boss"] = RunState.seed_count("boss") - 1
-			_ritual = Ritual.PLANTED
-			_update_visual()
-			show_toast("种下霸主种子（仪式 1/3：浇水）")
-		Ritual.PLANTED:
-			show_toast("先浇水：切喷壶靠近按左键")
-		Ritual.WATERED:
-			show_toast("先施肥：按 F")
-		Ritual.FERTILIZED:
-			if not RunState.consume_elite_core():
-				show_toast("需要 1 个强化核心（套种南瓜+胡萝卜，击败强化萝卜怪掉落）")
-				return
-			_ritual = Ritual.WAITING
-			_wait_timer = EMERGE_DELAY
-			show_toast("强化核心投喂完成！霸主南瓜将在 %.0f 秒后破土" % EMERGE_DELAY)
-		Ritual.WAITING:
-			show_toast("仪式已完成，等霸主南瓜破土…")
-		Ritual.BOSS:
-			pass
+	show_toast(get_prompt(null))
 
 
-## 喷壶浇水（玩家工具在 2m 内调用；仪式第 1 步）
+# ================================================================ 左键物品入口（PlayerTool / DevTools 调用）
+
+## 选中霸主种子按左键：仅 EMPTY 且当前选中 boss_seed 时成功（消耗选中的那枚 → 仪式 1/3）
+func plant_boss_seed() -> String:
+	if _ritual != Ritual.EMPTY:
+		return "现在不需要种下霸主种子"
+	if RunState.get_selected_item_id() != BOSS_SEED_ID:
+		return "先选中霸主种子按左键种下"
+	if RunState.remove_item_at(RunState.get_selected_slot()).is_empty():
+		return "先选中霸主种子按左键种下"
+	_ritual = Ritual.PLANTED
+	_update_visual()
+	return "种下霸主种子（仪式 1/3：浇水）"
+
+
+## 选中强化核心按左键投喂：仅 FERTILIZED 且当前选中 elite_core 时成功（消耗选中的那一枚 → 等待破土）
+func feed_elite_core() -> String:
+	if _ritual != Ritual.FERTILIZED:
+		return ORDER_HINT
+	if RunState.get_selected_item_id() != ELITE_CORE_ID:
+		return "先选中强化核心按左键投喂"
+	if RunState.remove_item_at(RunState.get_selected_slot()).is_empty():
+		return "先选中强化核心按左键投喂"
+	_ritual = Ritual.WAITING
+	_wait_timer = EMERGE_DELAY
+	_update_visual()
+	return "强化核心投喂完成！霸主南瓜将在 %.0f 秒后破土" % EMERGE_DELAY
+
+
+## 喷壶浇水（选中喷壶按左键；仪式第 1 步；不消耗喷壶）
 func water_crop() -> String:
 	if _ritual == Ritual.PLANTED:
 		_ritual = Ritual.WATERED
 		_update_visual()
 		return "仪式 1/3 完成：已浇水"
 	if _ritual == Ritual.EMPTY:
-		return "先按 E 种下霸主种子"
+		return "先选中霸主种子按左键种下"
 	if _ritual == Ritual.WAITING or _ritual == Ritual.BOSS:
 		return "现在不需要浇水"
 	return "水已足够"
 
 
-## F 施肥（仪式第 2 步）
+## 肥料施肥（选中肥料按左键；仪式第 2 步；成功才消耗选中的 1 个肥料）
 func fertilize_crop() -> String:
 	if _ritual == Ritual.WATERED:
+		if RunState.get_selected_item_id() != FERTILIZER_ID:
+			return "现在不能施肥"
+		if RunState.remove_item_at(RunState.get_selected_slot()).is_empty():
+			return "现在不能施肥"
 		_ritual = Ritual.FERTILIZED
 		_update_visual()
 		return "仪式 2/3 完成：已施肥"
 	if _ritual == Ritual.PLANTED:
-		return "先浇水（喷壶左键）"
+		return "先浇水（选中喷壶按左键）"
 	if _ritual == Ritual.EMPTY:
-		return "先按 E 种下霸主种子"
+		return "先选中霸主种子按左键种下"
 	return "现在不需要施肥"
 
 
-## 瞄准该地块时 HUD 顶部状态
+## 瞄准该地块时 HUD 顶部状态（空/仪式阶段/等待/HP；不含旧按键文案）
 func get_crop_status_text() -> String:
 	if _boss and is_instance_valid(_boss):
 		return "霸主南瓜 · HP %d/%d" % [int(_boss.call("get_hp")), int(_boss.call("get_max_hp"))]

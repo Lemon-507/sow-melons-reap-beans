@@ -11,7 +11,6 @@
 [ext_resource type="PackedScene" path="res://Scenes/Props/CrashedShip.tscn" id="10_ship"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/GuideNPC.tscn" id="11_guide"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/SpeechBubble.tscn" id="12_speech_bubble"]
-[ext_resource type="PackedScene" path="res://Scenes/UI/InventoryPanel.tscn" id="13_inventory_panel"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -294,8 +293,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 12)
 [node name="ShopPanel" parent="." instance=ExtResource("7_shop_panel")]
 
 [node name="ResultPanel" parent="." instance=ExtResource("8_result_panel")]
-
-[node name="InventoryPanel" parent="." instance=ExtResource("13_inventory_panel")]
 
 [node name="SpeechBubble" parent="." instance=ExtResource("12_speech_bubble")]
 

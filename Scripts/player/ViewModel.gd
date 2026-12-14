@@ -1,11 +1,13 @@
 extends Node3D
 ## 玩家第一人称工具 viewmodel 框架（M3；D-008 视觉层）。
 ##
-## 只读逻辑状态（RunState.current_tool_id / 玩家速度）+ 订阅 PlayerTool.tool_used 做后坐力；
+## 只读逻辑状态（RunState.get_selected_item_id() / 玩家速度）+ 订阅 PlayerTool.tool_used 做后坐力；
 ## **不参与任何玩法判定/计时**（纯视觉，无碰撞）。默认“枪-only”，不做手臂骨骼动画。
 ##
-## 模型通过 TOOL_MODELS 映射按工具切换（路径用运行时 load：干净 clone 无 Assets 时自动隐藏，
-## 不影响引擎启动/测试）。每个工具可配缩放/朝向/偏移；M3 喷壶模型到货后加一条映射即可。
+## D-025：按当前选中物品 id 切换模型；只有 4 个工具/武器（草叉/喷壶/手枪/步枪）有第一人称模型，
+## 选中种子/作物/核心/肥料/医疗包/空槽时隐藏模型；不再读旧工具字段。
+## 模型通过 TOOL_MODELS 映射（路径用运行时 load：干净 clone 无 Assets 时自动隐藏，
+## 不影响引擎启动/测试）。每个工具可配缩放/朝向/偏移。
 ## 后坐力用临界阻尼弹簧（不是每帧线性的硬回弹），避免高频抖动/频闪感。
 
 ## 工具 → 视觉模型配置（路径 + 包装缩放/朝向；模型内部单位差异由这里归一）
@@ -66,7 +68,8 @@ var _player: Node = null
 var _tool: Node = null
 var _mount: Node3D = null
 var _model: Node3D = null
-var _current_tool: String = ""
+## 当前显示的选中物品 id（只有 TOOL_MODELS 内的 4 件工具有模型；其余为空/隐藏）
+var _current_item_id: String = ""
 var _recoil_enabled := false
 var _phase := 0.0
 var _recoil_offset := 0.0
@@ -76,26 +79,28 @@ var _recoil_velocity := 0.0
 func _ready() -> void:
 	position = base_position
 	_mount = get_node_or_null("Mount") as Node3D
-	_switch_tool(RunState.current_tool_id)
+	_switch_tool(RunState.get_selected_item_id())
 
 
 func _process(delta: float) -> void:
 	_ensure_refs()
-	if RunState.current_tool_id != _current_tool:
-		_switch_tool(RunState.current_tool_id)
+	var selected_id := RunState.get_selected_item_id()
+	if selected_id != _current_item_id:
+		_switch_tool(selected_id)
 	_update_bob(delta)
 	_update_recoil(delta)
 
 
-func _switch_tool(tool_id: String) -> void:
-	_current_tool = tool_id
+## 按选中的 item_id 切换第一人称模型；非工具/空槽隐藏模型（纯视觉，不反向影响逻辑）。
+func _switch_tool(item_id: String) -> void:
+	_current_item_id = item_id
 	_recoil_enabled = false
 	if _model != null:
 		_model.queue_free()
 		_model = null
-	if _mount == null or not TOOL_MODELS.has(tool_id):
+	if _mount == null or not TOOL_MODELS.has(item_id):
 		return
-	var config: Dictionary = TOOL_MODELS[tool_id]
+	var config: Dictionary = TOOL_MODELS[item_id]
 	var path := str(config.get("path", ""))
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return  # 资产未到货（如喷壶）：保持隐藏，不报错
