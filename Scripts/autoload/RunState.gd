@@ -15,9 +15,14 @@ extends Node
 ## D-023（用户拍板）：阿豆改为「2D 头顶气泡 + 按 E 翻页」的 4 阶段 5 组轮换文本；
 ## 新增 guide_* 阶段/已读标记与 boss_* 标记；自动售货机种子解锁（南瓜←基础核心、霸主←强化核心）；
 ## 击败霸主南瓜后延后结算（回阿豆处再按一次 E 打开 ResultPanel）；术语统一：基础核心 / 自动售货机。
+## D-024（用户拍板）：HUD 改为 4 格工具快捷栏（草叉/喷壶/手枪/步枪）+ 右侧单槽种子栏；
+## 新增 tools_changed 信号，买种子/武器在暂停面板（自动售货机）里也立即刷新 HUD；
+## buy_item 买到胡萝卜/南瓜种子时，若当前选中种子库存为 0 则自动选中刚买的种子。
 ## 金币与库存都是运行时状态，不做存档（MVP_SPEC §1 明确无存档）。
 
 signal seed_changed()
+## D-024：owned_tools 或 current_tool_id 变化（买手枪/步枪、1–4 切换、reset_run）时 emit
+signal tools_changed()
 signal health_changed(current: int, max_hp: int)
 
 ## 作物数据（D-019：胡萝卜 + 南瓜）
@@ -189,6 +194,8 @@ func reset_run() -> void:
 	boss_result_shown = false
 	health_changed.emit(hp, MAX_HP)
 	seed_changed.emit()
+	# D-024：装备/当前工具回到初始（草叉+喷壶，当前草叉），通知 HUD 工具栏同步
+	tools_changed.emit()
 
 
 # ================================================================ D-023 阶段/解锁/已读
@@ -431,7 +438,8 @@ func compute_rating() -> String:
 	return "C"
 
 
-## 自动售货机购买（D-019；D-023：南瓜/霸主种子需先解锁）：成功返回空字符串，失败返回给玩家看的原因
+## 自动售货机购买（D-019；D-023：南瓜/霸主种子需先解锁；D-024：种子/武器购买后 emit 信号 + 买种自动选中）
+## 成功返回空字符串，失败返回给玩家看的原因
 func buy_item(item_id: String) -> String:
 	var item: Dictionary = SHOP_ITEMS.get(item_id, {})
 	if item.is_empty():
@@ -448,24 +456,36 @@ func buy_item(item_id: String) -> String:
 	if gold < price:
 		return "金币不足（需要 %d 金）" % price
 	gold -= price
+	# D-024：买到的种子 id（非种子为空）；用于购买后 emit seed_changed 与自动选中修复
+	var seed_bought := ""
 	match item_id:
 		"carrot_seed":
 			seed_stock["carrot"] = seed_count("carrot") + 1
+			seed_bought = "carrot"
 		"pumpkin_seed":
 			seed_stock["pumpkin"] = seed_count("pumpkin") + 1
+			seed_bought = "pumpkin"
 		"boss_seed":
 			seed_stock["boss"] = seed_count("boss") + 1
+			seed_bought = "boss"
 		"pistol":
 			owned_tools.append("pistol")
-			select_tool_by_id("pistol")
+			current_tool_id = "pistol"
+			tools_changed.emit()
 		"rifle":
 			consume_core()
 			owned_tools.append("rifle")
-			select_tool_by_id("rifle")
+			current_tool_id = "rifle"
+			tools_changed.emit()
 		"fertilizer":
 			fertilizer_count += 1
 		"medkit":
 			heal(MEDKIT_HEAL)
+	if not seed_bought.is_empty():
+		# D-024 选种修复：只对胡萝卜/南瓜种子生效；买霸主种子不参与 Q/单槽显示，也不改选中
+		if seed_bought in SEED_ORDER and seed_count(selected_seed_id) <= 0:
+			selected_seed_id = seed_bought
+		seed_changed.emit()
 	return ""
 
 
@@ -482,43 +502,31 @@ func cycle_seed() -> void:
 			return
 
 
-## HUD 底部显示文本（D-019：同时显示基础核心 / 强化核心数量；D-023 术语统一）
-func get_seed_info_text() -> String:
-	var crop := selected_crop()
-	var tool_name := current_tool_name()
-	var base := "工具：%s [1-4]   种子：%s x%d [Q]   基础核心 %d   强化核心 %d   蘑菇 %d   肥料 %d" % [
-		tool_name,
-		crop.display_name if crop != null else "无",
-		seed_count(selected_seed_id),
-		core_count(),
-		elite_core_count(),
-		mushroom_count,
-		fertilizer_count,
-	]
-	return base + "   [Tab] 物品栏"
-
-
 ## 当前工具显示名
 func current_tool_name() -> String:
 	return str(TOOL_NAMES.get(current_tool_id, current_tool_id))
 
 
-## 按 1~4 切换装备槽（未拥有的装备返回 false）
+## 按 1~4 切换装备槽（未拥有的装备返回 false；D-024：成功改变当前工具时 emit tools_changed）
 func select_tool(slot: int) -> bool:
 	if slot < 1 or slot > TOOL_SLOTS.size():
 		return false
 	var tool_id: String = TOOL_SLOTS[slot - 1]
 	if not owned_tools.has(tool_id):
 		return false
-	current_tool_id = tool_id
+	if current_tool_id != tool_id:
+		current_tool_id = tool_id
+		tools_changed.emit()
 	return true
 
 
-## 按 id 切换工具（调试/内部用）
+## 按 id 切换工具（调试/内部用；D-024：成功改变当前工具时 emit tools_changed）
 func select_tool_by_id(tool_id: String) -> bool:
 	if not owned_tools.has(tool_id):
 		return false
-	current_tool_id = tool_id
+	if current_tool_id != tool_id:
+		current_tool_id = tool_id
+		tools_changed.emit()
 	return true
 
 

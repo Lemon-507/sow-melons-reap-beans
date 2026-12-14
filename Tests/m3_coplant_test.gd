@@ -1,5 +1,5 @@
 extends Node
-## D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 专项回归测试（D-023 适配解锁/术语；数值断言不变）
+## D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 专项回归测试（D-023 适配解锁/术语；D-024 适配 HUD 旧种子信息断言；数值断言不变）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m3_coplant_test.tscn -Frames 900 -NoImport
@@ -18,6 +18,7 @@ extends Node
 ## 9) 预警期不可采收只限混种体：普通胡萝卜预警期仍可按 E 早收 45。
 ## 10) 套种时机不影响总时长（立即套种 vs 8s 套种，均 20s 出强化怪）。
 ## 11) 关键提示/自动售货机/阿豆交付/HUD 文案含 套种/混种/强化萝卜怪/强化核心/基础核心/胡萝卜/南瓜；
+##     D-024：HUD 操作行含「Tab 物品栏」、无旧 M1 占位文案与旧核心术语（旧种子信息文本已删除，工具栏/种子栏结构见 m5_hud_test）；
 ##     无旧术语“普通核心 / 商店”；F 是唯一交付入口（无 DialoguePanel）。
 ## 12) 自动售货机/经济（D-023）：胡萝卜种子 20、南瓜种子 30、肥料 10；南瓜种子←基础核心、霸主种子←强化核心解锁；
 ##     开局锁定；卖核心仍解锁；重置重锁并清空三类种子与两类核心。
@@ -596,10 +597,12 @@ func _test_prompt_keywords() -> void:
 	_expect_bool("rifle desc drops old term", not str(RunState.SHOP_ITEMS["rifle"]["desc"]).contains("普通核心"), true)
 	_expect_str("pumpkin seed lock hint base core", RunState.get_shop_item_lock_hint("pumpkin_seed"), "未解锁：获得基础核心后解锁")
 	_expect_str("boss seed lock hint elite core", RunState.get_shop_item_lock_hint("boss_seed"), "未解锁：获得强化核心后解锁")
-	var seed_info := RunState.get_seed_info_text()
-	_expect_contains("HUD seed info base core", seed_info, "基础核心")
-	_expect_contains("HUD seed info elite core", seed_info, "强化核心")
-	_expect_bool("HUD seed info drops old term", not seed_info.contains("普通核心"), true)
+	# D-024：旧 RunState 种子信息文本与 HUD 种子信息标签已删除；HUD 操作行含「Tab 物品栏」，
+	# 不再出现旧 M1 占位文案 / 旧核心术语；工具栏与种子栏结构由 m5_hud_test 专项覆盖
+	var controls_text := str(_hud.get_node("Root/Controls").text)
+	_expect_contains("HUD controls keep Tab inventory hint", controls_text, "Tab 物品栏")
+	_expect_bool("HUD controls drop old M1 placeholder text", not controls_text.contains("M1 " + "灰盒"), true)
+	_expect_bool("HUD controls drop old core term", not controls_text.contains("普通核心"), true)
 
 	_fresh_run(2, 2, 5)
 	# D-023：开局两种种子锁定；获得基础/强化核心后解锁

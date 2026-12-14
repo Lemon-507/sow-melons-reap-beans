@@ -52,7 +52,16 @@
   shot 时强制首次自动显示阿豆气泡（DevTools `--tutorial`；平时自动显示、截图默认跳过）。
 
 .PARAMETER GuideGroup
-  shot/调试用：置阶段累积标记 0..4（DevTools `--guide-group=<n>`；不自动冒泡，配合 -Interact 拍组 1–4 气泡/商店锁定解锁）。
+  shot/调试用：置阶段累积标记 0..4（DevTools `--guide-group=<n>`；不自动冒泡，配合 -Interact 拍组 1–4 气泡/自动售货机锁定解锁）。
+
+.PARAMETER GrantTools
+  shot 时授予工具（DevTools `--grant-tools=<id,id>`，如 "pistol,rifle"；自动选中最后一把新工具，可被 -Tool 覆盖）。
+
+.PARAMETER GrantSeeds
+  shot 时授予种子（DevTools `--grant-seeds=<id>:<n>,...`，如 "carrot:2,pumpkin:1"；授予后若当前选中种子无库存则自动选中）。
+
+.PARAMETER Resolution
+  shot 时窗口分辨率（默认 1280x720；可传 1920x1080 验证 HUD）。
 
 .PARAMETER Godot
   指定引擎可执行文件；优先级：-Godot > $env:GODOT_EXE > tools/engine/godot.exe > Steam 默认路径。
@@ -117,6 +126,12 @@ param(
     [switch]$Tutorial,
 
     [int]$GuideGroup = -1,
+
+    [string]$GrantTools = '',
+
+    [string]$GrantSeeds = '',
+
+    [string]$Resolution = '1280x720',
 
     [int]$ShotFrames = 60,
 
@@ -445,7 +460,13 @@ function Run-Game {
 }
 
 function Run-Shot {
-    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [int]$AutoInteractCount = 0, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoFertilize, [switch]$AutoHarvest, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial, [int]$GuideGroupValue = -1)
+    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [int]$AutoInteractCount = 0, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoFertilize, [switch]$AutoHarvest, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial, [int]$GuideGroupValue = -1, [string]$GrantTools = '', [string]$GrantSeeds = '', [string]$Resolution = '1280x720')
+
+    if ($Resolution -notmatch '^\d+x\d+$') {
+        Write-Host ('非法 -Resolution: ' + $Resolution + '（应形如 1280x720）') -ForegroundColor Red
+        $script:Failed = $true
+        Show-Result
+    }
 
     $shotDir = Join-Path $TmpRoot 'shots'
     New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
@@ -456,7 +477,7 @@ function Run-Shot {
     $args = New-Object System.Collections.ArrayList
     [void]$args.Add('--path'); [void]$args.Add($Root)
     [void]$args.Add('--windowed')
-    [void]$args.Add('--resolution'); [void]$args.Add('1280x720')
+    [void]$args.Add('--resolution'); [void]$args.Add($Resolution)
     # 兜底：若 DevTools 截图逻辑异常，600 帧后强制退出，避免窗口卡住
     [void]$args.Add('--quit-after'); [void]$args.Add('600')
     if ($ScenePath) { [void]$args.Add('--scene'); [void]$args.Add($ScenePath) }
@@ -484,6 +505,8 @@ function Run-Shot {
     if ($ShowFailure) { [void]$args.Add('--failure') }
     if ($ForceTutorial) { [void]$args.Add('--tutorial') }
     if ($GuideGroupValue -ge 0) { [void]$args.Add('--guide-group=' + $GuideGroupValue) }
+    if ($GrantTools) { [void]$args.Add('--grant-tools=' + $GrantTools) }
+    if ($GrantSeeds) { [void]$args.Add('--grant-seeds=' + $GrantSeeds) }
 
     $result = Invoke-Godot -GodotArguments $args.ToArray() -LogName ('shot_' + $ShotName)
     Write-Host ("   exit={0}  {1}s  log={2}" -f $result.ExitCode, $result.Seconds, $result.Log)
@@ -524,7 +547,7 @@ Write-Host ''
 switch ($Command) {
     'check' { Run-Check -FrameCount $Frames -ScenePath $Scene }
     'run' { Run-Game -ScenePath $Scene }
-    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -AutoInteractCount $InteractCount -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial -GuideGroupValue $GuideGroup }
+    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -AutoInteractCount $InteractCount -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial -GuideGroupValue $GuideGroup -GrantTools $GrantTools -GrantSeeds $GrantSeeds -Resolution $Resolution }
     'import' {
         $importRun = Run-ImportStep
         $issues = Get-LogIssues -Paths @($importRun.Log, $importRun.Stdout)

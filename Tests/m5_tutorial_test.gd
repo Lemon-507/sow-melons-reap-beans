@@ -1,5 +1,7 @@
 extends Node
-## D-023 阿豆气泡阶段对话 / 自动首显 / 阶段 4 延迟结算 / 自动售货机解锁 / 术语与清理 专项回归测试（14 个测试之一）
+## D-023 阿豆气泡阶段对话 / 自动首显 / 阶段 4 延迟结算 / 自动售货机解锁 / 术语与清理 专项回归测试（15 个测试之一）
+## D-024 适配：删除旧 RunState 种子信息文本 / HUD 种子信息标签断言，改查 HUD 操作行「Tab 物品栏」与无旧节点
+## （种子栏/工具栏结构见 m5_hud_test；Tab 物品栏内容由 InventoryPanel 既有断言覆盖）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m5_tutorial_test.tscn -Frames 900 -NoImport
@@ -633,9 +635,12 @@ func _test_shop_unlock() -> void:
 	_expect_contains("rifle desc uses 基础核心", str(RunState.SHOP_ITEMS["rifle"].get("desc", "")), "基础核心")
 	_expect_bool("SHOP_ITEMS texts have no old core term", _shop_items_text().contains(OLD_CORE), false)
 	_expect_bool("SHOP_ITEMS texts have no old shop term", _shop_items_text().contains(OLD_SHOP), false)
-	_expect_contains("seed info text uses 基础核心", RunState.get_seed_info_text(), "基础核心")
-	_expect_bool("seed info text no old core term", RunState.get_seed_info_text().contains(OLD_CORE), false)
-	_expect_contains("seed info keeps Tab inventory hint", RunState.get_seed_info_text(), "[Tab] 物品栏")
+	# D-024：旧 RunState 种子信息文本 / HUD 种子信息标签已删除（无残留）；Tab 提示改在 HUD 操作行（Controls）；
+	# 种子栏/工具栏结构见 m5_hud_test；基础核心术语由 SHOP_ITEMS 文本与面板断言覆盖
+	_expect_bool("old seed info text API removed", RunState.has_method("get_seed_info" + "_text"), false)
+	_expect_bool("HUD has no old seed info label", _hud.get_node_or_null("Root/" + "Seed" + "Info") == null, true)
+	_expect_contains("HUD controls keep Tab inventory hint", str(_hud.get_node("Root/Controls").text), "Tab 物品栏")
+	_expect_bool("HUD controls drop old core term", not str(_hud.get_node("Root/Controls").text).contains(OLD_CORE), true)
 
 	# 锁定时购买：拒绝并返回提示原文、不扣钱、不发种子
 	_reset_state(false, true)
@@ -1746,13 +1751,18 @@ func _test_regression_and_legacy() -> void:
 	_expect_bool("hotbar_1..4 actions exist", InputMap.has_action("hotbar_1") and InputMap.has_action("hotbar_2") and InputMap.has_action("hotbar_3") and InputMap.has_action("hotbar_4"), true)
 	_expect_bool("hotbar_1 still key 1", _action_has_key(InputMap.action_get_events("hotbar_1"), KEY_1), true)
 
-	# --- RunState 旧 API 保留 ---
-	for method_name in ["recycle_cores", "recycle_elite_cores", "sell_mushrooms", "deliver_cores_and_mushrooms", "deliver_selected", "add_core", "add_elite_core", "get_seed_info_text"]:
+	# --- RunState 旧 API 保留（D-024：旧种子信息文本 API 已删除，不再属于保留 API） ---
+	for method_name in ["recycle_cores", "recycle_elite_cores", "sell_mushrooms", "deliver_cores_and_mushrooms", "deliver_selected", "add_core", "add_elite_core"]:
 		_expect_bool("RunState keeps " + str(method_name), RunState.has_method(str(method_name)), true)
+	_expect_bool("old seed info text API removed", RunState.has_method("get_seed_info" + "_text"), false)
+	# D-024：HUD 旧种子信息标签删除；操作行含「Tab 物品栏」、无旧 M1 占位文案 / 旧核心术语；
+	# 种子栏/工具栏结构见 m5_hud_test；Tab 物品栏内容由 InventoryPanel 既有断言覆盖
 	_reset_state(false, true)
-	_expect_contains("HUD seed info mentions 物品栏", RunState.get_seed_info_text(), "[Tab] 物品栏")
-	_expect_contains("HUD seed info uses 基础核心", RunState.get_seed_info_text(), "基础核心")
-	_expect_bool("HUD seed info no old core term", RunState.get_seed_info_text().contains(OLD_CORE), false)
+	var controls_text := str(_hud.get_node("Root/Controls").text)
+	_expect_contains("HUD controls mention Tab inventory", controls_text, "Tab 物品栏")
+	_expect_bool("HUD controls drop old M1 placeholder text", not controls_text.contains("M1 " + "灰盒"), true)
+	_expect_bool("HUD controls no old core term", not controls_text.contains(OLD_CORE), true)
+	_expect_bool("HUD has no old seed info node", _hud.get_node_or_null("Root/" + "Seed" + "Info") == null, true)
 	# deliver_cores_and_mushrooms 旧 API 语义
 	var empty: Dictionary = RunState.deliver_cores_and_mushrooms()
 	_expect_int("old deliver empty normal", int(empty.get("normal_count", -1)), 0)

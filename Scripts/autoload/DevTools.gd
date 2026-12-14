@@ -5,6 +5,9 @@ extends Node
 ##   godot --path . -- --shot=<绝对路径或 res:// 路径> [--shot-frames=60]
 ##   D-023 截图/调试补充：--tutorial（强制首次自动显示阿豆气泡）、--guide-group=<0..4>（置阶段/解锁标记）、
 ##   --interact / --interact-count=<n>（触发 E；配合 --guide-group 拍组 1–4 气泡/自动售货机锁定/解锁）。
+##   D-024 截图/调试补充：--grant-tools=<id,id>（授予手枪/步枪等工具并选中最后一把新工具，可被 --tool 覆盖）、
+##   --grant-seeds=<id>:<n>,...（与 --give-seeds 等价；授予后若当前选中种子无库存则自动选中）；
+##   均为截图流程（带 --shot）参数，不影响正常玩法。
 ##
 ## 截图会在渲染完成后抓取 viewport 并保存为 PNG，然后退出进程。
 ## 该脚本位于 autoload，便于任何场景/状态复用，不参与玩法逻辑。
@@ -24,6 +27,9 @@ const HARVEST_ARG := "--harvest"
 const CORES_ARG := "--cores="
 ## D-019 仅测试/截图用：发种子（如 --give-seeds=carrot:3,pumpkin:2）与发强化核心（--elite-cores=1）
 const GIVE_SEEDS_ARG := "--give-seeds="
+## D-024 仅测试/截图用：--grant-seeds 是 --give-seeds 的别名（HUD 截图用）；--grant-tools 授予并选中工具
+const GRANT_SEEDS_ARG := "--grant-seeds="
+const GRANT_TOOLS_ARG := "--grant-tools="
 const ELITE_CORES_ARG := "--elite-cores="
 const BOSS_SEED_ARG := "--boss-seed"
 const RITUAL_ARG := "--ritual"
@@ -51,6 +57,8 @@ var _auto_fertilize: bool = false
 var _auto_harvest: bool = false
 var _demo_cores: int = 0
 var _give_seeds: Dictionary = {}
+## D-024：--grant-tools 授予的工具 id 列表（按输入顺序；只接受 RunState.TOOL_SLOTS 内的工具）
+var _grant_tools: Array[String] = []
 var _elite_cores: int = 0
 var _give_boss_seed: bool = false
 var _auto_ritual: bool = false
@@ -116,11 +124,18 @@ func _ready() -> void:
 			_auto_harvest = true
 		elif arg.begins_with(CORES_ARG):
 			_demo_cores = arg.substr(CORES_ARG.length()).to_int()
-		elif arg.begins_with(GIVE_SEEDS_ARG):
-			for part in arg.substr(GIVE_SEEDS_ARG.length()).split(","):
+		elif arg.begins_with(GIVE_SEEDS_ARG) or arg.begins_with(GRANT_SEEDS_ARG):
+			# D-024：--grant-seeds 是 --give-seeds 的别名（同一份种子授予逻辑）
+			var seeds_raw := arg.substr(GIVE_SEEDS_ARG.length()) if arg.begins_with(GIVE_SEEDS_ARG) else arg.substr(GRANT_SEEDS_ARG.length())
+			for part in seeds_raw.split(","):
 				var pair := part.split(":")
 				if pair.size() == 2 and not pair[0].is_empty():
 					_give_seeds[pair[0]] = int(_give_seeds.get(pair[0], 0)) + pair[1].to_int()
+		elif arg.begins_with(GRANT_TOOLS_ARG):
+			for raw_tool in arg.substr(GRANT_TOOLS_ARG.length()).split(","):
+				var tool_id := raw_tool.strip_edges()
+				if not tool_id.is_empty() and RunState.TOOL_SLOTS.has(tool_id) and not _grant_tools.has(tool_id):
+					_grant_tools.append(tool_id)
 		elif arg.begins_with(ELITE_CORES_ARG):
 			_elite_cores = maxi(arg.substr(ELITE_CORES_ARG.length()).to_int(), 0)
 		elif arg == BOSS_SEED_ARG:
@@ -149,7 +164,7 @@ func _ready() -> void:
 		# 未请求截图：保持零开销、零副作用
 		set_process(false)
 		return
-	if not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or not _give_seeds.is_empty() or _elite_cores > 0 or _give_boss_seed or _guide_group >= 0:
+	if not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or not _give_seeds.is_empty() or not _grant_tools.is_empty() or _elite_cores > 0 or _give_boss_seed or _guide_group >= 0:
 		# 等主场景加载完后应用截图/调试用的覆盖（不影响正常游玩）
 		call_deferred("_apply_dev_overrides")
 	print("[dev_tools] screenshot requested: %s (frame %d)" % [_shot_path, _capture_frame])
@@ -186,7 +201,24 @@ func _apply_dev_overrides() -> void:
 		RunState.seed_stock[seed_id] = RunState.seed_count(seed_id) + grant
 		print("[dev_tools] seeds granted: %s x%d" % [seed_id, grant])
 	if not _give_seeds.is_empty():
+		# D-024：授予后若当前选中种子无库存（如只发了南瓜种子），自动选中 Q 循环内第一种有库存的种子
+		if RunState.seed_count(RunState.selected_seed_id) <= 0:
+			for candidate in RunState.SEED_ORDER:
+				if RunState.seed_count(candidate) > 0:
+					RunState.selected_seed_id = candidate
+					break
 		RunState.seed_changed.emit()
+	if not _grant_tools.is_empty():
+		# D-024：授予工具；自动选中最后一把新获得的工具（若有 --tool 会在下面覆盖）
+		var newly_granted: Array[String] = []
+		for tool_id in _grant_tools:
+			if not RunState.owned_tools.has(tool_id):
+				RunState.owned_tools.append(tool_id)
+				newly_granted.append(tool_id)
+		if not newly_granted.is_empty():
+			RunState.current_tool_id = newly_granted[newly_granted.size() - 1]
+			RunState.tools_changed.emit()
+		print("[dev_tools] tools granted: %s (current=%s)" % [",".join(_grant_tools), RunState.current_tool_id])
 	if _elite_cores > 0:
 		for index in range(_elite_cores):
 			RunState.add_elite_core(450)
@@ -205,6 +237,8 @@ func _apply_dev_overrides() -> void:
 		RunState.seed_stock["boss"] = RunState.seed_count("boss") + 1
 		# D-023：调试授予霸主种子时顺带置强化核心已获得标记 → 解锁霸主种子
 		RunState.guide_elite_core_obtained = true
+		# D-024：霸主种子不显示在 HUD 种子栏；仍 emit seed_changed 保持一致（HUD 只认胡萝卜/南瓜）
+		RunState.seed_changed.emit()
 		print("[dev_tools] boss seed granted (boss_seed unlocked)")
 	if _guide_group >= 0:
 		_apply_guide_group(_guide_group)

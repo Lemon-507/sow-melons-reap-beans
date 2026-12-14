@@ -14,8 +14,10 @@ const BUBBLE_WIDTH := 600.0
 ## 投影点距屏幕边缘的夹取边距
 const SCREEN_MARGIN := 14.0
 const TOP_MARGIN := 24.0
-## 底部预留 HUD 提示/物品栏提示区域（避免气泡盖住 HUD 交互提示）
-const BOTTOM_RESERVED := 150.0
+## 底部预留 HUD 交互提示区域（避免气泡盖住 HUD 交互提示）。
+## D-024：底部新增 4 格工具栏（92 高）+ 操作行（22 高）+ 上移的 Prompt（顶边距底 172 逻辑 px），
+## 原 150 不够；调大到 184（比 Prompt 顶边多留 12px），气泡底边不会压到 Prompt/工具栏/操作行。
+const BOTTOM_RESERVED := 184.0
 ## 气泡底边与头顶锚点的间距（像素）
 const ANCHOR_GAP := 16.0
 ## 缺失 BubbleAnchor 时的回退高度（GuideNPC 场景中带锚点，正常不走到这里）

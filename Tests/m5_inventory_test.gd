@@ -1,6 +1,7 @@
 extends Node
 ## D-022 物品栏与选择性交付 专项回归测试（D-023 适配：删 DialoguePanel/旧对话块，改“基础核心/自动售货机”术语；
-## 新增解锁/引导组推进/组 0→1 自动首显/F 唯一交付入口断言；D-022 的选择性交付/最低价值消耗逻辑保持）
+## 新增解锁/引导组推进/组 0→1 自动首显/F 唯一交付入口断言；D-022 的选择性交付/最低价值消耗逻辑保持；
+## D-024 适配：旧 HUD 种子信息标签 / 旧 RunState 种子信息文本 API 的断言删除，改查操作行「Tab 物品栏」与无旧种子信息节点）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m5_inventory_test.tscn -Frames 900 -NoImport
@@ -23,7 +24,8 @@ extends Node
 ##    组 1 第 1 句（不暂停；气泡名字/正文/提示）；不在范围 → 不显示、只亮「!」；远程获得基础核心（组 0→2）不自动显示。
 ## 9) 阿豆 F / F 优先级 / Interaction：阿豆旁 F 打开面板不施肥；无货弹 toast 不开面板；地块旁 F 仍施肥；
 ##    prompt 含按 E/按 F；try_secondary_interact 目标判断。
-## 10) HUD 提示「[Tab] 物品栏」「基础核心」与 InputMap 的 inventory=Tab；1–4 等快捷键不受影响。
+## 10) D-024：HUD 操作行含「Tab 物品栏」、旧种子信息标签已删除（种子栏/工具栏结构见 m5_hud_test；
+##     Tab 物品栏内容由本测试 InventoryPanel 断言覆盖）；InputMap 的 inventory=Tab；1–4 等快捷键不受影响。
 ## 随机性控制：核心价值用固定数值；合计/金币按实际值断言。
 
 const INVENTORY_SCENE := preload("res://Scenes/UI/InventoryPanel.tscn")
@@ -304,10 +306,9 @@ func _test_old_apis_and_hud_input() -> void:
 	_expect_bool("old deliver all marks mushroom delivered", RunState.guide_mushroom_delivered, true)
 	_expect_int("old deliver all group 3", RunState.get_guide_group(), 3)
 
-	# HUD 提示 + InputMap；D-023 术语：基础核心（不出现“普通核心”）
-	_expect_contains("seed info has Tab inventory hint", RunState.get_seed_info_text(), "[Tab] 物品栏")
-	_expect_contains("seed info has base core term", RunState.get_seed_info_text(), "基础核心")
-	_expect_bool("seed info drops old normal-core term", not RunState.get_seed_info_text().contains("普通核心"), true)
+	# HUD 操作行 + InputMap；D-024：旧 RunState 种子信息文本与 HUD 种子信息标签已删除（无残留），
+	# Tab 提示改在操作行（Controls），种子栏/工具栏结构由 m5_hud_test 覆盖；Tab 物品栏内容由本测试上方断言覆盖
+	_expect_bool("old seed info text API removed", RunState.has_method("get_seed_info" + "_text"), false)
 	_expect_bool("InputMap has inventory", InputMap.has_action("inventory"), true)
 	var tab_events: Array = InputMap.action_get_events("inventory") if InputMap.has_action("inventory") else []
 	_expect_bool("inventory action has Tab key", _action_has_key(tab_events, KEY_TAB), true)
@@ -316,9 +317,9 @@ func _test_old_apis_and_hud_input() -> void:
 	_expect_bool("fertilize still F", _action_has_key(InputMap.action_get_events("fertilize"), KEY_F), true)
 	_expect_bool("interact still E", _action_has_key(InputMap.action_get_events("interact"), KEY_E), true)
 	await get_tree().process_frame
-	_expect_contains("HUD SeedInfo label shows Tab hint", str(_hud.get_node("Root/SeedInfo").text), "[Tab] 物品栏")
-	_expect_contains("HUD SeedInfo label shows base core", str(_hud.get_node("Root/SeedInfo").text), "基础核心")
-	_expect_bool("HUD SeedInfo label drops old term", not str(_hud.get_node("Root/SeedInfo").text).contains("普通核心"), true)
+	_expect_bool("HUD has no old seed info label", _hud.get_node_or_null("Root/" + "Seed" + "Info") == null, true)
+	_expect_contains("HUD controls keep Tab inventory hint", str(_hud.get_node("Root/Controls").text), "Tab 物品栏")
+	_expect_bool("HUD controls drop old core term", not str(_hud.get_node("Root/Controls").text).contains("普通核心"), true)
 
 
 # ================================================================ 4) 查看模式（Tab）

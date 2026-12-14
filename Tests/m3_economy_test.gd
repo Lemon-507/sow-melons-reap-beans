@@ -1,5 +1,5 @@
 extends Node
-## M3 经济与自动售货机回归测试（D-015 改版 + D-019 南瓜/套种/核心拆分 + D-023 解锁/术语）
+## M3 经济与自动售货机回归测试（D-015 改版 + D-019 南瓜/套种/核心拆分 + D-023 解锁/术语 + D-024 旧种子信息断言清理）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m3_economy_test.tscn -Frames 300 -NoImport
@@ -354,11 +354,11 @@ func _test_shop() -> void:
 	_expect_int("gold after boss seed", RunState.gold, 870)
 	_expect_int("boss seed does not consume elite core", RunState.elite_core_count(), 1)
 
-	# HUD 底部同时显示基础核心 / 强化核心（D-023 术语）
-	var seed_info := RunState.get_seed_info_text()
-	_expect_contains("seed info base core", seed_info, "基础核心")
-	_expect_contains("seed info elite core", seed_info, "强化核心")
-	_expect_bool("seed info drops old term 普通核心", not seed_info.contains("普通核心"), true)
+	# D-024：旧 RunState 种子信息文本（曾同时显示核心数量）已删除；HUD 改由工具栏/种子栏/操作行呈现
+	# （结构、新旧文本清理见 m5_hud_test）；购买武器/切工具改由 tools_changed 通知 HUD，这里只守卫接口存在
+	_expect_bool("old seed info text API removed", RunState.has_method("get_seed_info" + "_text"), false)
+	_expect_bool("RunState exposes tools_changed signal", RunState.has_signal("tools_changed"), true)
+	_expect_bool("RunState keeps seed_changed signal", RunState.has_signal("seed_changed"), true)
 
 
 ## D-018：蘑菇改为靠近后按 E 采集（不再靠近自动拾取）；距离外按 E 无效
