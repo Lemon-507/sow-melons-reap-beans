@@ -5,7 +5,7 @@ extends CharacterBody3D
 ## - 萝卜怪 carrot_monster：伤害 8 / 移速 3.5 / 攻击距离 1.5 / 冷却 1.0s / 击退 0（HP 30）
 ## - 强化萝卜怪 carrot_monster_elite：伤害 20 / 移速 2.6 / 攻击距离 1.5 / 冷却 1.0s / 击退 0（HP 200）
 ## 数值：HP 由 CropData（monster_hp / co_plant_monster_hp）传入，其余见 STATS 常量表。
-## 死亡：通知地块（plot.on_monster_killed）后自行释放，地块负责掉落核心（普通 / 强化）。
+## 死亡：通知地块（plot.on_monster_killed）后自行释放，地块负责掉落核心（基础 / 强化）。
 ##
 ## 分层（D-008）：本脚本只做逻辑（AI/伤害/死亡），视觉在 Scenes/Props/Visual/MonsterVisual.tscn，
 ## 通过 hurt / died 信号经 VisualController 驱动（强化怪外观由视觉层只读 kind 区分）。

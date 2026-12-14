@@ -3,6 +3,8 @@ extends Node
 ##
 ## 用法（注意：以下参数必须放在引擎参数之后的 `--` 后面）：
 ##   godot --path . -- --shot=<绝对路径或 res:// 路径> [--shot-frames=60]
+##   D-023 截图/调试补充：--tutorial（强制首次自动显示阿豆气泡）、--guide-group=<0..4>（置阶段/解锁标记）、
+##   --interact / --interact-count=<n>（触发 E；配合 --guide-group 拍组 1–4 气泡/自动售货机锁定/解锁）。
 ##
 ## 截图会在渲染完成后抓取 viewport 并保存为 PNG，然后退出进程。
 ## 该脚本位于 autoload，便于任何场景/状态复用，不参与玩法逻辑。
@@ -30,8 +32,12 @@ const BOSS_PHASE2_ARG := "--boss-phase2"
 const RESULT_ARG := "--result"
 const FAILURE_ARG := "--failure"
 const INTERACT_ARG := "--interact"
-## D-021：--tutorial 强制弹出新手开场对话（配合 --shot 拍教程截图；平时自动开场、截图默认跳过）
+## D-023 调试/截图：--interact-count=<n> 连续触发 n 次 E（如组 4 两次 E：最后一句 → 通关结算；隐含 --interact）
+const INTERACT_COUNT_ARG := "--interact-count="
+## D-021/D-023：--tutorial 强制首次自动显示阿豆气泡（配合 --shot 拍气泡截图；平时自动显示、截图默认跳过）
 const TUTORIAL_ARG := "--tutorial"
+## D-023 仅调试/截图用：--guide-group=<0..4> 置对应累积阶段/解锁标记（不自动冒泡；配合 --interact 拍气泡/自动售货机状态）
+const GUIDE_GROUP_ARG := "--guide-group="
 const DEFAULT_CAPTURE_FRAME := 60
 
 var _shot_path: String = ""
@@ -39,6 +45,7 @@ var _shot_camera_path: String = ""
 var _player_pos: Vector3 = Vector3.ZERO
 var _has_player_pos: bool = false
 var _auto_interact: bool = false
+var _interact_count: int = 0
 var _auto_use_tool: bool = false
 var _auto_fertilize: bool = false
 var _auto_harvest: bool = false
@@ -50,6 +57,7 @@ var _auto_ritual: bool = false
 var _boss_telegraph: String = ""
 var _force_boss_phase2: bool = false
 var _force_tutorial: bool = false
+var _guide_group: int = -1
 var _show_result: bool = false
 var _show_failure: bool = false
 var _seed_id: String = ""
@@ -64,18 +72,18 @@ var _capture_frame: int = DEFAULT_CAPTURE_FRAME
 var _frame_count: int = 0
 
 
-## D-021：--tutorial 强制弹出新手开场对话（仅配合 --shot 截图；普通运行本来就会自动弹）
+## D-023：--tutorial 强制首次自动显示阿豆气泡（配合 --shot 截图；普通运行本来就会自动显示）
 func is_tutorial_forced() -> bool:
 	return _force_tutorial
 
 
-## D-021：截图自动化（存在 --shot 且未 --tutorial）→ GuideNPC 跳过自动开场，旧截图流程不被挡住
+## D-023：截图自动化（存在 --shot 且未 --tutorial）→ GuideNPC 跳过自动冒泡，旧截图流程不被挡住
 func is_tutorial_suppressed() -> bool:
 	return not _shot_path.is_empty() and not _force_tutorial
 
 
 func _ready() -> void:
-	# 商店/对话面板会暂停游戏，截图/自动化时必须继续处理
+	# 自动售货机/物品栏/结算面板会暂停游戏，截图/自动化时必须继续处理
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with(SHOT_ARG):
@@ -96,6 +104,9 @@ func _ready() -> void:
 			_shot_yaw_deg = arg.substr(SHOT_YAW_ARG.length()).to_float()
 			_has_shot_yaw = true
 		elif arg == INTERACT_ARG:
+			_auto_interact = true
+		elif arg.begins_with(INTERACT_COUNT_ARG):
+			_interact_count = clampi(arg.substr(INTERACT_COUNT_ARG.length()).to_int(), 1, 10)
 			_auto_interact = true
 		elif arg == USE_TOOL_ARG:
 			_auto_use_tool = true
@@ -126,6 +137,8 @@ func _ready() -> void:
 			_show_failure = true
 		elif arg == TUTORIAL_ARG:
 			_force_tutorial = true
+		elif arg.begins_with(GUIDE_GROUP_ARG):
+			_guide_group = clampi(arg.substr(GUIDE_GROUP_ARG.length()).to_int(), -1, 4)
 		elif arg.begins_with(SEED_ARG):
 			_seed_id = arg.substr(SEED_ARG.length())
 		elif arg.begins_with(TOOL_ARG):
@@ -136,7 +149,7 @@ func _ready() -> void:
 		# 未请求截图：保持零开销、零副作用
 		set_process(false)
 		return
-	if not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or not _give_seeds.is_empty() or _elite_cores > 0 or _give_boss_seed:
+	if not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or not _give_seeds.is_empty() or _elite_cores > 0 or _give_boss_seed or _guide_group >= 0:
 		# 等主场景加载完后应用截图/调试用的覆盖（不影响正常游玩）
 		call_deferred("_apply_dev_overrides")
 	print("[dev_tools] screenshot requested: %s (frame %d)" % [_shot_path, _capture_frame])
@@ -190,7 +203,25 @@ func _apply_dev_overrides() -> void:
 		print("[dev_tools] demo cores added: %d" % _demo_cores)
 	if _give_boss_seed:
 		RunState.seed_stock["boss"] = RunState.seed_count("boss") + 1
-		print("[dev_tools] boss seed granted")
+		# D-023：调试授予霸主种子时顺带置强化核心已获得标记 → 解锁霸主种子
+		RunState.guide_elite_core_obtained = true
+		print("[dev_tools] boss seed granted (boss_seed unlocked)")
+	if _guide_group >= 0:
+		_apply_guide_group(_guide_group)
+
+
+## D-023 调试/截图：置阶段累积标记（0 无；1 卖过蘑菇；2 基础核心；3 强化核心；4 击败 BOSS）
+func _apply_guide_group(group: int) -> void:
+	if group >= 1:
+		RunState.guide_mushroom_delivered = true
+	if group >= 2:
+		RunState.guide_base_core_obtained = true
+	if group >= 3:
+		RunState.guide_elite_core_obtained = true
+	if group >= 4:
+		RunState.boss_defeated = true
+		RunState.run_active = false
+	print("[dev_tools] guide group debug set: %d (current=%d)" % [group, RunState.get_guide_group()])
 
 
 ## 截图时每帧强制机位姿态：避免鼠标捕获/引擎启动事件把视角转走
@@ -220,8 +251,12 @@ func _process(_delta: float) -> void:
 		if player:
 			var interaction := player.get_node_or_null("Interaction")
 			if interaction and interaction.has_method("try_interact"):
-				interaction.call("try_interact")
-				print("[dev_tools] auto interact triggered")
+				var times := maxi(_interact_count, 1)
+				for _index in range(times):
+					if get_tree().paused:
+						break
+					interaction.call("try_interact")
+				print("[dev_tools] auto interact triggered x%d" % times)
 	if _grow_plots_seconds > 0.0 and _frame_count == 12:
 		# 快进所有地块作物（截图验收各生长阶段用）
 		var seconds := _grow_plots_seconds

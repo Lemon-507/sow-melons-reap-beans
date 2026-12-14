@@ -16,7 +16,7 @@ var _gold_before_harvest: int = 0
 
 func _ready() -> void:
 	RunState.reset_run()
-	# M3 起初始库存为 0（商店购买）；测试直接注入库存
+	# M3 起初始库存为 0（自动售货机购买）；测试直接注入库存（D-023：不依赖对话面板/自动冒泡）
 	RunState.seed_stock["carrot"] = 3
 	RunState.selected_seed_id = "carrot"
 	RunState.fertilizer_count = 5

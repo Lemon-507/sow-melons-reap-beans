@@ -1,9 +1,11 @@
 extends Interactable
 ## 霸主南瓜地（M4-S1）：霸主种子 3 步养育仪式
 ##
-## 流程（MVP_SPEC §6.3；D-019 投喂物改为强化核心）：
+## 流程（MVP_SPEC §6.3；D-019 投喂物改为强化核心；D-023 击败后延后结算）：
 ##   E 种下霸主种子 → 喷壶浇水 1 格 → F 施肥 1 次 → E 投喂 1 个强化核心
-##   → 5 秒后霸主南瓜破土（两阶段战斗在 M4-S2）。普通核心不能顶替强化核心。
+##   → 5 秒后霸主南瓜破土（两阶段战斗在 M4-S2）。基础核心不能顶替强化核心。
+##   D-023：击败霸主南瓜后不直接打开 ResultPanel —— 置 boss_defeated、停表、toast 引导回阿豆处；
+##   玩家回到阿豆按 E 看最后一句、再按 E 才打开通关结算（ResultPanel.open()）。
 ## 该脚本挂在 Scenes/Props/boss_plot.tscn 上；普通地块用 plot.gd。
 
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
@@ -57,7 +59,7 @@ func interact(_player: Node) -> void:
 	match _ritual:
 		Ritual.EMPTY:
 			if RunState.seed_count("boss") <= 0:
-				show_toast("需要霸主种子：商店 250 金购买")
+				show_toast("需要霸主种子：自动售货机 250 金购买（获得强化核心后解锁）")
 				return
 			RunState.seed_stock["boss"] = RunState.seed_count("boss") - 1
 			_ritual = Ritual.PLANTED
@@ -133,16 +135,15 @@ func debug_advance_ritual(seconds: float) -> void:
 		_spawn_boss()
 
 
-## boss 被击败回调：清空地块 + 触发通关结算（M4-S3 占位）
+## boss 被击败回调（D-023 修改）：清空地块 + 置 boss_defeated + 停表 + toast 引导回阿豆；
+## **不直接打开通关结算** —— 回阿豆处按 E 看最后一句，再按 E 才打开 ResultPanel（Q11）。
 func on_boss_defeated() -> void:
 	_boss = null
 	_ritual = Ritual.EMPTY
 	_seed_visual.visible = false
+	RunState.boss_defeated = true
 	RunState.run_active = false
-	show_toast("霸主南瓜被击败！")
-	var panel := get_tree().get_first_node_in_group("result_panel")
-	if panel and panel.has_method("open"):
-		panel.call("open")
+	show_toast("霸主南瓜被击败！能源够了 —— 回阿豆那里按 E 结算吧")
 
 
 func _spawn_boss() -> void:

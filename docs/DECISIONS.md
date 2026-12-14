@@ -236,3 +236,105 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
    - `Level01`：根新增 `InventoryPanel` 实例（仅此一项；其它对象/坐标/碰撞/地块未动）。
 4. **测试与验收**：新增 `Tests/m5_inventory_test.gd/.tscn`（第 14 个测试，**377 断言**）：`deliver_selected`（部分/索引映射/越界重复非数字/空/蘑菇/明细/旧 API）；最低价值消耗（consume_core / consume_elite_core / 买步枪保留高值 / 仪式保留高值）；查看模式（空/有物品/只读/按钮/暂停计时/Tab 真实键/ESC/关闭按钮/首帧保护）；交付模式（行顺序与原索引、默认不勾、实时合计、鼠标 CheckBox、逐条、蘑菇整组、全选/清空、部分确认 toast、取消/ESC/Tab、空确认、Enter、按钮、无货、多行滚动）；互斥（对话/商店/结算/物品栏）；对话「交付物品」动作/无可卖物/数字键 7；阿豆 F / Interaction / F 优先级（阿豆旁 F 打开面板不施肥、无货 toast、地块 F 仍施肥）；HUD / InputMap。真实窗口输入探针（`Tests/_tmp/d022_input_probe`，不入 git）用真实 InputEventKey 验证：Tab 打开/关闭（mouse_mode 0→2）、F 打开交付、Enter 空确认/全选确认（金币 1278、恢复捕获）、ESC 取消、关闭后 paused=false。全量 **14/14 PASS、1589 断言、0 FAIL**（`check` PASS、0 errors）；分项见 TECH_SPEC §8；截图证据：`docs/images/m3_d022_inventory.png`（Tab 查看）、`m3_d022_inventory_bottom.png`（装备/用途提示/可卖范围，滚动到底）、`m3_d022_deliver_partial.png`（部分勾选：普通核心 132 + 蘑菇整组，保留 150/108 与全部强化核心，合计 192）、`m3_d022_deliver_result.png`（确认后 toast 与 HUD 保留核心：普通 2/强化 2/金币 192）、`m3_d022_inventory_after.png`（交付后查看：保留的核心与金币）、`m3_d022_menu.png`（8 项菜单含「交付物品」）、`m3_d022_tutorial_controls.png`、`m3_d022_tutorial_cores.png`（更新后的教程文案）。
 5. **不做 / 待办**：不做自动保留按钮（Q6，以后再加）、买回、背包容量、拖拽、使用/丢弃、多选快捷键、HUD 目标线、NPC 动画；不改数值/价格/公式/植物/武器/蘑菇逻辑（仅 Q7 最低价值消耗与 D-022 文案/入口）；CREDITS 不变；用户后续可改 `TutorialDialogue.gd` 文案（改后 `m5_tutorial_test`/`m5_inventory_test` 的关键词断言可能需同步）；D-019 肥料待调参项不变；D-021 原文不改。
+
+## D-023 阿豆 2D 头顶气泡对话（4 阶段 5 组）、自动售货机种子解锁与通关延后结算（用户拍板）
+
+**日期** 2026-12-14 ｜ **状态** 已采纳（用户明确拍板，权威口径）
+
+**取代/修改关系**：本决策**取代/修改**——
+
+- **D-021 的对话呈现与教程机制**：`DialoguePanel`（`Scripts/ui/DialoguePanel.gd(.uid)`、`Scenes/UI/DialoguePanel.tscn`、组 `dialogue_panel`）、主题菜单（①～⑧）、动态建议 `next_step_text()`、占位符/`get_vars()`、开场 3 页、暂停+鼠标+数字键/Backspace/首帧保护、菜单动作项「交付物品」等全部删除；`TutorialDialogue` 的旧主题/开场数据作废；`RunState.guide_met` 旧语义（自动开场即 true）作废 → 改为**首次在阿豆旁按 E** 才置 true；头顶「!」旧规则（`guide_met=false` 显示、首次打开即隐藏）作废 → 改为按 `RunState.has_unread_guide_content()`。**D-021 其余继续有效**：阿豆接管交付、RecycleStation 移除、`GUIDE_NAME="阿豆"` / `SHIP_NAME="瓜豆号"`、Astronaut/Spaceship 资产与默认摆位（GuideNPC (-1.8,0,11.9)、CrashedShip (-5.8,0,13)）、阿豆 E/F 交互与 `secondary_interact`/`deliver()` 兼容入口、次级交互接口与 F 优先级、自动化保护思路（`--tutorial` 语义改为气泡自动首显）、三层拆分与 `arch_layers_test` 的 GuideNPC 契约等（均按 D-023 新口径适配）。
+- **D-022 的对话菜单「交付物品」入口**及对应文案/测试；**D-022 其余规则继续有效**：Tab 物品栏（只读查看）、阿豆旁 F 打开交付面板、逐条勾选基础核心/强化核心、蘑菇整组、默认全不勾选、价值降序+原索引、最低价值消耗、取消/ESC/Tab 不改数据、空确认、旧结算 API 保留、InputMap `inventory`=Tab、HUD `[Tab] 物品栏`、`InventoryPanel` 属 UI 层等。**F 成为唯一交付入口**。
+- **D-019 的“南瓜种子/霸主种子开局即可购买”** → 改为**解锁制**（南瓜种子←首次获得基础核心；霸主种子←首次获得强化核心）；**D-019/D-022 时期的旧术语**（普通核心→基础核心；商店/商店终端→自动售货机；对话台词“水壶”→喷壶）统一清理。**D-019 的数值与规则全部不变**：胡萝卜/南瓜/套种/强化萝卜怪/强化核心/基础核心数值、肥料 10 金/+15 品质、品质倍率、Q 循环、步枪 300 金 + 1 基础核心、霸主种子 250 金等。
+- **Q11 通关流程**：取代 D-019/D-021 时期“击败霸主南瓜 → 直接打开 ResultPanel 结算”的旧流程（见第 10 条）。
+- **D-020（朝向）、D-017（武器数值）、D-018（蘑菇 20 金/朵、E 键采集、刷新避障）、D-015（武器链/蘑菇经济/初始 0 金）不变**。
+- 历史 DECISIONS 旧条目原文与 `docs/audits/*.md` **不改**（其中旧称/旧设定属历史）；`Assets/Licenses/CREDITS.md` 不变（本轮无新素材）。
+- **新设定取代旧设定**：旧“跃迁时被霸主南瓜拽落、吞了跃迁核心/取回跃迁核心”不再作为现行设定（只保留在旧条目原文中）；新设定见第 1 条。
+
+**用户拍板要点**：Q2 自动售货机解锁；Q4 术语统一；Q5 基础操作界面后续另做；Q7 组 0→1 交付面板关闭后自动显示组 1 首句；Q9 旧设定同步；Q11 通关延后结算（①②③）。其余详见各条。
+
+1. **新设定与命名（Q9）**：货船「瓜豆号」坠毁 → 搜集能源 → 科研计划 → 基础核心/南瓜/套种/强化核心 → 霸主种子不在计划内 → 击败霸主南瓜 → 能源够了回家。保留船名「瓜豆号」与说话人标题「阿豆 · 货船「瓜豆号」」（`TutorialDialogue.get_speaker_title()` 仅数据保留；气泡名字标只显示“阿豆”）；`GUIDE_NAME`/`SHIP_NAME` 常量保留。标题 "Sow Melons, Reap Beans!"、`project.godot` / exe / 仓库目录名不改。
+
+2. **呈现（2D 头顶投影气泡）**：新增 `SpeechBubble`（`Scripts/ui/SpeechBubble.gd` + `Scenes/UI/SpeechBubble.tscn`，CanvasLayer layer 9 < HUD 10，组 `speech_bubble`，`process_mode=ALWAYS`，默认隐藏，加入 `Level01` 根 `.`）；**不是 3D Label3D、不是底部字幕、不是对话面板**。只含三个 Label：名字标「阿豆」+ 正文 + 提示「按 E 继续 ▸」（阶段 4 显示最后一句时提示「按 E 结算 ▸」）；无标题/页码/主题菜单/按钮/页脚；全部 `mouse_filter=IGNORE`，不可点击。外观沿用现有深色面板 + 橙金描边（当前宽 600、正文 19px、自动换行；建议宽 560–640 / 字号 18–20）；即时出现（可极短淡入，不做打字机）。跟随 `GuideNPC/BubbleAnchor`（Node3D，y≈2.3m；建议 2.2–2.4m）世界坐标，`Camera3D.unproject_position` 投到屏幕；相机不存在/headless/相机后方/NPC 本体不在视口 → 内层内容安全隐藏（`CanvasLayer.visible` 仍表示逻辑显示，`is_projected_visible()` 表示投影可见）；按屏幕边缘夹取；底部预留 HUD 交互提示区（HUD layer 10 在其上，不遮 HUD）。不暂停、不切鼠标、不改输入模式；F/Tab/其它按键照旧。**只在范围内显示**：`@export bubble_visible_range = 3.6`（interaction_range 2.8 + 约 0.8，可导出配置）；离开范围、打开任一暂停面板（自动售货机/物品栏/交付/结算）、死亡（失败面板）/切场景 → 隐藏并收起气泡（进度保留，回来按 E 重新显示当前句）；不设超时；隐藏不清句子进度。**镜头规则（真实窗口）**：阿豆不在镜头内或位于相机后方时，气泡只是**投影隐藏**（视觉隐藏；逻辑 `_bubble_active` 保留，不重置进度、不解除自动首显；`is_npc_in_camera_view()`）；此时 `get_prompt()` 显示正常提示「按 E 与阿豆对话 · 按 F 交付核心/蘑菇」、头顶「!」按未读条件可见；转向阿豆后气泡与「按 E 继续 ▸」提示立即出现。headless 或无相机时逻辑上视为在镜头内（内层内容仍安全隐藏，测试不受影响）。
+
+3. **E 翻页规则**：隐藏 → 显示当前组当前句（**不前进**）；显示中 → 下一句；组内末句 → 第 1 句循环；切组时句子进度归 0 并隐藏气泡。**首次在阿豆旁按 E 置 `RunState.guide_met=true`**（自动首显不算聊过）。**背对阿豆（气泡未投影显示）时按 E 不会跳过未读句**：按“隐藏→显示当前句”处理、不前进；逻辑气泡保持打开，转向阿豆后即可看到当前句。组 4 且气泡对玩家实际可见（逻辑打开且阿豆在镜头内）时再按 E → 打开通关结算（见第 10 条）。E 不暂停、不改鼠标。暂停面板打开期间 E 不响应（`InteractionComponent` 已屏蔽）。
+
+4. **首次自动显示与自动化保护**：全新进程进入 Level01 约 **0.75s** 后自动显示组 0 第 1 句（条件：`not guide_auto_shown`、`not guide_met`、当前组 0、无暂停/无面板、玩家在范围内；若到点被挡则等待条件满足）。**真实出生视角下阿豆在画面左侧外**：自动首显照常在约 0.75s 发生（逻辑气泡打开、`guide_auto_shown=true`），只是投影不可见、HUD 仍显示正常提示「按 E 与阿豆对话」；转向阿豆后气泡立即出现、提示变为「按 E 继续」；背对时按 E 不会跳过第 1 句（见第 3 条）。不暂停、可走开、不改鼠标；**不置 `guide_met`**；只发生一次（新启动/换进程才会再发生；R 重开不自动显示）。**headless（`dev.ps1 check`/测试）与 `--shot` 默认跳过**，`--tutorial`（dev.ps1 `-Tutorial`）强制并令延迟归 0，测试可设 `allow_headless_auto_open=true`；旧截图命令不受影响；`DevTools.is_tutorial_forced()` / `is_tutorial_suppressed()` 方法名保留（语义 = 气泡自动显示的强制/抑制）。
+
+5. **头顶「!」**：GuideNPC 的 `Marker`（Label3D）。实际可见 = `RunState.has_unread_guide_content()` 且气泡**未在屏幕上显示**（逻辑打开但投影不可见 / 背对时仍按未读条件可见）；条件 = `not guide_met` 或 当前组 > 已显示组（`guide_group_seen`）或 `boss_defeated and not boss_result_shown`。自动首显后（`guide_met` 仍 false）气泡投影可见时隐藏；气泡因离开范围/面板隐藏或镜头遮挡后「!」重新可见，直到首次按 E。远程阶段推进（获得基础核心/强化核心等）→「!」亮起，直到新组第一句被显示；阶段 4 击败后保持到通关结算打开；结算打开（`boss_result_shown=true`）后熄灭。显示任一句时 `guide_group_seen = maxi(guide_group_seen, 当前组)`（`mark_guide_group_seen()`）。
+
+6. **R 重开**：`ResultPanel` 的 R（`reset_run()` + 重载关卡）。重置：`guide_group_seen=0`、`guide_mushroom_delivered`、`guide_base_core_obtained`、`guide_elite_core_obtained`、`boss_defeated`、`boss_result_shown` → false；阶段进度/解锁/句子进度/「!」读状态全部重置。**不重置**：`guide_met`、`guide_auto_shown` → R 重开不自动冒泡、初始「!」不再亮。只有全新启动进程才再次自动显示。
+
+7. **F / Tab**：F 在阿豆旁打开交付面板（`InventoryPanel` 交付模式；无货 toast），F 是**唯一交付入口**；Tab 物品栏不变；旧菜单「交付物品」入口随对话面板删除。**交付模式标题为「交付给阿豆」**（`"交付给%s" % GUIDE_NAME`；旧「交付物品（阿豆）」字样清理；F 仍是唯一交付入口，D-022 其余 UI 不变）。`GuideNPC.secondary_interact()` 返回 true（不施肥）；`deliver()` 保留为兼容/调试入口。
+
+8. **4 阶段 5 组与触发**：`RunState.get_guide_group()` 取命中条件最高组；`guide_group_seen` 记录最高已显示组（只增不减）：
+
+| 组 | 组名 | 触发（首次达成后长期保持） | 句数 |
+|---|---|---|---|
+| 0 | 阶段 1「落地」· 初见 | 开局（未命中其它组） | 3 |
+| 1 | 阶段 1「落地」· 交付蘑菇后 | 首次成功卖出 ≥1 朵蘑菇（`sell_mushrooms` / `deliver_selected` 卖出蘑菇 / 交付面板确认 / 旧 `deliver_cores_and_mushrooms` / `deliver()`；只卖核心不触发） | 3 |
+| 2 | 阶段 2「变异与套种」 | 首次获得基础核心（`add_core()` 入包） | 3 |
+| 3 | 阶段 3「霸主计划」 | 首次获得强化核心（`add_elite_core()` 入包） | 3 |
+| 4 | 阶段 4「通关后」 | 击败霸主南瓜（`BossPlot.on_boss_defeated()` 置 `boss_defeated`） | 1 |
+
+   - 获得 = 首次入包；卖掉核心不清解锁/阶段，阶段不倒退；**卖掉唯一强化核心不加兜底句**（靠自动售货机锁定提示与 Boss 地“需要 1 个强化核心”提示兜底）。
+   - **组切换自动显示（Q7）**：仅**组 0→1**且是 `InventoryPanel` 从打开到关闭期间发生 + 关闭后无暂停/无面板 + 玩家仍在 `bubble_visible_range` 内 → 自动显示组 1 第 1 句（逻辑气泡打开；若此时阿豆不在镜头内则只是投影隐藏，转向阿豆即可看到）；不在范围或面板仍开 → 不显示，只亮「!」。其它组切换（核心/通关）不自动显示，只亮「!」。切组句子进度归 0，若气泡显示中隐藏。由 `InventoryPanel` 的 `opened`/`closed` 信号驱动。
+   - 组名/句数/台词数据集中在 `TutorialDialogue`（`GROUP_NAMES`、`GROUP_LINES`；`get_group_count()`、`get_group_name()`、`get_group_sentences()`、`get_sentence()`、`get_sentence_count()`，越界返回 `""`/0/空数组）。
+
+9. **台词（用户 §2 权威；下列为 D-023 交付时的逐字快照/决策记录，含标点；后续改字以 `TutorialDialogue` 为准）**：
+
+   - 组 0（阶段 1「落地」· 初见）：
+     1. 咳……船员！我是阿豆。我们的飞船不小心坠毁了，我们必须重新搜集足够多的能源才能启动飞船！
+     2. 不管了，反正暂时回不去，科研计划先正常进行吧。这个星球具有特殊的环境，部分作物如果种下之后不及时收割，会发生变异！
+     3. 先去采点蘑菇给我，我给你经费之后，可以去自动售货机换种子种地。
+   - 组 1（阶段 1「落地」· 交付蘑菇后）：
+     1. 好了，现在赶紧去自动售货机买点胡萝卜种子吧！
+     2. 种下胡萝卜种子后，可以用喷壶给它浇水，也可以按 F 施肥。
+     3. 胡萝卜成熟后可以直接收获，不过我不建议你那么做。或许你可以等它变异后击败它，看看会发生什么！
+   - 组 2（阶段 2「变异与套种」）：
+     1. 是的是的，就是这个！这是很宝贵的科研数据，但还不够……
+     2. 自动售货机现在已经解锁了南瓜种子，你赶紧去种一下。它不会变异，但如果在同一块地上先种南瓜，趁它还没成熟时再种胡萝卜，或许会发生什么意想不到的事情……
+     3. 也可以顺带用这些核心升级一下你的武器哦！
+   - 组 3（阶段 3「霸主计划」）：
+     1. 这个核心蕴藏着远超基础核心的能量，但怎么还是不够，难道……
+     2. 霸主种子解锁了，但这不包含在科研计划以内……
+     3. 可事到如今也只能这样了，种下霸主种子，浇水、施肥，然后用强化核心激活它吧！
+   - 组 4（阶段 4「通关后」）：
+     1. 干得漂亮，船员！能源够了，我们可以回家了！
+
+   台词中**不含基础操作教学**（WASD/E/Tab 等；Q5），不出现占位符；台词全部集中在 `Scripts/systems/TutorialDialogue.gd`（`GROUP_LINES`；后续用户可只改该文件逐句改字，以该文件为准）。**测试按组结构/触发/关键短语断言，不写死整句**（改到关键短语/组名/触发时才需同步测试）；本决策中的 13 句为交付时的逐字快照，另由 Lead 用一次性校验核对逐字一致性（含标点）。气泡提示由 GuideNPC 提供：一般「按 E 继续 ▸」，组 4「按 E 结算 ▸」。旧主题/开场/`next_step_text`/`get_vars`/占位符机制已删除。
+
+10. **阶段 4 / Q11 通关流程（延后结算）**：
+    - ① **击杀霸主南瓜**：`BossPlot.on_boss_defeated()` 置 `RunState.boss_defeated=true`、`RunState.run_active=false`（**停表**，评级按击杀时用时）、清空地块/BOSS（同旧）；**不打开 `ResultPanel`**；toast 提示回阿豆处（含“霸主南瓜被击败”与“阿豆”）；头顶「!」亮；玩家可继续自由走动（保持已无敌/不计时语义）。
+    - ② **回阿豆按 E**：显示阶段 4 的 1 句最后台词，提示「按 E 结算 ▸」；「!」保持。
+    - ③ **再按 E**：隐藏气泡并打开通关结算 `ResultPanel.open()`（显示用时/评级）；`RunState.boss_result_shown=true`（`open()` 成功时置）；「!」熄灭。
+    - ④ **ESC 关闭后**：可继续走；再按 E 重看最后一句，再按 E 重开结算（可重复）；`open_failure()` 不置 `boss_result_shown`。
+    - ⑤ **死亡**：仍立即失败面板（失败面板不可 ESC 关闭，规则不变）；`DevTools --result` 直开结算路径保留。
+    - `ResultPanel.close()` 恢复暂停/鼠标；R 重开按第 6 条；`ResultPanel.open()` 的暂停/鼠标/评级文案不变。
+
+11. **自动售货机解锁（Q2）**：南瓜种子 ← 首次获得基础核心（`guide_base_core_obtained`）；霸主种子 ← 首次获得强化核心（`guide_elite_core_obtained`）；**永久**（曾获得过即可；卖核心不重锁；R 重开才重置）。锁住商品在 `ShopPanel` 灰显/禁用 + 条件提示「未解锁：获得基础核心后解锁」/「未解锁：获得强化核心后解锁」（`SHOP_ITEMS[*].lock_hint` + `get_shop_item_lock_hint()`）；`RunState.buy_item()` 同步拒绝并返回该提示原文、**不扣钱**；面板打开/刷新按最新解锁状态显示；解锁后可买。其它商品始终可买（价格/条件不变；步枪仍 300 金 + 1 基础核心；强化核心不能买步枪；霸主种子 250 金 + 仪式 1 强化核心；Q 仍只在胡萝卜↔南瓜间循环）。`--boss-seed` 调试授予顺带置 `guide_elite_core_obtained=true`（解锁霸主种子）；`--cores` 走 `add_core`；`--elite-cores` 走 `add_elite_core`；`--ritual` 经 `add_elite_core`。解锁/阶段标记由入包/出售/击败路径写入（`add_core`、`add_elite_core`、`sell_mushrooms`/`deliver_selected` 卖出蘑菇、`BossPlot.on_boss_defeated`、`reset_run` 重置）。
+
+12. **术语统一（Q4）**：**普通核心 → 基础核心**（玩家可见文本、现行文档、现行测试统一；内部标识符/字段名可保留：`core_values`、`add_core`、`core_count`、`consume_core` 等）；**强化核心**不变；**商店/商店终端 → 自动售货机**（可简称售货机；玩家可见提示、面板标题/按钮、README/现行文档统一；内部文件名/节点名/组名 `ShopTerminal`/`ShopPanel`/`shop_panel` 不改）；阿豆台词“水壶”→“喷壶”；“金币”UI 保留、阿豆口里“经费”保留；“按f”→“按 F”；`InventoryPanel` 交付模式标题「交付物品（阿豆）」→「交付给阿豆」（清理旧菜单字样，其余 UI 不变）。历史 DECISIONS 旧条目与 `docs/audits/*.md` 原文不动。
+
+13. **Q5 基础操作展示**：基础操作不由阿豆教（台词不含 WASD/E/Tab 等操作说明）；玩家界面上的操作展示**后续另做**；本轮不做该界面。HUD 现有提示（`WASD 移动 / Shift 冲刺 / Space 跳跃 / E 交互 / ESC 释放鼠标`、`[Tab] 物品栏`、交互提示）保持不变。
+
+14. **实现落点**：
+    - `RunState`：新增 `guide_met`（首次按 E 置 true；不重置）、`guide_auto_shown`（真正自动显示后置 true；不重置）、`guide_group_seen`（重置）、`guide_mushroom_delivered`、`guide_base_core_obtained`、`guide_elite_core_obtained`、`boss_defeated`、`boss_result_shown`（重置）；`get_guide_group()`、`has_unread_guide_content()`、`mark_guide_group_seen()`、`is_shop_item_unlocked()`、`get_shop_item_lock_hint()`；`SHOP_ITEMS` 增 `lock_hint`；`buy_item()` 锁定拒绝不扣钱；`get_seed_info_text()` 用“基础核心”；`reset_run()` 重置规则见第 6 条；保留全部旧字段/旧 API。
+    - `TutorialDialogue`：重写为 5 组数据 + 只读 API + `get_speaker_title()`；删除旧主题/开场/`next_step_text`/`get_vars`/占位符。
+    - `GuideNPC`：E 气泡翻页/组 4 结算/首次 E 置 `guide_met`；自动首显；范围/面板/组切换隐藏（逻辑收起）；镜头遮挡只投影隐藏（逻辑保留）；`opened`/`closed` 联动组 0→1；`Marker` 按 `has_unread_guide_content()` 且气泡未在屏幕上显示；气泡提示按**有效可见**三态（气泡逻辑打开且阿豆在镜头内：普通组 `按 E 继续 · 按 F 交付核心/蘑菇`，组 4 `按 E 结算 · 按 F 交付核心/蘑菇`；否则 `按 E 与阿豆对话 · 按 F 交付核心/蘑菇`）；F 仍打开交付面板；`BubbleAnchor`（y=2.3）；新增导出 `bubble_visible_range=3.6`、`auto_open_delay=0.75`、`allow_headless_auto_open=false`；`process_mode=ALWAYS`；测试/调试只读接口 `is_bubble_visible()`（逻辑 active）、`is_bubble_on_screen()`（有效可见；headless 下等同 active）、`is_npc_in_camera_view()`、`is_marker_visible()`、`has_unread_guide_content()`、`get_current_group()`、`get_current_sentence_index()`、`get_current_sentence()`、`get_bubble_hint()`、`is_player_in_bubble_range()`、`refresh_state()`。
+    - `SpeechBubble`：API `show_bubble(speaker, body, hint, target_node)`、`hide_bubble()`、`is_open()`、`get_speaker_text()`、`get_body_text()`、`get_hint_text()`、`is_projected_visible()`（测试用 `get_label_texts()`、`get_interactive_control_count()`）。
+    - `BossPlot`：`on_boss_defeated()` 按第 10 条（不打开 ResultPanel）；`ResultPanel`：`open()` 置 `boss_result_shown`。
+    - `DevTools`：`--tutorial` 语义 = 强制首次自动显示气泡（不暂停）；`--shot` 未 `--tutorial` 时抑制；`--guide-group=<0..4>` 置累积阶段/解锁标记（不自动冒泡；仅在带 `--shot` 的截图流程应用）；`--boss-seed` 顺带解锁霸主种子；`--interact` 仍触发最近对象 E；**新增 `--interact-count=<n>`（隐含 `--interact`，第 10 帧连续触发 n 次 E，1..10，遇暂停即停；用于组 4 两次 E 真流程与组 2 第 2 句长文案截图）**。
+    - `dev.ps1`：`-Tutorial` 语义更新为强制气泡自动显示；新增 `-GuideGroup <0..4>`；**新增 `-InteractCount <n>`（对应 `--interact-count`）**。
+    - `Level01`：移除 `DialoguePanel` 实例，根新增 `SpeechBubble` 实例；GuideNPC/CrashedShip 等其它物体、坐标、碰撞不变。
+    - `DialoguePanel`：`Scripts/ui/DialoguePanel.gd(.uid)`、`Scenes/UI/DialoguePanel.tscn` 已删除，`dialogue_panel` 组不再存在。
+    - `InventoryPanel`/`ShopPanel`/`ShopTerminal`/`HUD`/`Plot`/`CorePickup`/`PlayerTool`/`Mushroom`/`Interactable`/`PlayerController`：术语与文案同步；`InventoryPanel` 删除 `dialogue_panel` 引用/互斥，保留 `opened`/`closed` 信号与自动售货机/结算/自身互斥，**交付模式标题改为「交付给阿豆」（`"交付给%s" % GUIDE_NAME`，旧「交付物品（阿豆）」清理）**；不改逻辑数值。
+    - `HUD.gd`：调试行仅在 `_debug.visible` 时读取 `is_sprinting`（测试假玩家桩缺该属性时按 false 处理，不抛类型转换 SCRIPT ERROR；**非玩法改动**，仅健壮性/测试适配）。
+    - `ResultPanel` R 输入处理顺序修复（visual-qa 真实窗口验收发现）：`_unhandled_input` 的 R 分支改为**先 `get_viewport().set_input_as_handled()` 再 `_restart_run()`**；原顺序在 `reload_current_scene()` 后旧节点离树、`get_viewport()` 为 null，真实按 R 会报 `SCRIPT ERROR: Cannot call method 'set_input_as_handled' on a null value`。仅调整调用顺序，**不改 R 重开流程 / `reset_run` 语义 / UI / 面板职责**（`ResultPanel` 仍只按 Q11 由阿豆第二次 E 调 `open()`，失败面板即时打开）；**非玩法改动，测试数不变、无需改断言**。
+
+15. **测试与验收**：14 个测试（无新增文件；`m5_tutorial_test` 按 D-023 重写，覆盖用户 §4 的 1)–7)）：5 组结构/句数 3/3/3/3/1/组名/关键短语/无占位符/无操作教学（**不写死整句**；交付时 13 句逐字一致性由 Lead 一次性核对，含标点）；组选择与 reset 语义；气泡 E/循环/切组/范围/面板/不暂停不改鼠标；自动首显与「!」；组 0→1 自动显示；阶段 4 全流程；解锁；术语；`DialoguePanel` 清理；F/Tab/旧 API 回归。`m5_inventory_test` 删除对话「交付物品」/对话互斥块并适配新解锁/术语/Q7；`m3_economy_test`/`m3_coplant_test`/`m3_loop_test` 适配解锁与术语；`m4_ritual_test`/`m4_boss_test`/`m4_result_test`/`m5_run_flow_test`/`arch_layers_test`/`m2_plot_test`/`m3_combat_test`/`m1_movement_test` 适配通关延后结算/新字段/术语与 `BubbleAnchor`/`SpeechBubble` 非实体守卫。全量 **14/14 PASS、2637 断言、0 FAIL**（`check` PASS、0 errors；分项见 [TECH_SPEC.md](TECH_SPEC.md) §8；`m5_tutorial_test` = 1058、`m5_inventory_test` = 495、`arch_layers_test` = 129；Lead 最终全量）。真实窗口验收（visual-qa 自动窗口探针，真实 InputEventKey E/F/Tab/Enter/ESC/R + 真实鼠标点击自动售货机购买）：**166 checks / 0 failed**，日志仅证书白名单噪声、0 SCRIPT ERROR；修前真实按 R 触发的 `ResultPanel` 空 `get_viewport()` SCRIPT ERROR 已按 §14 修复并复测；用户实机试玩待办。
+    - 验收命令：`powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check`；各测试 `powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames 900 -NoImport`；`shot` 拍图（自动显示保护默认开；**拍气泡统一 `-Yaw 58` 面向阿豆**：组 0 用 `-Tutorial -Yaw 58`、组 1–4 用 `-GuideGroup N -Interact -Yaw 58`、组 4 结算真流程用 `-GuideGroup 4 -InteractCount 2 -Yaw 58`（或 `-Result` 直开 02:03）；自动售货机锁定用 `-PlayerPos "2,1.05,14" -Interact`，解锁再加 `-GuideGroup 2`/`3`；`-Tutorial` 只保证逻辑自动首显，不面向阿豆时截图仍看不到气泡）。D-023 截图（9 张，已落盘 `docs/images/`）：`m3_d023_bubble_g0.png`（组 0 气泡）、`m3_d023_bubble_g1.png`（组 1 气泡）、`m3_d023_bubble_g2.png`（组 2 气泡）、`m3_d023_bubble_g3.png`（组 3 气泡）、`m3_d023_bubble_g4_settle.png`（阶段 4 最后一句「按 E 结算 ▸」）、`m3_d023_result.png`（通关结算）、`m3_d023_shop_locked.png`（自动售货机锁定：南瓜/霸主种子未解锁）、`m3_d023_shop_pumpkin_unlocked.png`（南瓜种子解锁）、`m3_d023_shop_boss_unlocked.png`（霸主种子解锁）；旧 D-021/D-022 截图保留为历史。
+    - 真实窗口验收：无参数启动约 0.75s 自动显示组 0 第 1 句（不暂停，可走开）；出生默认视角阿豆在画面左侧外 → 气泡投影不可见、HUD 显示正常提示「按 E 与阿豆对话」，转向阿豆后气泡立即出现、提示变「按 E 继续」；背对按 E 不跳过当前句；首次按 E 后「!」熄灭；交付蘑菇后面板关闭自动显示组 1 第 1 句；获得基础核心/强化核心后「!」亮、自动售货机对应种子解锁；击败霸主南瓜后停表、回阿豆按 E 看最后一句、再按 E 开结算、ESC 后可重复；R 重开不自动显示。真实窗口截图验收见 `docs/images/m3_d023_*`；用户实机试玩待用户确认。
+    - 提交建议：2–3 个中文 commit（逻辑/UI/测试；气泡视觉/截图；文档与交接）。
+
+16. **不做 / 待办**：不做自动保留/买回/使用丢弃；不做基础操作界面展示（Q5，后续另做）；NPC 动画待定（仍仅预留）；M4 布局仍由用户亲手设计；环境套件暂缓；自动保留按钮以后再加；HUD 目标线/任务系统/MainMenu/PauseMenu 未列入。**红线**：不改植物/套种/武器/怪物数值与 D-018 蘑菇逻辑；不改 Level01 其它物体/布局（仅移除 DialoguePanel、加入 SpeechBubble；GuideNPC/CrashedShip 保持既有位置与结构）；不联网下载素材；不开 GUI 编辑器；旧仓只读；标题/project/exe 名不改；二进制不入 git；`GuideNPC`/`BossPlot`/`ResultPanel` 等既有位置与碰撞不变；术语只改可见文本。D-019 肥料数值待调参项不变。

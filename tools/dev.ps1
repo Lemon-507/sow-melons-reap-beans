@@ -39,11 +39,20 @@
 .PARAMETER PlayerPos
   shot 时把玩家传送到指定坐标（"x,y,z"），用于交互提示等状态截图。
 
+.PARAMETER InteractCount
+  shot 时连续触发 N 次 E（DevTools `--interact-count=<n>`，隐含 -Interact）；用于组 4 两次 E（最后一句 → 通关结算）等截图。
+
 .PARAMETER GrowPlots
   shot 时把所有地块作物快进 N 秒，用于截取发芽/成长/成熟/异变预警等阶段。
 
 .PARAMETER Pitch
   shot 时设置玩家俯仰角（度，负值向下），用于拍摄地面上的作物/地块。
+
+.PARAMETER Tutorial
+  shot 时强制首次自动显示阿豆气泡（DevTools `--tutorial`；平时自动显示、截图默认跳过）。
+
+.PARAMETER GuideGroup
+  shot/调试用：置阶段累积标记 0..4（DevTools `--guide-group=<n>`；不自动冒泡，配合 -Interact 拍组 1–4 气泡/商店锁定解锁）。
 
 .PARAMETER Godot
   指定引擎可执行文件；优先级：-Godot > $env:GODOT_EXE > tools/engine/godot.exe > Steam 默认路径。
@@ -72,6 +81,8 @@ param(
     [string]$PlayerPos = '',
 
     [switch]$Interact,
+
+    [int]$InteractCount = 0,
 
     [double]$GrowPlots = 0,
 
@@ -104,6 +115,8 @@ param(
     [switch]$Failure,
 
     [switch]$Tutorial,
+
+    [int]$GuideGroup = -1,
 
     [int]$ShotFrames = 60,
 
@@ -432,7 +445,7 @@ function Run-Game {
 }
 
 function Run-Shot {
-    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoFertilize, [switch]$AutoHarvest, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial)
+    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [int]$AutoInteractCount = 0, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoFertilize, [switch]$AutoHarvest, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial, [int]$GuideGroupValue = -1)
 
     $shotDir = Join-Path $TmpRoot 'shots'
     New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
@@ -453,6 +466,7 @@ function Run-Shot {
     if ($CameraPath) { [void]$args.Add(('--shot-camera=' + $CameraPath)) }
     if ($PlayerPos) { [void]$args.Add(('--player-pos=' + $PlayerPos)) }
     if ($AutoInteract) { [void]$args.Add('--interact') }
+    if ($AutoInteractCount -gt 0) { [void]$args.Add('--interact-count=' + $AutoInteractCount) }
     if ($GrowPlots -gt 0) { [void]$args.Add('--grow-plots=' + $GrowPlots.ToString([System.Globalization.CultureInfo]::InvariantCulture)) }
     if ($Pitch -ne 0) { [void]$args.Add('--pitch=' + $Pitch.ToString([System.Globalization.CultureInfo]::InvariantCulture)) }
     if ($Yaw -ne '') { [void]$args.Add('--yaw=' + $Yaw) }
@@ -469,6 +483,7 @@ function Run-Shot {
     if ($ShowResult) { [void]$args.Add('--result') }
     if ($ShowFailure) { [void]$args.Add('--failure') }
     if ($ForceTutorial) { [void]$args.Add('--tutorial') }
+    if ($GuideGroupValue -ge 0) { [void]$args.Add('--guide-group=' + $GuideGroupValue) }
 
     $result = Invoke-Godot -GodotArguments $args.ToArray() -LogName ('shot_' + $ShotName)
     Write-Host ("   exit={0}  {1}s  log={2}" -f $result.ExitCode, $result.Seconds, $result.Log)
@@ -509,7 +524,7 @@ Write-Host ''
 switch ($Command) {
     'check' { Run-Check -FrameCount $Frames -ScenePath $Scene }
     'run' { Run-Game -ScenePath $Scene }
-    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial }
+    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -AutoInteractCount $InteractCount -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoFertilize:$Fertilize -AutoHarvest:$Harvest -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial -GuideGroupValue $GuideGroup }
     'import' {
         $importRun = Run-ImportStep
         $issues = Get-LogIssues -Paths @($importRun.Log, $importRun.Stdout)

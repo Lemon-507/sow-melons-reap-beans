@@ -1,5 +1,5 @@
 extends Node
-## D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 专项回归测试（新增第 12 个测试）
+## D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 专项回归测试（D-023 适配解锁/术语；数值断言不变）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m3_coplant_test.tscn -Frames 900 -NoImport
@@ -10,15 +10,17 @@ extends Node
 ## 3) 南瓜地 / 胡萝卜地选错种子的拒绝文案与不消耗种子。
 ## 4) 南瓜未成熟时套种胡萝卜：消耗 1 胡萝卜种子、进度保留；15s 直接预警（无成熟期）；
 ##    预警期 E 无效（不可采收）；20s 生成强化萝卜怪（HP 200）；两株一起消失；击杀掉强化核心并清空。
-## 5) 强化怪数值：HP 200 / 伤害 20 / 移速 2.6 / 攻击距离 1.5 / 冷却 1.0 / 击退 0。
-## 6) 击杀：强化怪掉强化核心（基础 300 按品质 450@care100）；普通怪掉普通核心（基础 100 → 136@care80）；地块清空。
-## 7) 普通核心 / 强化核心库存分开（add/count/total/consume/recycle）；步枪只认普通核心；
-##    仪式只消耗强化核心、普通核心不能顶替。
+## 5) 强化怪数值：HP 200 / 伤害 20 / 移速 2.6 / 攻击距离 1.5 / 冷却 1.0 / 击退 0（红线，不改）。
+## 6) 击杀：强化怪掉强化核心（基础 300 按品质 450@care100）；普通怪掉基础核心（基础 100 → 136@care80）；地块清空。
+## 7) 基础核心 / 强化核心库存分开（add/count/total/consume/recycle）；步枪只认基础核心；
+##    仪式只消耗强化核心、基础核心不能顶替；获得/消耗核心不清解锁。
 ## 8) 混种体水/肥/虫/品质共享；套种不重置已有进度与照料；害虫只算一份。
 ## 9) 预警期不可采收只限混种体：普通胡萝卜预警期仍可按 E 早收 45。
 ## 10) 套种时机不影响总时长（立即套种 vs 8s 套种，均 20s 出强化怪）。
-## 11) 关键提示/商店/阿豆交付/HUD 文案含 套种/混种/强化萝卜怪/强化核心/普通核心/胡萝卜/南瓜。
-## 12) 商店/经济：胡萝卜种子 20、南瓜种子 30、肥料 10；重置清空三类种子与两类核心。
+## 11) 关键提示/自动售货机/阿豆交付/HUD 文案含 套种/混种/强化萝卜怪/强化核心/基础核心/胡萝卜/南瓜；
+##     无旧术语“普通核心 / 商店”；F 是唯一交付入口（无 DialoguePanel）。
+## 12) 自动售货机/经济（D-023）：胡萝卜种子 20、南瓜种子 30、肥料 10；南瓜种子←基础核心、霸主种子←强化核心解锁；
+##     开局锁定；卖核心仍解锁；重置重锁并清空三类种子与两类核心。
 ## 随机性控制：涉及精确 care/价值的用例先清除虫害（或怪物出现时地块自动清虫）后再断言，避免 flaky。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
@@ -45,7 +47,7 @@ func _ready() -> void:
 	_test_harvest_rules()
 	_test_core_inventory_and_usage()
 	_test_shop_and_reset()
-	_test_prompt_keywords()
+	await _test_prompt_keywords()
 	print("[m3_coplant_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -309,7 +311,7 @@ func _test_co_plant_flow() -> void:
 			_expect_contains("elite kill toast core", _toast_text(), "强化核心")
 		_expect_int("kill adds no gold directly", RunState.gold, gold_before)
 
-	# 普通胡萝卜 → 普通核心（基础 100；水达标 + 无虫 care 80 → 136）
+	# 普通胡萝卜 → 基础核心（基础 100；水达标 + 无虫 care 80 → 136）
 	_fresh_run(2, 1, 5)
 	RunState.selected_seed_id = "carrot"
 	var normal_plot := _new_plot()
@@ -455,41 +457,58 @@ func _test_harvest_rules() -> void:
 
 func _test_core_inventory_and_usage() -> void:
 	RunState.reset_run()
+	# D-023：开局两种种子锁定；获得基础核心→南瓜种子，获得强化核心→霸主种子
+	_expect_bool("pumpkin seed locked before base core", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
+	_expect_bool("boss seed locked before elite core", RunState.is_shop_item_unlocked("boss_seed"), false)
 	RunState.add_core(108)
+	_expect_bool("pumpkin seed unlocked by base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_bool("boss seed still locked with base core only", RunState.is_shop_item_unlocked("boss_seed"), false)
 	RunState.add_elite_core(450)
 	RunState.add_elite_core(324)
-	_expect_int("normal core count", RunState.core_count(), 1)
+	_expect_bool("boss seed unlocked by elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_int("guide group 3 after base+elite cores", RunState.get_guide_group(), 3)
+	_expect_int("base core count", RunState.core_count(), 1)
 	_expect_int("elite core count", RunState.elite_core_count(), 2)
-	_expect_int("normal core total", RunState.core_total_gold(), 108)
+	_expect_int("base core total", RunState.core_total_gold(), 108)
 	_expect_int("elite core total", RunState.elite_core_total_gold(), 774)
-	_expect_bool("consume normal core", RunState.consume_core(), true)
-	_expect_int("normal core count after consume", RunState.core_count(), 0)
+	_expect_bool("consume base core", RunState.consume_core(), true)
+	_expect_int("base core count after consume", RunState.core_count(), 0)
 	_expect_int("elite cores unaffected by consume_core", RunState.elite_core_count(), 2)
-	_expect_bool("consume normal core again false", RunState.consume_core(), false)
+	_expect_bool("consume base core again false", RunState.consume_core(), false)
 	_expect_bool("consume elite core", RunState.consume_elite_core(), true)
 	_expect_int("elite core count after consume", RunState.elite_core_count(), 1)
-	_expect_bool("consume normal core still false", RunState.consume_core(), false)
+	_expect_bool("consume base core still false", RunState.consume_core(), false)
+	# 消耗基础核心不清解锁/阶段
+	_expect_bool("pumpkin seed stays unlocked after consuming base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_bool("base core flag kept after consume", RunState.guide_base_core_obtained, true)
+	_expect_int("guide group stays 3 after consume", RunState.get_guide_group(), 3)
 	var recycled := RunState.recycle_elite_cores()
 	_expect_int("recycle remaining elite count", int(recycled["count"]), 1)
 	_expect_int("recycle remaining elite gold", int(recycled["gold"]), 450)
 	_expect_int("gold after elite recycle", RunState.gold, 450)
 	_expect_int("elite cleared after recycle", RunState.elite_core_count(), 0)
+	# 卖掉强化核心：解锁不撤销、阶段不倒退
+	_expect_bool("boss seed stays unlocked after selling elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_int("guide group stays 3 after selling elite core", RunState.get_guide_group(), 3)
 
-	# 步枪只认普通核心：只有强化核心时被拒
+	# 步枪只认基础核心：只有强化核心时被拒
 	RunState.reset_run()
 	RunState.add_gold(1000)
 	RunState.add_elite_core(450)
-	_expect_contains("rifle rejects elite-only", RunState.buy_item("rifle"), "普通核心")
+	_expect_contains("rifle rejects elite-only", RunState.buy_item("rifle"), "基础核心")
+	_expect_bool("rifle rejection drops old term", not RunState.buy_item("rifle").contains("普通核心"), true)
 	_expect_bool("rifle not owned with elite-only", RunState.owned_tools.has("rifle"), false)
 	_expect_int("gold unchanged with elite-only", RunState.gold, 1000)
 	_expect_int("elite core untouched", RunState.elite_core_count(), 1)
 	RunState.add_core(108)
-	_expect_bool("rifle buys with normal core", RunState.buy_item("rifle").is_empty(), true)
+	_expect_bool("rifle buys with base core", RunState.buy_item("rifle").is_empty(), true)
 	_expect_int("gold after rifle", RunState.gold, 700)
-	_expect_int("normal core consumed by rifle", RunState.core_count(), 0)
+	_expect_int("base core consumed by rifle", RunState.core_count(), 0)
 	_expect_int("elite core kept after rifle", RunState.elite_core_count(), 1)
+	# 步枪消耗基础核心后：南瓜种子仍解锁（曾获得过即可）
+	_expect_bool("pumpkin seed stays unlocked after rifle consumes base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
 
-	# 仪式只认强化核心：普通核心不能顶替
+	# 仪式只认强化核心：基础核心不能顶替
 	RunState.reset_run()
 	RunState.seed_stock["boss"] = 1
 	RunState.add_core(150)
@@ -515,7 +534,7 @@ func _test_core_inventory_and_usage() -> void:
 		boss.queue_free()
 
 
-# ================================================================ 9) 商店 / 重置
+# ================================================================ 9) 自动售货机 / 重置
 
 func _test_shop_and_reset() -> void:
 	RunState.reset_run()
@@ -525,36 +544,82 @@ func _test_shop_and_reset() -> void:
 	_expect_bool("no bean_seed in shop", not RunState.SHOP_ITEMS.has("bean_seed"), true)
 	_expect_bool("no melon_seed in shop", not RunState.SHOP_ITEMS.has("melon_seed"), true)
 
+	# D-023：开局两种种子锁定（提示原文）；其它商品始终可买；锁定购买不扣钱
+	_expect_bool("pumpkin seed locked after reset", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
+	_expect_bool("boss seed locked after reset", RunState.is_shop_item_unlocked("boss_seed"), false)
+	_expect_bool("carrot/fertilizer/rifle always unlocked", RunState.is_shop_item_unlocked("carrot_seed") and RunState.is_shop_item_unlocked("fertilizer") and RunState.is_shop_item_unlocked("rifle"), true)
+	_expect_str("pumpkin lock hint base core", RunState.get_shop_item_lock_hint("pumpkin_seed"), "未解锁：获得基础核心后解锁")
+	_expect_str("boss lock hint elite core", RunState.get_shop_item_lock_hint("boss_seed"), "未解锁：获得强化核心后解锁")
+	_expect_str("locked pumpkin buy rejected after reset", RunState.buy_item("pumpkin_seed"), "未解锁：获得基础核心后解锁")
+	_expect_str("locked boss buy rejected after reset", RunState.buy_item("boss_seed"), "未解锁：获得强化核心后解锁")
+	_expect_int("locked buys keep gold 0", RunState.gold, 0)
+	_expect_int("locked buys keep pumpkin stock 0", RunState.seed_count("pumpkin"), 0)
+	_expect_int("locked buys keep boss stock 0", RunState.seed_count("boss"), 0)
+
+	# 获得基础核心 → 南瓜种子解锁；获得强化核心 → 霸主种子解锁
 	RunState.add_core(108)
+	_expect_bool("pumpkin seed unlocked by base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_bool("boss seed still locked with base core only", RunState.is_shop_item_unlocked("boss_seed"), false)
 	RunState.add_elite_core(450)
+	_expect_bool("boss seed unlocked by elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_int("guide group 3 with both cores", RunState.get_guide_group(), 3)
+	# 卖掉两类核心：解锁不撤销、阶段不倒退
+	RunState.recycle_cores()
+	RunState.recycle_elite_cores()
+	_expect_bool("pumpkin seed stays unlocked after selling base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_bool("boss seed stays unlocked after selling elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_int("guide group stays 3 after selling cores", RunState.get_guide_group(), 3)
+
 	RunState.seed_stock = {"carrot": 1, "pumpkin": 2, "boss": 1}
 	RunState.selected_seed_id = "pumpkin"
 	RunState.reset_run()
-	_expect_int("reset clears normal cores", RunState.core_count(), 0)
+	_expect_int("reset clears base cores", RunState.core_count(), 0)
 	_expect_int("reset clears elite cores", RunState.elite_core_count(), 0)
 	_expect_int("reset carrot stock", RunState.seed_count("carrot"), 0)
 	_expect_int("reset pumpkin stock", RunState.seed_count("pumpkin"), 0)
 	_expect_int("reset boss stock", RunState.seed_count("boss"), 0)
 	_expect_str("reset selected seed carrot", RunState.selected_seed_id, "carrot")
+	# D-023：reset 重锁解锁、清阶段标记（重开新一局需重新获得核心解锁）
+	_expect_bool("reset relocks pumpkin seed", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
+	_expect_bool("reset relocks boss seed", RunState.is_shop_item_unlocked("boss_seed"), false)
+	_expect_bool("reset clears base core flag", RunState.guide_base_core_obtained, false)
+	_expect_bool("reset clears elite core flag", RunState.guide_elite_core_obtained, false)
+	_expect_int("reset guide group 0", RunState.get_guide_group(), 0)
 
 
 # ================================================================ 10) 提示 / 文案关键词
 
 func _test_prompt_keywords() -> void:
-	# 商店 / HUD / 阿豆交付文案（D-021：回收站由 NPC 阿豆接管，F 交付）
+	# 自动售货机 / HUD / 阿豆交付文案（D-023：术语“基础核心 / 自动售货机”；F 是唯一交付入口）
 	_expect_contains("boss seed desc elite core", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "强化核心")
-	_expect_contains("rifle desc normal core", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "普通核心")
+	_expect_contains("rifle desc base core", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "基础核心")
+	_expect_bool("rifle desc drops old term", not str(RunState.SHOP_ITEMS["rifle"]["desc"]).contains("普通核心"), true)
+	_expect_str("pumpkin seed lock hint base core", RunState.get_shop_item_lock_hint("pumpkin_seed"), "未解锁：获得基础核心后解锁")
+	_expect_str("boss seed lock hint elite core", RunState.get_shop_item_lock_hint("boss_seed"), "未解锁：获得强化核心后解锁")
 	var seed_info := RunState.get_seed_info_text()
-	_expect_contains("HUD seed info normal core", seed_info, "普通核心")
+	_expect_contains("HUD seed info base core", seed_info, "基础核心")
 	_expect_contains("HUD seed info elite core", seed_info, "强化核心")
+	_expect_bool("HUD seed info drops old term", not seed_info.contains("普通核心"), true)
 
 	_fresh_run(2, 2, 5)
+	# D-023：开局两种种子锁定；获得基础/强化核心后解锁
+	_expect_bool("pumpkin locked before F delivery setup", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
+	_expect_bool("boss locked before F delivery setup", RunState.is_shop_item_unlocked("boss_seed"), false)
 	RunState.add_core(108)
 	RunState.add_elite_core(324)
 	RunState.add_mushroom(2)
+	_expect_bool("pumpkin unlocked before F delivery", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_bool("boss unlocked before F delivery", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_int("guide group 3 before F delivery", RunState.get_guide_group(), 3)
+	_expect_bool("mushroom flag false before F delivery", RunState.guide_mushroom_delivered, false)
+
+	# D-023：DialoguePanel 已删除、dialogue_panel 组不再存在；阿豆 F（secondary_interact）打开交付面板（F 是唯一交付入口）；
+	# 全选 → 确认后三类一次结算（D-022 逻辑不变）
+	_expect_bool("DialoguePanel scene removed", ResourceLoader.exists("res://Scenes/UI/DialoguePanel.tscn"), false)
+	_expect_bool("DialoguePanel script removed", ResourceLoader.exists("res://Scripts/ui/DialoguePanel.gd"), false)
+	_expect_bool("no dialogue_panel group node", get_tree().get_first_node_in_group("dialogue_panel") == null, true)
 	var guide := GUIDE_NPC_SCENE.instantiate()
 	add_child(guide)
-	# D-022：阿豆 F（secondary_interact）打开交付面板，不再直接卖光；全选 → 确认后三类一次结算
 	var inventory := INVENTORY_SCENE.instantiate()
 	add_child(inventory)
 	_expect_bool("guide secondary_interact handled", bool(guide.call("secondary_interact", null)), true)
@@ -564,12 +629,33 @@ func _test_prompt_keywords() -> void:
 	inventory.call("select_all")
 	_expect_bool("guide F confirm", bool(inventory.call("confirm")), true)
 	var deliver_toast := _toast_text()
-	_expect_contains("guide deliver toast normal core", deliver_toast, "普通核心")
+	_expect_contains("guide deliver toast base core", deliver_toast, "基础核心")
 	_expect_contains("guide deliver toast elite core", deliver_toast, "强化核心")
 	_expect_contains("guide deliver toast mushroom", deliver_toast, "蘑菇")
+	_expect_bool("guide deliver toast drops old term", not deliver_toast.contains("普通核心"), true)
 	_expect_int("guide deliver combined gold", RunState.gold, 108 + 324 + 40)
+	_expect_bool("guide deliver panel closed", bool(inventory.get("visible")), false)
+	# 交付确认：卖出蘑菇 → 蘑菇标记；已获得基础/强化核心 → 组保持 3（不倒退）；解锁保持
+	_expect_bool("guide deliver marks mushroom delivered", RunState.guide_mushroom_delivered, true)
+	_expect_int("guide deliver group stays 3", RunState.get_guide_group(), 3)
+	_expect_bool("guide deliver keeps pumpkin unlocked", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_bool("guide deliver keeps boss unlocked", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_bool("guide deliver clears cores and mushrooms", RunState.core_count() + RunState.elite_core_count() + RunState.mushroom_count == 0, true)
+	await get_tree().process_frame
 	inventory.queue_free()
 	guide.queue_free()
+	await get_tree().process_frame
+
+	# 术语“自动售货机”：缺种时地块提示 / toast 不再出现“商店”
+	_fresh_run(0, 0, 5)
+	var empty_plot := _new_plot()
+	var no_seed_prompt := str(empty_plot.get_prompt(null))
+	_expect_contains("empty plot prompt vending machine", no_seed_prompt, "自动售货机")
+	_expect_bool("empty plot prompt drops old shop term", not no_seed_prompt.contains("商店"), true)
+	empty_plot.interact(null)
+	_expect_contains("empty plot toast vending machine", _toast_text(), "自动售货机")
+	_expect_bool("empty plot toast drops old shop term", not _toast_text().contains("商店"), true)
+	empty_plot.queue_free()
 
 	# 南瓜生长提示（选中胡萝卜且有余种）与混种提示关键词
 	_fresh_run(2, 2, 5)

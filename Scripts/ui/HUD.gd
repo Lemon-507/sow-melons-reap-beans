@@ -92,7 +92,7 @@ func show_toast(text: String) -> void:
 
 
 func _process(delta: float) -> void:
-	# 本局计时（商店暂停时 HUD 不 process，计时自然暂停）+ BOSS 血条
+	# 本局计时（自动售货机暂停时 HUD 不 process，计时自然暂停）+ BOSS 血条
 	if RunState.run_active:
 		RunState.run_time += delta
 	_timer_label.text = "用时 %s" % RunState.format_run_time()
@@ -113,8 +113,9 @@ func _process(delta: float) -> void:
 	# 调试行：M1 用来验证走/冲刺速度是否达到规格（M5 前会移除或改成可选）
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as CharacterBody3D
-	if _player and _debug:
-		var sprinting := bool(_player.get("is_sprinting"))
+	if _player and _debug and _debug.visible:
+		# D-023 健壮性：调试行隐藏时不做读取；测试桩玩家缺少 is_sprinting 时按 false 处理，不抛类型转换错误
+		var sprinting: bool = _player.get("is_sprinting") == true
 		_debug.text = "FPS %d | %s | %.1f m/s" % [
 			Engine.get_frames_per_second(),
 			"冲刺" if sprinting else "行走",

@@ -20,7 +20,7 @@ const AVOID_GROUPS := ["plots", "interactables", "mushrooms"]
 @export var initial_count := 3
 ## 障碍探测球半径（m）：以生成点上方 clearance_radius 处为球心，球底略高于地面（不误判地面）
 @export var clearance_radius := 0.45
-## 与地块 / 商店 / 阿豆 / 其他蘑菇的最小水平间距（m）
+## 与地块 / 自动售货机 / 阿豆 / 其他蘑菇的最小水平间距（m）
 @export var avoid_radius := 2.0
 ## 与玩家的最小水平间距（m），避免蘑菇直接刷在玩家脚下
 @export var player_avoid_radius := 2.5

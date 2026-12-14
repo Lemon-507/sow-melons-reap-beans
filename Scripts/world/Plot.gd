@@ -65,9 +65,9 @@ func get_prompt(_player: Node) -> String:
 func _empty_prompt() -> String:
 	var crop := RunState.selected_crop()
 	if crop == null:
-		return "无可用种子（商店购买）"
+		return "无可用种子（自动售货机购买）"
 	if RunState.seed_count(crop.id) <= 0:
-		return "无可用种子（%s 种子不足，商店购买；按 Q 切换）" % crop.display_name
+		return "无可用种子（%s 种子不足，自动售货机购买；按 Q 切换）" % crop.display_name
 	return "按 E 种下 %s（剩 %d）" % [crop.display_name, RunState.seed_count(crop.id)]
 
 
@@ -97,7 +97,7 @@ func _pumpkin_prompt() -> String:
 				if carrot_stock > 0:
 					suffix = "  按 E 套种胡萝卜（剩 %d；混种不可收获 → 强化萝卜怪）" % carrot_stock
 				else:
-					suffix = "  套种需要胡萝卜种子（商店购买；按 Q 切换）"
+					suffix = "  套种需要胡萝卜种子（自动售货机购买；按 Q 切换）"
 			else:
 				suffix = "  套种需按 Q 切到胡萝卜（南瓜不能叠种）"
 			return "南瓜：%s %d%%%s" % [_crop.get_state_label(), progress, suffix]
@@ -174,10 +174,10 @@ func interact(_player: Node) -> void:
 func _plant_selected() -> void:
 	var crop := RunState.selected_crop()
 	if crop == null:
-		show_toast("没有可用种子（商店购买）")
+		show_toast("没有可用种子（自动售货机购买）")
 		return
 	if RunState.seed_count(crop.id) <= 0:
-		show_toast("%s种子不足（商店购买；按 Q 切换）" % crop.display_name)
+		show_toast("%s种子不足（自动售货机购买；按 Q 切换）" % crop.display_name)
 		return
 	if not RunState.consume_seed(crop.id):
 		show_toast("%s种子不足，按 Q 切换种子" % crop.display_name)
@@ -197,13 +197,13 @@ func _try_co_plant() -> void:
 		show_toast("南瓜不能叠种南瓜（按 Q 切到胡萝卜可套种）")
 		return
 	if RunState.seed_count(CARROT_ID) <= 0:
-		show_toast("需要胡萝卜种子（商店购买；按 Q 切换）")
+		show_toast("需要胡萝卜种子（自动售货机购买；按 Q 切换）")
 		return
 	if not _crop.can_co_plant(selected):
 		show_toast("现在不能套种（南瓜成熟后不可套种）")
 		return
 	if not RunState.consume_seed(CARROT_ID):
-		show_toast("需要胡萝卜种子（商店购买；按 Q 切换）")
+		show_toast("需要胡萝卜种子（自动售货机购买；按 Q 切换）")
 		return
 	_crop.co_plant(selected)
 	show_toast("套种胡萝卜成功：混种后不可收获，成熟将直接异变为强化萝卜怪")
@@ -238,7 +238,7 @@ func fertilize_crop() -> String:
 	if _crop.fertilized_count >= _crop.data.fertilize_max:
 		return "施肥已达上限（%d/%d）" % [_crop.fertilized_count, _crop.data.fertilize_max]
 	if RunState.fertilizer_count <= 0:
-		return "没有肥料了（商店购买：10 金 / 袋）"
+		return "没有肥料了（自动售货机购买：10 金 / 袋）"
 	if _crop.fertilize():
 		RunState.consume_fertilizer()
 		fertilized.emit()
@@ -377,7 +377,7 @@ func _on_became_monster() -> void:
 		show_toast("变异了！萝卜怪出现（HP %d，用武器击败）" % hp)
 
 
-## 怪物被击败（monster.gd 回调）：清空地块 + 掉落核心（普通 / 强化）
+## 怪物被击败（monster.gd 回调）：清空地块 + 掉落核心（基础 / 强化）
 func on_monster_killed(monster: Node) -> void:
 	if monster != _monster:
 		return
@@ -396,7 +396,7 @@ func on_monster_killed(monster: Node) -> void:
 	if mixed:
 		show_toast("强化萝卜怪被击败！掉落强化核心（价值 %d 金 · 品质 %d）" % [value, care])
 	else:
-		show_toast("萝卜怪被击败！掉落普通核心（价值 %d 金 · 品质 %d）" % [value, care])
+		show_toast("萝卜怪被击败！掉落基础核心（价值 %d 金 · 品质 %d）" % [value, care])
 
 
 # ================================================================ 工具

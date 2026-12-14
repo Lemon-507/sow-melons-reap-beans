@@ -1,7 +1,9 @@
 extends CanvasLayer
-## 通关/失败结算（M5）
+## 通关/失败结算（M5；D-023：通关结算改为在阿豆处第二次按 E 才打开）
 ##
-## 通关：击败 boss → 暂停 + 显示用时/评级；失败：HP 归零 → 暂停 + 显示用时。
+## 通关：击败霸主南瓜只停表/置 boss_defeated（BossPlot 不打开本面板）→ 回阿豆按 E 看最后一句 →
+##   再按 E 调 open() → 暂停 + 显示用时/评级，并置 RunState.boss_result_shown（「!」熄灭）；
+## 失败：HP 归零 → 立即暂停 + 显示用时（不变）。
 ## 两者都支持按 R 重开整局（重置 RunState 并重载关卡）；通关面板可 ESC 暂时关闭，失败面板必须重开。
 ## 评级按 MVP_SPEC §11：S≤6:00 / A≤8:00 / B≤12:00 / C。
 
@@ -34,6 +36,9 @@ func _open_panel(success: bool) -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	RunState.run_active = false
+	if success:
+		# D-023：打开通关结算即记“已显示”（阿豆头顶「!」熄灭；ESC 关闭后可重复打开）
+		RunState.boss_result_shown = true
 	_time_label.text = "用时：%s" % RunState.format_run_time()
 	if success:
 		_can_close = true
@@ -61,8 +66,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("restart"):
-		_restart_run()
+		# 先标记输入已处理：_restart_run() 触发场景重载后，旧场景节点可能已离树（get_viewport() 为 null），
+		# 若放到重载之后调用会报 SCRIPT ERROR。仅调整调用顺序，不改变 R 重开流程/状态语义。
 		get_viewport().set_input_as_handled()
+		_restart_run()
 	elif _can_close and event.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()

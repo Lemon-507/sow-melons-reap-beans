@@ -88,7 +88,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		RunState.cycle_seed()
 	elif event.is_action_pressed("ui_cancel"):
 		# 临时开发用：M1 还没有 UI，按 ESC 切换鼠标捕获，方便离开窗口。
-		# 商店系统接入后由 UI 接管鼠标可见性。
+		# 自动售货机等 UI 接入后由 UI 接管鼠标可见性。
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:

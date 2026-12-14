@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://Scripts/systems/MushroomSpawner.gd" id="9_mushroom_spawner"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/CrashedShip.tscn" id="10_ship"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/GuideNPC.tscn" id="11_guide"]
-[ext_resource type="PackedScene" path="res://Scenes/UI/DialoguePanel.tscn" id="12_dialogue_panel"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/SpeechBubble.tscn" id="12_speech_bubble"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/InventoryPanel.tscn" id="13_inventory_panel"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
@@ -295,9 +295,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 12)
 
 [node name="ResultPanel" parent="." instance=ExtResource("8_result_panel")]
 
-[node name="DialoguePanel" parent="." instance=ExtResource("12_dialogue_panel")]
-
 [node name="InventoryPanel" parent="." instance=ExtResource("13_inventory_panel")]
+
+[node name="SpeechBubble" parent="." instance=ExtResource("12_speech_bubble")]
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 13)

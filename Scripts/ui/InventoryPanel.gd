@@ -1,12 +1,12 @@
 extends CanvasLayer
-## 物品栏 / 交付面板（D-022；修改 D-021 的“F 一键交付”）
+## 物品栏 / 交付面板（D-022；修改 D-021 的“F 一键交付”；D-023 术语统一 + 清理旧入口）
 ##
-## 查看模式（Tab）：暂停 + 鼠标可见；只读显示金币 / 种子 / 肥料 / 普通核心逐条价值 / 强化核心逐条价值 /
+## 查看模式（Tab）：暂停 + 鼠标可见；只读显示金币 / 种子 / 肥料 / 基础核心逐条价值 / 强化核心逐条价值 /
 ##   蘑菇 / 装备（已拥有/当前）/ 核心用途提示；无出售、使用、丢弃按钮；Tab 或 ESC 关闭。
-## 交付模式（阿豆旁 F / 对话菜单「交付物品」）：暂停 + 鼠标可见；逐条勾选普通核心 / 强化核心（显示每个价值），
+## 交付模式（阿豆旁 F；F 是唯一交付入口）：暂停 + 鼠标可见；逐条勾选基础核心 / 强化核心（显示每个价值），
 ##   蘑菇一整行（整组卖/不卖）；默认全部不勾选；实时「已选 N 项 · 合计 X 金」；全选 / 清空 / 取消 / 确认交付；
 ##   确认调用 RunState.deliver_selected → 关闭 + toast 明细 + Sfx.play_recycle()；取消 / ESC / Tab 不改数据。
-## 与对话 / 商店 / 结算 / 物品栏互斥：其它暂停面板打开或树暂停时 Tab 不生效；打开后首帧输入保护。
+## 与自动售货机 / 结算 / 物品栏互斥：其它暂停面板打开或树暂停时 Tab 不生效；打开后首帧输入保护。
 ## 仅 UI 层（非实体，D-008 三层拆分不涉及）；不改任何逻辑数值 / 公式。
 
 signal opened()
@@ -63,7 +63,7 @@ func get_mode() -> String:
 	return _mode
 
 
-## 打开只读查看模式（Tab）。成功返回 true；已有面板打开 / 树暂停（商店/对话/结算/物品栏）时返回 false。
+## 打开只读查看模式（Tab）。成功返回 true；已有面板打开 / 树暂停（自动售货机/结算/物品栏）时返回 false。
 func open_view() -> bool:
 	if not _can_open():
 		return false
@@ -71,7 +71,7 @@ func open_view() -> bool:
 	return true
 
 
-## 打开交付模式（阿豆旁 F / 对话「交付物品」）。没有可卖物时不打开，toast 提示并返回 false。
+## 打开交付模式（阿豆旁 F）。没有可卖物时不打开，toast 提示并返回 false。
 func open_deliver() -> bool:
 	if not _can_open():
 		return false
@@ -228,7 +228,7 @@ func confirm() -> bool:
 		_show_toast(NOTHING_SELECTED_HINT)
 		return false
 	var result := RunState.deliver_selected(normal_indices, elite_indices, mushroom_selected)
-	var toast_text := "交付 普通核心 %d（+%d 金）、强化核心 %d（+%d 金）、蘑菇 %d（+%d 金）：共 +%d 金（当前金币 %d）" % [
+	var toast_text := "交付 基础核心 %d（+%d 金）、强化核心 %d（+%d 金）、蘑菇 %d（+%d 金）：共 +%d 金（当前金币 %d）" % [
 		int(result.get("normal_count", 0)),
 		int(result.get("normal_gold", 0)),
 		int(result.get("elite_count", 0)),
@@ -294,7 +294,7 @@ func _can_open() -> bool:
 
 
 func _blocking_panel_open() -> bool:
-	for group_name in ["dialogue_panel", "shop_panel", "result_panel"]:
+	for group_name in ["shop_panel", "result_panel"]:
 		var panel := get_tree().get_first_node_in_group(group_name)
 		if panel != null and bool(panel.get("visible")):
 			return true
@@ -318,7 +318,7 @@ func _begin_open(mode: String) -> void:
 		_cancel_button.visible = false
 		_confirm_button.visible = false
 		_close_button.visible = true
-		_total_label.text = "可卖合计：%d 金（普通核心 %d 个 / 强化核心 %d 个 / 蘑菇 %d 朵）" % [
+		_total_label.text = "可卖合计：%d 金（基础核心 %d 个 / 强化核心 %d 个 / 蘑菇 %d 朵）" % [
 			RunState.core_total_gold() + RunState.elite_core_total_gold() + RunState.mushroom_total_gold(),
 			RunState.core_count(),
 			RunState.elite_core_count(),
@@ -327,7 +327,8 @@ func _begin_open(mode: String) -> void:
 		_footer.text = "只读：不会出售或使用任何物品 · Tab / ESC 关闭"
 	else:
 		_build_deliver_rows()
-		_title.text = "交付物品（%s）" % TutorialDialogue.GUIDE_NAME
+		# D-023：旧菜单交付入口已删除；交付模式标题改为“交付给阿豆”（F 是唯一交付入口）
+		_title.text = "交付给%s" % TutorialDialogue.GUIDE_NAME
 		_mode_info.text = "勾选要卖的，默认都不勾"
 		_select_all_button.visible = true
 		_clear_button.visible = true
@@ -362,13 +363,13 @@ func _build_view_rows() -> void:
 		],
 		17
 	)
-	# 普通核心逐条
-	_add_view_label("— 普通核心（逐条）—", 15, Color(0.8, 0.9, 1.0, 1.0))
+	# 基础核心逐条
+	_add_view_label("— 基础核心（逐条）—", 15, Color(0.8, 0.9, 1.0, 1.0))
 	if RunState.core_values.is_empty():
-		_add_view_label("普通核心：无", 17)
+		_add_view_label("基础核心：无", 17)
 	else:
 		for index in range(RunState.core_values.size()):
-			_add_view_label("普通核心 #%d · 价值 %d 金" % [index + 1, RunState.core_values[index]], 17)
+			_add_view_label("基础核心 #%d · 价值 %d 金" % [index + 1, RunState.core_values[index]], 17)
 	# 强化核心逐条
 	_add_view_label("— 强化核心（逐条）—", 15, Color(0.8, 0.9, 1.0, 1.0))
 	if RunState.elite_core_values.is_empty():
@@ -397,16 +398,16 @@ func _build_view_rows() -> void:
 		_add_view_label("%s：%s" % [str(RunState.TOOL_NAMES.get(tool_id, tool_id)), state_text], 17)
 	# 用途提示
 	_add_view_label("— 核心用途 —", 15, Color(0.8, 0.9, 1.0, 1.0))
-	_add_view_label("普通核心：步枪门槛需 1 个（购买消耗）/ 可交给阿豆出售", 16, Color(1.0, 0.9, 0.55, 1.0))
+	_add_view_label("基础核心：步枪门槛需 1 个（购买消耗）/ 可交给阿豆出售", 16, Color(1.0, 0.9, 0.55, 1.0))
 	_add_view_label("强化核心：霸主南瓜仪式需 1 个 / 可交给阿豆出售", 16, Color(1.0, 0.9, 0.55, 1.0))
-	_add_view_label("可卖：普通核心、强化核心、蘑菇；种子 / 肥料 / 霸主种子不回收。", 14, Color(0.8, 0.82, 0.85, 0.95))
+	_add_view_label("可卖：基础核心、强化核心、蘑菇；种子 / 肥料 / 霸主种子不回收。", 14, Color(0.8, 0.82, 0.85, 0.95))
 
 
 func _build_deliver_rows() -> void:
 	_clear_rows()
 	# 显示顺序：价值降序（同值按原索引升序）；但每行保留原数组索引，确认时按原索引删除，绝不删错。
 	for index in _sorted_indices_desc(RunState.core_values):
-		_add_deliver_row("normal", index, RunState.core_values[index], "普通核心 · 价值 %d 金" % RunState.core_values[index])
+		_add_deliver_row("normal", index, RunState.core_values[index], "基础核心 · 价值 %d 金" % RunState.core_values[index])
 	for index in _sorted_indices_desc(RunState.elite_core_values):
 		_add_deliver_row("elite", index, RunState.elite_core_values[index], "强化核心 · 价值 %d 金" % RunState.elite_core_values[index])
 	if RunState.mushroom_count > 0:
@@ -416,7 +417,7 @@ func _build_deliver_rows() -> void:
 			RunState.MUSHROOM_PRICE,
 			total,
 		])
-	_add_deliver_row_hint("可卖：普通核心、强化核心、蘑菇；种子 / 肥料 / 霸主种子不回收。")
+	_add_deliver_row_hint("可卖：基础核心、强化核心、蘑菇；种子 / 肥料 / 霸主种子不回收。")
 
 
 func _add_view_label(text: String, font_size: int = 17, color: Color = Color(1, 1, 1, 1)) -> void:

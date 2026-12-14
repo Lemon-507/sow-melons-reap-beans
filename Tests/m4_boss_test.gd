@@ -1,21 +1,39 @@
 extends Node
-## M4-S2 两阶段 BOSS 战斗回归测试
+## M4-S2 两阶段 BOSS 战斗回归测试（D-023：击败不弹结算 / 停表 / 阶段 4 标记；无 BossPlot 时安全）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m4_boss_test.tscn -Frames 600 -NoImport
 ##
 ## 用假玩家 + debug_step 同步推进状态机（不依赖真实物理帧），覆盖：
-## 一阶段攻击命中玩家、核心暴露 ×3 伤害；二阶段触发、召唤 2 只萝卜怪、暴露窗口 1.8s；击败释放。
+## 一阶段攻击命中玩家、核心暴露 ×3 伤害；二阶段触发、召唤 2 只萝卜怪、暴露窗口 1.8s；
+## 击败：
+##   - 无 BossPlot（setup(null)）：不抛错，不由 Boss 自己停表/置通关标记/弹结算；
+##   - 由 BossPlot 拥有（setup(plot)）：BossPlot.on_boss_defeated() → boss_defeated=true、run_active=false、
+##     boss_result_shown 仍 false、不打开 ResultPanel（不暂停）、toast 提示回阿豆、地块复位。
+## 第二次按 E 打开结算的交互留给 m5_tutorial_test / m4_result_test。
 
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
+const BOSS_PLOT_SCENE := preload("res://Scenes/Props/BossPlot.tscn")
+const RESULT_PANEL := preload("res://Scenes/UI/ResultPanel.tscn")
+const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
 const STUB_PLAYER := preload("res://Tests/boss_test_player.gd")
 
 var _failed: bool = false
 var _boss: Node = null
 var _stub: CharacterBody3D = null
+var _panel: Node = null
+var _hud: Node = null
 
 
 func _ready() -> void:
+	RunState.reset_run()
+	# D-023：已聊过、组 3 已读；击败后「!」由阶段 4 条件点亮
+	RunState.guide_met = true
+	RunState.guide_group_seen = 3
+	# HUD 在击败归属子测试中才实例化：假玩家（boss_test_player）只用于 Boss 状态机，
+	# 不提供 HUD 调试行需要的 is_sprinting；避免 HUD 在假玩家存活期间读取该属性（见 _test_defeat_with_plot）。
+	_panel = RESULT_PANEL.instantiate()
+	add_child(_panel)
 	_boss = BOSS_SCENE.instantiate()
 	add_child(_boss)
 	_boss.call("setup", null)
@@ -27,6 +45,7 @@ func _ready() -> void:
 
 	_test_phase_one()
 	_test_phase_two()
+	_test_defeat_with_plot()
 	print("[m4_boss_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -75,6 +94,57 @@ func _test_phase_two() -> void:
 		_expect_float("phase2 exposure window ~1.8s", float(_boss.call("get_exposure_duration")), 1.8, 0.15)
 	_boss.call("take_damage", 9999)
 	_expect_bool("boss defeated and queued free", _boss.is_queued_for_deletion(), true)
+	# D-023：无 BossPlot（setup(null)）→ 安全击败；不由 Boss 自己停表/置通关标记/弹结算
+	_expect_bool("no plot: boss_defeated stays false", RunState.boss_defeated, false)
+	_expect_bool("no plot: run stays active", RunState.run_active, true)
+	_expect_bool("no plot: boss_result_shown stays false", RunState.boss_result_shown, false)
+	_expect_bool("no plot: result panel stays closed", bool(_panel.visible), false)
+	_expect_bool("no plot: tree stays unpaused", bool(get_tree().paused), false)
+
+
+## D-023 真实路径：Boss 由 BossPlot 拥有 → 击败只停表/置标记/引导回阿豆，不打开结算
+func _test_defeat_with_plot() -> void:
+	# 假玩家退场后再实例化 HUD（HUD 调试行读取真实玩家的 is_sprinting；假玩家不提供该属性）
+	if _stub != null:
+		_stub.remove_from_group("player")
+		_stub.queue_free()
+		_stub = null
+	_hud = HUD_SCENE.instantiate()
+	add_child(_hud)
+	RunState.reset_run()
+	RunState.guide_met = true
+	RunState.guide_group_seen = 3
+	RunState.run_time = 77.0
+	RunState.run_active = true
+	var plot := BOSS_PLOT_SCENE.instantiate()
+	add_child(plot)
+	_expect_int("before defeat: guide group 0", RunState.get_guide_group(), 0)
+	_expect_bool("before defeat: run active", RunState.run_active, true)
+
+	var boss := BOSS_SCENE.instantiate()
+	add_child(boss)
+	boss.global_position = Vector3(3.0, 0.0, 0.0)
+	boss.call("setup", plot)
+	boss.call("take_damage", 9999)
+	_expect_bool("plot-owned boss defeated and queued free", boss.is_queued_for_deletion(), true)
+	_expect_bool("defeat: result panel NOT opened", bool(_panel.visible), false)
+	_expect_bool("defeat: tree not paused", bool(get_tree().paused), false)
+	_expect_bool("defeat: boss_defeated set", RunState.boss_defeated, true)
+	_expect_bool("defeat: run timer stopped", RunState.run_active, false)
+	_expect_bool("defeat: boss_result_shown stays false", RunState.boss_result_shown, false)
+	_expect_int("defeat: guide group becomes 4", RunState.get_guide_group(), 4)
+	_expect_bool("defeat: guide unread (!) on", RunState.has_unread_guide_content(), true)
+	var defeat_toast := _toast_text()
+	_expect_contains("defeat toast mentions boss defeated", defeat_toast, "霸主南瓜被击败")
+	_expect_contains("defeat toast mentions 阿豆", defeat_toast, "阿豆")
+	_expect_contains("defeat toast mentions E to settle", defeat_toast, "按 E")
+	_expect_contains("plot reset after defeat", str(plot.get_prompt(null)), "霸主种子")
+
+
+func _toast_text() -> String:
+	if _hud == null:
+		return ""
+	return str(_hud.get_node("Root/Toast").text)
 
 
 func _expect_int(label: String, actual: int, expected: int) -> void:
@@ -96,3 +166,10 @@ func _expect_float(label: String, actual: float, expected: float, tolerance: flo
 	if not ok:
 		_failed = true
 	print("[m4_boss_test] %s %s: %.2f (expected %.2f +- %.2f)" % ["OK  " if ok else "FAIL", label, actual, expected, tolerance])
+
+
+func _expect_contains(label: String, actual: String, expected_part: String) -> void:
+	var ok := actual.contains(expected_part)
+	if not ok:
+		_failed = true
+	print("[m4_boss_test] %s %s: \"%s\" contains \"%s\"" % ["OK  " if ok else "FAIL", label, actual, expected_part])

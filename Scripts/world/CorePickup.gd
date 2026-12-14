@@ -1,15 +1,15 @@
 extends Area3D
-## 回收核心（M3-S1；D-019 区分普通 / 强化）：怪物死亡掉落，靠近自动吸附，进入拾取半径后加入背包。
-## - 普通核心 kind="normal"：萝卜怪掉落（基础 100）；进 RunState.core_values（步枪门槛 / 交给阿豆换钱）
+## 回收核心（M3-S1；D-019 区分基础 / 强化；D-023 术语统一）：怪物死亡掉落，靠近自动吸附，进入拾取半径后加入背包。
+## - 基础核心 kind="normal"：萝卜怪掉落（基础 100）；进 RunState.core_values（步枪门槛 / 交给阿豆换钱）
 ## - 强化核心 kind="elite"：强化萝卜怪掉落（基础 300）；进 RunState.elite_core_values（霸主南瓜仪式 / 交给阿豆换钱）
-## 正式表现（发光/音效差异化）留 M5 打磨；当前用颜色/大小区分（青=普通，橙金=强化）。
+## 正式表现（发光/音效差异化）留 M5 打磨；当前用颜色/大小区分（青=基础，橙金=强化）。
 
 const ATTRACT_RADIUS := 4.0
 const PICKUP_RADIUS := 0.9
 const ATTRACT_SPEED := 8.0
 const KIND_NORMAL := "normal"
 const KIND_ELITE := "elite"
-## 普通核心外观（青）
+## 基础核心外观（青）
 const NORMAL_COLOR := Color(0.3, 0.95, 0.95, 1)
 const NORMAL_EMISSION := Color(0.2, 0.9, 0.9, 1)
 ## 强化核心外观（橙金）
@@ -25,7 +25,7 @@ var value: int = 0
 var kind: String = KIND_NORMAL
 
 
-## 由地块在 add_child 前/后调用：setup(value) 默认普通核心；setup(value, "elite") 强化核心
+## 由地块在 add_child 前/后调用：setup(value) 默认基础核心；setup(value, "elite") 强化核心
 func setup(core_value: int, core_kind: String = KIND_NORMAL) -> void:
 	value = maxi(core_value, 0)
 	kind = KIND_ELITE if core_kind == KIND_ELITE else KIND_NORMAL
@@ -43,7 +43,7 @@ func _ready() -> void:
 	_apply_kind_visual()
 
 
-## 视觉区分：普通=青色小球；强化=更大橙金球（只改视觉，不动碰撞/吸附逻辑）
+## 视觉区分：基础=青色小球；强化=更大橙金球（只改视觉，不动碰撞/吸附逻辑）
 func _apply_kind_visual() -> void:
 	if _mesh == null:
 		return
@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			RunState.add_core(value)
 			if hud and hud.has_method("show_toast"):
-				hud.call("show_toast", "拾取普通核心：价值 %d 金（背包 %d 个）" % [
+				hud.call("show_toast", "拾取基础核心：价值 %d 金（背包 %d 个）" % [
 					value,
 					RunState.core_count(),
 				])

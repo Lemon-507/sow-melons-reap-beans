@@ -5,6 +5,8 @@ extends Node
 ##          -Scene res://Tests/arch_layers_test.tscn -Frames 120 -NoImport
 ##
 ## 迁移新的实体场景后，把它加进对应检查即可自动纳入回归（M2 覆盖 Plot/Monster，M3 扩 Boss/Pest）。
+## D-023：阿豆改为 2D 头顶气泡（SpeechBubble）；气泡是非实体 UI（CanvasLayer），不参与三层实体契约，
+## 单独用「非实体 UI 守卫」检查（CanvasLayer / 纯 Label 无按钮 / mouse_filter=IGNORE / 无 dialogue_panel 组）。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -12,6 +14,7 @@ const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
 const MUSHROOM_SCENE := preload("res://Scenes/Props/Mushroom.tscn")
 const PEST_SCENE := preload("res://Scenes/Props/Pest.tscn")
 const GUIDE_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
+const SPEECH_BUBBLE_SCENE := preload("res://Scenes/UI/SpeechBubble.tscn")
 
 var _failed: bool = false
 
@@ -27,6 +30,7 @@ func _ready() -> void:
 	_check_mushroom_contract(MUSHROOM_SCENE)
 	_check_common(GUIDE_SCENE, "GuideNPC.tscn")
 	_check_guide_contract(GUIDE_SCENE)
+	_check_speech_bubble_contract(SPEECH_BUBBLE_SCENE)
 	_check_visual_orientation()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
@@ -137,7 +141,8 @@ func _check_mushroom_contract(scene: PackedScene) -> void:
 	_expect(str(mushroom.call("get_prompt", null)).contains("按 E"), "Mushroom.tscn 交互提示含按 E")
 	mushroom.queue_free()
 
-## NPC 阿豆（D-021）：Interactable 逻辑根 + 交互组 + E 对话 / F 交付 + 碰撞 layer 1 + 头顶「!」+ 视觉模型
+## NPC 阿豆（D-021；D-023 改为气泡阶段对话）：Interactable 逻辑根 + 交互组 + E 气泡对话 / F 交付 +
+## 碰撞 layer 1 + 头顶「!」+ 气泡锚点 BubbleAnchor + 视觉模型
 func _check_guide_contract(scene: PackedScene) -> void:
 	var guide: Node = scene.instantiate()
 	add_child(guide)
@@ -149,6 +154,16 @@ func _check_guide_contract(scene: PackedScene) -> void:
 	_expect(guide.has_method("secondary_interact"), "GuideNPC 提供 F 次级交互 secondary_interact()")
 	_expect(guide.has_method("deliver"), "GuideNPC 提供交付 API deliver()")
 	_expect(guide.get_node_or_null("Marker") != null, "GuideNPC 有头顶「!」标记 Marker")
+	# D-023：气泡锚点（头顶约 2.3m）+ 气泡范围/自动首显配置 + 只读测试接口
+	var anchor := guide.get_node_or_null("BubbleAnchor")
+	_expect(anchor is Node3D, "GuideNPC 有气泡锚点 BubbleAnchor（Node3D）")
+	if anchor is Node3D:
+		_expect(absf((anchor as Node3D).position.y - 2.3) <= 0.11, "GuideNPC BubbleAnchor 高度约 2.3m（实际 %.2f）" % (anchor as Node3D).position.y)
+	_expect(float(guide.get("bubble_visible_range")) >= 3.4, "GuideNPC 气泡可见范围约 3.6m（≥ interaction_range + 0.8）")
+	_expect(absf(float(guide.get("auto_open_delay")) - 0.75) <= 0.06, "GuideNPC 自动首显延迟约 0.75s")
+	_expect(not bool(guide.get("allow_headless_auto_open")), "GuideNPC headless 默认不自动冒泡（allow_headless_auto_open=false）")
+	for method_name in ["is_bubble_visible", "is_marker_visible", "has_unread_guide_content", "refresh_state"]:
+		_expect(guide.has_method(method_name), "GuideNPC 提供只读/调试接口 " + method_name + "()")
 	var collision := guide.get_node_or_null("Collision")
 	_expect(collision is StaticBody3D and collision.collision_layer == 1, "GuideNPC 碰撞在 layer 1（StaticBody3D）")
 	var visual := guide.get_node_or_null("Visual")
@@ -158,6 +173,88 @@ func _check_guide_contract(scene: PackedScene) -> void:
 		"GuideNPC Visual 已加载/回退模型"
 	)
 	guide.queue_free()
+
+
+## D-023：阿豆 2D 头顶气泡 SpeechBubble —— 非实体 UI 守卫。
+## 根 CanvasLayer（低于 HUD）；只含 3 个 Label（名字标/正文/提示），无按钮/输入控件；全部 mouse_filter=IGNORE；
+## 不属实体组、不参与三层实体契约；不加入已废弃的 dialogue_panel 组；显示/隐藏不暂停游戏。
+func _check_speech_bubble_contract(scene: PackedScene) -> void:
+	var bubble: Node = scene.instantiate()
+	add_child(bubble)
+	_expect(bubble is CanvasLayer, "SpeechBubble.tscn 根节点是 CanvasLayer（UI 层，非 Node3D 实体）")
+	_expect(bubble.is_in_group("speech_bubble"), "SpeechBubble 加入 speech_bubble 组")
+	_expect(bubble.process_mode == Node.PROCESS_MODE_ALWAYS, "SpeechBubble process_mode=ALWAYS（暂停时也可安全隐藏）")
+	_expect(not bool(bubble.visible), "SpeechBubble 默认隐藏")
+
+	# 非实体：不属任何实体组；场景内无 3D/物理/碰撞节点
+	var entity_groups := ["interactables", "plots", "monsters", "boss", "cores", "mushrooms", "pests", "guide_npc", "player"]
+	var entity_group_hits: Array[String] = []
+	for group_name in entity_groups:
+		if bubble.is_in_group(group_name):
+			entity_group_hits.append(group_name)
+	_expect(entity_group_hits.is_empty(), "SpeechBubble 不属实体组（命中：%s）" % str(entity_group_hits))
+	_expect(not bubble.is_in_group("dialogue_panel"), "SpeechBubble 不在 dialogue_panel 组（旧对话面板已删除）")
+	_expect(not FileAccess.file_exists("res://Scenes/UI/DialoguePanel.tscn"), "旧 DialoguePanel.tscn 已删除（不再有 dialogue_panel 组来源）")
+	_expect(not FileAccess.file_exists("res://Scripts/ui/DialoguePanel.gd"), "旧 DialoguePanel.gd 已删除")
+
+	# 纯展示控件守卫：只允许 Label/容器/面板；无按钮/输入框/3D/碰撞；恰好 3 个 Label；鼠标全部穿透
+	var allowed_control_classes := [
+		"Label", "Control", "Panel", "PanelContainer", "VBoxContainer", "HBoxContainer",
+		"MarginContainer", "CenterContainer",
+	]
+	var label_texts: Array[String] = []
+	var forbidden_nodes: Array[String] = []
+	var non_ignore_controls: Array[String] = []
+	var stack: Array[Node] = [bubble]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child in node.get_children():
+			stack.append(child)
+		if node is Node3D or node is CollisionObject3D or node is CollisionShape3D or node is CollisionPolygon3D:
+			forbidden_nodes.append("%s(%s)" % [node.name, node.get_class()])
+			continue
+		if node is Control:
+			var control := node as Control
+			if node is BaseButton or not allowed_control_classes.has(node.get_class()):
+				forbidden_nodes.append("%s(%s)" % [node.name, node.get_class()])
+			if control.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+				non_ignore_controls.append(str(node.name))
+			if node is Label:
+				label_texts.append((node as Label).text)
+	_expect(forbidden_nodes.is_empty(), "SpeechBubble 只含纯展示控件（无按钮/输入/3D/碰撞）：%s" % str(forbidden_nodes))
+	_expect(label_texts.size() == 3, "SpeechBubble 恰好 3 个 Label（名字标/正文/提示），实际 %d" % label_texts.size())
+	_expect(non_ignore_controls.is_empty(), "SpeechBubble 全部 Control mouse_filter=IGNORE：%s" % str(non_ignore_controls))
+
+	# 画布层：低于 HUD，保证气泡不遮 HUD 交互提示
+	var hud_scene := load("res://Scenes/UI/HUD.tscn") as PackedScene
+	var hud_layer := 10
+	if hud_scene != null:
+		var hud_node := hud_scene.instantiate()
+		if hud_node is CanvasLayer:
+			hud_layer = (hud_node as CanvasLayer).layer
+		hud_node.free()
+	_expect(bubble.layer < hud_layer, "SpeechBubble 画布层低于 HUD（%d < %d）" % [bubble.layer, hud_layer])
+
+	# 公开 API 与安全默认：不暂停、不改鼠标；headless/无相机时内层内容安全隐藏
+	for method_name in ["show_bubble", "hide_bubble", "is_open", "get_speaker_text", "get_body_text", "get_hint_text", "is_projected_visible"]:
+		_expect(bubble.has_method(method_name), "SpeechBubble 提供 API " + method_name + "()")
+	_expect(not bool(bubble.call("is_open")), "SpeechBubble 初始 is_open()=false")
+	_expect(str(bubble.call("get_speaker_text")) == "阿豆", "SpeechBubble 名字标默认「阿豆」")
+	_expect(str(bubble.call("get_hint_text")).contains("按 E"), "SpeechBubble 默认提示含「按 E」")
+	_expect(str(bubble.call("get_body_text")).is_empty(), "SpeechBubble 默认正文为空")
+	_expect(not bool(bubble.call("is_projected_visible")), "SpeechBubble headless/无相机时内层隐藏（is_projected_visible=false）")
+
+	var paused_before := get_tree().paused
+	bubble.call("show_bubble", "阿豆", "测试正文", "按 E 继续 ▸", null)
+	_expect(bool(bubble.call("is_open")), "SpeechBubble show_bubble 后 is_open()=true")
+	_expect(str(bubble.call("get_body_text")) == "测试正文", "SpeechBubble show_bubble 正文即时更新")
+	_expect(str(bubble.call("get_hint_text")) == "按 E 继续 ▸", "SpeechBubble show_bubble 提示即时更新")
+	_expect(not bool(bubble.call("is_projected_visible")), "SpeechBubble 无相机/headless 时不投影（内层内容隐藏）")
+	_expect(get_tree().paused == paused_before, "SpeechBubble 显示不暂停游戏")
+	bubble.call("hide_bubble")
+	_expect(not bool(bubble.call("is_open")), "SpeechBubble hide_bubble 后 is_open()=false")
+	_expect(not bool(bubble.call("is_projected_visible")), "SpeechBubble hide_bubble 后内层隐藏")
+	bubble.queue_free()
 
 
 ## D-020 视觉朝向守卫：逻辑根 -Z 为正面；各模型正面须经包装层转到 -Z（不改模型文件/逻辑）。

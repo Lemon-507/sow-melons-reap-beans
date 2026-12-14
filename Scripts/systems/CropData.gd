@@ -7,7 +7,7 @@ extends Resource
 
 @export var id: String = ""
 @export var display_name: String = ""
-## 商店购买价（M3 使用）
+## 自动售货机购买价（M3 使用）
 @export var price: int = 0
 ## 从种下到成熟的总时长（秒）；前 GERMINATION_TIME 秒为发芽阶段
 @export var grow_time: float = 45.0

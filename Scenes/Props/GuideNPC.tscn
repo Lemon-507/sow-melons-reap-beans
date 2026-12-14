@@ -12,6 +12,7 @@ height = 1.9
 script = ExtResource("1_script")
 prompt_text = "按 E 与阿豆对话 · 按 F 交付核心/蘑菇"
 interaction_range = 2.8
+bubble_visible_range = 3.6
 
 [node name="Visual" parent="." instance=ExtResource("2_visual")]
 
@@ -24,6 +25,9 @@ text = "!"
 font_size = 140
 outline_size = 26
 modulate = Color(1, 0.9, 0.25, 1)
+
+[node name="BubbleAnchor" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
 
 [node name="Collision" type="StaticBody3D" parent="."]
 collision_mask = 0

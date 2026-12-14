@@ -2,7 +2,7 @@
 
 > 目的：让**你（用户）在 M4 亲手设计/摆放环境美术**时，与玩法碰撞、逻辑对象彻底解耦：
 > 碰撞和玩法实例留在 `Level01` 的 `Geometry` / `Props`，美术模型放进 `LevelArtRoot` 的命名插槽。
-> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。D-021 新增的 CrashedShip / GuideNPC 是 `Level01/Props` 下的玩法/展示对象（默认摆在出生点旁），M4 可由用户重摆；回收站已移除（功能由阿豆接管）。
+> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。D-021 新增的 CrashedShip / GuideNPC 是 `Level01/Props` 下的玩法/展示对象（默认摆在出生点旁），M4 可由用户重摆；对话/交付均由阿豆负责（D-022 起 F 打开交付面板，D-023 起 E 为 2D 气泡翻页）。
 
 ## 1. 插槽场景
 
@@ -14,7 +14,7 @@ LevelArtRoot (Node3D)
 ├── Walls         ← 围墙/边界美术
 ├── Covers        ← 掩体美术（对应 Level01 Geometry/CoverA..G）
 ├── Platforms     ← 高台/台阶美术（对应 PlatformA/B、StepA/B）
-├── Interactables ← 商店/阿豆/地块的外观装饰（逻辑实例仍留在 Props；回收站已由阿豆接管，D-021）
+├── Interactables ← 自动售货机/阿豆/地块的外观装饰（逻辑实例仍留在 Props；D-023 术语）
 └── Decor         ← 纯装饰（植被、石头、货箱、灯）
 ```
 
@@ -24,8 +24,8 @@ LevelArtRoot (Node3D)
 2. 按 `Level01/Geometry` 的碰撞位置，把环境套件模型放进对应插槽（模型位置/旋转自由，**碰撞不动**）；
 3. 需要换环境风格时只替换插槽内的模型/材质，不碰 `Geometry`（碰撞）与 `Props`（玩法实例）；
 4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 14 个测试（含 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`、`m5_inventory_test`）+ 截图对比 + 性能预算检查。
-5. D-021 的 `Props/GuideNPC`（阿豆）与 `Props/CrashedShip`（瓜豆号）默认位于出生点旁；M4 重摆时可直接移动这两个节点的 transform（NPC 视觉仍自动面向出生点，必要时改 `face_target`；飞船碰撞在 `CrashedShip/Collision` 随节点移动）。
-6. D-022 的 `InventoryPanel` 是 Level01 根下的 CanvasLayer（UI，不参与美术布局/碰撞）；M4 不需要摆它。
+5. D-021 的 `Props/GuideNPC`（阿豆）与 `Props/CrashedShip`（瓜豆号）默认位于出生点旁；M4 重摆时可直接移动这两个节点的 transform（NPC 视觉仍自动面向出生点，必要时改 `face_target`；飞船碰撞在 `CrashedShip/Collision` 随节点移动）。D-023 的 `BubbleAnchor`（约 2.3m）是 GuideNPC 子节点，随节点移动；气泡投影自动跟随（无需单独摆位）。
+6. D-022 的 `InventoryPanel` 与 D-023 的 `SpeechBubble` 都是 Level01 根下的 CanvasLayer（UI，不参与美术布局/碰撞）；M4 不需要摆它们。`SpeechBubble` 不改变相机/鼠标/暂停；拍验收截图时注意阿豆需在镜头内（`-Yaw 58`）。
 
 ## 3. 硬性约束（保证玩法判定不变）
 
@@ -49,4 +49,5 @@ LevelArtRoot (Node3D)
 - [ ] P0 环境套件下载（见 [ASSET_LIST.md](ASSET_LIST.md) §6；D-019 后用户暂缓，M4 布局前再下载）
 - [ ] 环境套件接入：先用灰盒尺寸比对 → 填插槽 → 截图与 60FPS/预算检查
 - [ ] M4：你亲手布局（含 GuideNPC / CrashedShip 重摆）→ AI 回归验证
-- [ ] 教程/对话文案：D-021 草案待用户逐句改（`Scripts/systems/TutorialDialogue.gd`）；NPC 动画仅预留
+- [x] 阿豆台词（D-023 4 阶段 5 组）已按用户口径定稿（`Scripts/systems/TutorialDialogue.gd`；用户可逐句改字，测试只锁组结构/触发/关键短语，改到关键短语/组名/触发时再同步测试）；NPC 动画待定
+- [ ] 基础操作界面展示（Q5，后续另做；本轮不做，阿豆台词不含基础操作教学）

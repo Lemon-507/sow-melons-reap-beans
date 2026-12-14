@@ -1,4 +1,4 @@
-# 素材清单与到货状态（ASSET_LIST，D-022 后；D-022 无新素材，CREDITS 不变）
+# 素材清单与到货状态（ASSET_LIST，D-023 后；D-023 无新素材，CREDITS 不变）
 
 > 用途：记录「用户下载 → `Assets/_inbox/` → 探针验收 → 复制到 `Assets/<类别>/` → CREDITS 登记」的到货状态与后续下载清单。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git，含 `.gdignore`），
@@ -6,12 +6,12 @@
 > 许可红线：只收 **CC0 / Public domain** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 > 关联：[CREDITS.md](../Assets/Licenses/CREDITS.md)（逐文件登记 + 必须展示的署名）· [ART_PIPELINE.md](ART_PIPELINE.md) · [ART_BIBLE.md](ART_BIBLE.md)。
 
-## 0. 当前到货与接入状态（2026-12-14，D-022 后；D-022 未新增素材）
+## 0. 当前到货与接入状态（2026-12-14，D-023 后；D-023 未新增素材）
 
 | 资产 | 作者 / 许可 | 用途（D-019 后） | 状态 |
 |---|---|---|---|
-| `Pistol.glb` | Quaternius / Public domain（CC0） | **手枪** viewmodel（商店 150 金；D-020 yaw +90°） | ✅ 已接入 |
-| `Assault_Rifle.glb` | Zsky / CC-BY 3.0 | **步枪** viewmodel（300 金 + 普通核心；可长按连发） | ✅ 已接入 |
+| `Pistol.glb` | Quaternius / Public domain（CC0） | **手枪** viewmodel（自动售货机 150 金；D-020 yaw +90°） | ✅ 已接入 |
+| `Assault_Rifle.glb` | Zsky / CC-BY 3.0 | **步枪** viewmodel（300 金 + 1 个基础核心；可长按连发） | ✅ 已接入 |
 | `Pitchfork.glb` | Poly by Google / CC-BY 3.0 | **草叉** viewmodel（初始近战；10 伤害/2.2m/0.6s） | ✅ 已接入 |
 | `WaterCan.glb` | Zoe XR / CC-BY 3.0 | **喷壶** viewmodel | ✅ 已接入 |
 | `Carrot.glb` | Poly by Google / CC-BY 3.0 | **胡萝卜** 4 阶段（600 tris；10s 成熟、早收 45） | ✅ 已接入（`PlotVisual/CarrotRoot`） |
@@ -25,6 +25,7 @@
 
 > 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship）；
 > 所有已接入素材逐件登记于 [CREDITS.md](../Assets/Licenses/CREDITS.md)，二进制文件留在本地 `Assets/` / 网盘（D-003 不入 git）。
+> D-023 的 2D 阿豆气泡（`SpeechBubble`）为纯 UI，沿用现有深色面板 + 橙金描边与中文字体，**无新外部素材**（CREDITS 不变）；自动售货机面板沿用既有 UI 素材与主题。
 
 ## 1. 风格路线（已冻结，D-013）
 
@@ -42,7 +43,7 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 - **作物**：胡萝卜（Carrot）+ 普通南瓜（Quaternius Pumpkin）已齐；普通模型与霸主南瓜（CreativeTrio，2.6m）区分明显。
 - **怪物**：萝卜怪 / 强化萝卜怪复用 CarrotCharacter；强化怪由视觉层只读 kind 区分（1.25× + 橙红染色）。
 - **BOSS**：霸主南瓜（CreativeTrio Pumpkin）。
-- **D-021 教程/NPC**：Astronaut（阿豆）与 Spaceship（瓜豆号）已到货并接入；原回收站场景已删除（由阿豆接管）。
+- **D-021 阿豆/飞船**：Astronaut（阿豆）与 Spaceship（瓜豆号）已到货并接入；交付由阿豆接管。**D-023**：阿豆改 2D 气泡阶段对话（视觉为 UI，无新素材）；自动售货机沿用既有 UI 主题。
 - **仍需用户**：环境套件（P0，用户暂缓，M4 布局前下载）；害虫低模（可选，当前 Pest 为灰盒红球）；可选普通南瓜替换。
 
 ## 4. 下载与交付规格（减少返工）
@@ -65,13 +66,13 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 - 用 `tools/probe_glb.gd` 对每件资产做 headless 只读验收（可加载性 / 三角面 / 材质 / 贴图 / 动画 / AABB 尺寸；新模型同时确认三角面/材质/贴图预算）；
 - 复制到 `Assets/<类别>/` → `dev.ps1 import` → 运行时加载/归一到目标尺寸 → 接入 Visual 包装层（三层契约，见 [ARCH_LAYERS.md](ARCH_LAYERS.md)）；
 - 在 [CREDITS.md](../Assets/Licenses/CREDITS.md) 逐件登记并更新署名段；
-- 截图验收（`dev.ps1 shot` / `Tests/_tmp` 探针）→ check + 13 测试回归 → commit。
+- 截图验收（`dev.ps1 shot` / `Tests/_tmp` 探针）→ check + 全量 14 测试回归 → commit。
 
 ## 6. 待下载清单（用户按需）
 
 | 优先级 | 类别 | 需求 | 候选（需逐条核实许可） | 状态 |
 |---|---|---|---|---|
-| P0 | 环境套件 | 地面/围栏/高台/掩体/商店/飞船停靠区/装饰 一套（低模平色）；回收站已由阿豆接管，不再需要回收站模型 | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | ⏸ 用户暂缓（M4 布局前再下载） |
+| P0 | 环境套件 | 地面/围栏/高台/掩体/自动售货机/飞船停靠区/装饰 一套（低模平色）；交付/对话由阿豆负责，不再需要旧交付站模型 | Kenney Nature Kit / Survival Kit / Furniture Kit（CC0）；Quaternius 环境包（CC0） | ⏸ 用户暂缓（M4 布局前再下载） |
 | P1（可选） | 害虫模型 | 小虫/甲虫低模（当前 Pest 为灰盒红球） | Kenney / Poly Pizza CC0 | 待定 |
 | P2（M5） | UI 套件 + 字体 | Kenney UI Pack（CC0）+ Google Fonts（OFL） | Kenney、Google Fonts | M5 |
 | P2（M5） | 正式音效 + 音乐 | 射击/受击/回收/UI/农务 等 ~25 音效 + 循环音乐（CC0） | Kenney Audio（CC0）、Freesound 筛 CC0 | M5 |

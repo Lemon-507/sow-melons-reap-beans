@@ -1,7 +1,7 @@
 # 垂直切片计划（VS_PLAN）
 
 > 项目：Sow Melons, Reap Beans! — 作品集 / 求职展示用垂直切片（Godot 4.8）
-> 更新：2026-12-14（D-022 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读）
+> 更新：2026-12-14（D-023 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读）
 > 相关：[TECH_SPEC.md](TECH_SPEC.md)（技术规格）· [DECISIONS.md](DECISIONS.md)（决策编号）
 
 ## 1. 定位与范围
@@ -26,9 +26,9 @@
 | M0 基建 | 工程骨架、固定引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | 0.5–1 天 | ✅ 完成 |
 | M1 玩法移植 | 逻辑 / 资源 / 测试 / 灰盒关卡按 v0.5.0 移植 | 1–2 天 | ✅ 完成（commit `4790c96`） |
 | M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 胡萝卜 4 阶段 + 1 萝卜怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | ✅ 完成（2026-12-13）：四件套 4/4 + 音效接入、试玩反馈已修；**风格已冻结（路线 B，ART_BIBLE）** |
-| M3 资产量产 | 工具 / 作物 / 怪物 / 霸主南瓜 / 环境 / UI 成套资产 + 登记；**含 D-015 / D-019 玩法改版与 D-021 教程/NPC、D-022 物品栏/交付** | 1–2 周 | 🚧 进行中：D-015 改版（武器链草叉→手枪→步枪、删霰弹枪/肉瓜/瓜怪、蘑菇经济、步枪核心门槛）；武器/霸主南瓜/普通南瓜/宇航员/飞船资产已接入；D-017 武器调优；D-018 蘑菇避障+E 键采集；D-019 南瓜/套种/强化萝卜怪/强化核心；D-020 模型朝向修正；D-021 新手教程（坠毁飞船+阿豆）与阿豆接管回收站；**D-022 物品栏（Tab）与选择性交付（F 打开交付面板；修改 D-021 一键交付）**（2026-12-14 完成，14/14 PASS、1589 断言）；环境套件暂缓 |
+| M3 资产量产 | 工具 / 作物 / 怪物 / 霸主南瓜 / 环境 / UI 成套资产 + 登记；**含 D-015 / D-019 玩法改版与 D-021 阿豆、D-022 物品栏/交付、D-023 气泡阶段对话/解锁/延后结算** | 1–2 周 | 🚧 进行中：D-015 改版（武器链草叉→手枪→步枪、删霰弹枪/肉瓜/瓜怪、蘑菇经济、步枪核心门槛）；武器/霸主南瓜/普通南瓜/宇航员/飞船资产已接入；D-017 武器调优；D-018 蘑菇避障+E 键采集；D-019 南瓜/套种/强化萝卜怪/强化核心；D-020 模型朝向修正；D-021 阿豆（坠毁飞船+NPC）接管交付；D-022 物品栏（Tab）与选择性交付（F 打开交付面板）；**D-023 阿豆 2D 气泡阶段对话（4 阶段 5 组）+ 自动售货机种子解锁 + 通关延后结算**（2026-12-14；14/14 PASS、2637 断言）；环境套件暂缓 |
 | M4 场景 Art Pass | 灰盒坐标 → 美术布局，光照 / 雾 / 后处理 / HDRI | 3–5 天 | ⏳ 未开始 |
-| M5 体验打磨 | 动画 / VFX / 音频接入、武器手感、菜单 / Credits；**D-021 新手教程 / D-022 物品栏与交付** | 3–5 天 | 🚧 渐进中：D-021 新手教程（自动开场/主题对话/动态建议）与 D-022 物品栏/选择性交付已落地；NPC 动画仅预留；自动保留按钮以后再加；其余打磨、MainMenu/PauseMenu、Credits 未开始 |
+| M5 体验打磨 | 动画 / VFX / 音频接入、武器手感、菜单 / Credits；**D-021 阿豆 / D-022 物品栏与交付 / D-023 气泡对话** | 3–5 天 | 🚧 渐进中：D-021 阿豆、D-022 物品栏/选择性交付、D-023 2D 气泡/解锁/通关延后结算已落地；**基础操作界面展示后续另做（Q5）**；NPC 动画待定；自动保留按钮以后再加；其余打磨、MainMenu/PauseMenu、Credits 未开始 |
 | M6 作品集包装 | 构建 zip、README、GIF / 截图、Release | 2–3 天 | ⏳ 未开始 |
 
 ## 3. M0 基建（已完成）
@@ -63,7 +63,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 3. 保真度审计：57/57 个移植文件做"反向路径还原"后与旧仓 v0.5.0 对应文件逐字节一致；
    `CropGrowth.gd` / `CropData.gd` / `RunState.gd` 的 SHA256 与旧仓完全相同（满足"原样 / 一行不改"）。
 4. 灰盒可视验收：窗口渲染成功，截图已提交 `docs/images/m1_overview.png`（俯视：4 普通地 + boss 地 +
-   掩体 / 高台 / 回收站 / 商店；**回收站为 M1 当时状态，D-021 已移除，现由阿豆接管交付**）、`m1_spawn_view.png`（出生第一视角）、`m1_interact_plot.png`（交互提示）。
+   掩体 / 高台 / 交付点 / 自动售货机；**为 M1 当时灰盒状态，D-021 起交付由阿豆接管，D-023 起交付入口为阿豆旁 F**）、`m1_spawn_view.png`（出生第一视角）、`m1_interact_plot.png`（交互提示）。
 5. 完整玩法闭环由 `m3_loop`（端到端经济）、`m4_ritual` / `m4_boss`（仪式 + 两阶段 BOSS）、
    `m5_run_flow`（reset / 失败结算）覆盖。
 6. 待用户实机手感试玩：`powershell -ExecutionPolicy Bypass -File tools/dev.ps1 run`（数值 / 判定未改，风险低）。
@@ -84,7 +84,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `m5_run_flow_test` | 20 | PASS |
 | **合计** | **178** | **10/10 PASS，0 FAIL** |
 
-**当前状态**：M2 已完成并冻结风格；M3/M5 进行中——D-015 玩法改版、D-017 武器调参、D-018 蘑菇刷新避障与 E 键采集、**D-019 南瓜/套种/强化萝卜怪/强化核心**、D-020 模型朝向修正、D-021 新手教程（坠毁飞船+阿豆）与阿豆接管回收站、**D-022 物品栏（Tab）与选择性交付（F 打开交付面板；修改 D-021 的一键交付）**均已完成并回归全绿（**14/14 PASS、1589 断言**）；武器链/霸主南瓜/普通南瓜/宇航员/飞船资产已接入；环境套件按用户要求暂缓；下一步：用户改文案/试玩（D-022 物品栏/交付）→ M4 Art Pass（用户亲手布局/重摆）。
+**当前状态**：M2 已完成并冻结风格；M3/M5 进行中——D-015 玩法改版、D-017 武器调参、D-018 蘑菇刷新避障与 E 键采集、**D-019 南瓜/套种/强化萝卜怪/强化核心**、D-020 模型朝向修正、D-021 阿豆（坠毁飞船+NPC）与接管交付、**D-022 物品栏（Tab）与选择性交付（F 打开交付面板）**、**D-023 阿豆 2D 气泡阶段对话（4 阶段 5 组）/ 自动售货机种子解锁 / 通关延后结算**均已完成并回归全绿（**14/14 PASS、2637 断言**；分项见 [TECH_SPEC.md](TECH_SPEC.md) §8）；武器链/霸主南瓜/普通南瓜/宇航员/飞船资产已接入；环境套件按用户要求暂缓；下一步：用户试玩 D-023（含气泡/解锁/通关流程）→ 基础操作界面展示另做 → M4 Art Pass（用户亲手布局/重摆）。
 
 ## 5. M1 移植映射表（与 BOOTSTRAP §3.1 对应）
 
@@ -105,7 +105,9 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `Scenes/Props/*.tscn` | `Scenes/Props/<PascalCase>.tscn` | 灰盒 primitive |
 | `Scenes/UI/*.tscn` | `Scenes/UI/<PascalCase>.tscn` | 灰盒 UI |
 | `Resources/Crops/{bean,melon}.tres` | 现为 `carrot.tres` + `pumpkin.tres` | M1 原样移植；D-015 删 melon；D-019 改名 bean→carrot 并新增南瓜（数值见 D-019） |
-| `Tests/*.gd` `*.tscn`（10 个）+ `boss_test_player.gd` | `Tests/`（现 14 个测试） | 文件名保持旧小写，仅改 preload 路径（D-005）；新增 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`、`m5_inventory_test` |
+| `Tests/*.gd` `*.tscn`（10 个）+ `boss_test_player.gd` | `Tests/`（现 14 个测试） | 文件名保持旧小写，仅改 preload 路径（D-005）；新增 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`（D-023 重写）、`m5_inventory_test` |
+
+D-021～D-023 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scenes/Props/GuideNPC.tscn` 与 `CrashedShip`、`Scripts/ui/SpeechBubble.gd`、`Scenes/UI/SpeechBubble.tscn`、`Scripts/ui/InventoryPanel.gd`、`Scenes/UI/InventoryPanel.tscn`、`Scripts/systems/TutorialDialogue.gd`（D-023 5 组数据）、`Tests/{m3_coplant_test,m5_tutorial_test,m5_inventory_test,arch_layers_test}`；旧对话面板相关文件已删除（D-023）。
 
 ## 6. M2–M6 验收要点
 
@@ -115,13 +117,22 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
   [`docs/ARCH_LAYERS.md`](ARCH_LAYERS.md)）；产出 `docs/ART_BIBLE.md`、
   `docs/ART_PIPELINE.md` 与灰盒 vs 美术对比截图；本阶段结束前**冻结风格**。
   下载清单、到货状态与候选来源见 [`docs/ASSET_LIST.md`](ASSET_LIST.md)（用户浏览器下载 → `Assets/_inbox/<pack名>/` + `SOURCE.txt`）。
-- **M3**：玩家 4 工具 viewmodel、胡萝卜 / 南瓜双作物 + 套种混种体、萝卜怪 / 强化萝卜怪、害虫、霸主南瓜、环境套件、地块 / 道具、UI 美术；逐类截图 + 60 FPS 预算内。**D-019 已落地**：胡萝卜/南瓜/套种/强化怪/强化核心/普通核心/商店与提示文案；**D-021 已落地**：坠毁飞船「瓜豆号」+ NPC 阿豆 + 新手教程 + 阿豆接管回收站；**D-022 已落地**：物品栏（Tab 只读查看）+ 选择性交付（F/对话「交付物品」→ 逐条勾选核心/蘑菇、默认不勾、最低价值消耗；测试 14/14、1589 断言）；环境套件待用户下载；普通南瓜（Quaternius）、Astronaut、Spaceship 已接入。
+- **M3**：玩家 4 工具 viewmodel、胡萝卜 / 南瓜双作物 + 套种混种体、萝卜怪 / 强化萝卜怪、害虫、霸主南瓜、环境套件、地块 / 道具、UI 美术；逐类截图 + 60 FPS 预算内。**D-019 已落地**：胡萝卜/南瓜/套种/强化怪/强化核心/基础核心/自动售货机与提示文案；**D-021 已落地**：坠毁飞船「瓜豆号」+ NPC 阿豆 + 接管交付；**D-022 已落地**：物品栏（Tab 只读查看）+ 选择性交付（F 打开交付面板 → 逐条勾选核心/蘑菇、默认不勾、最低价值消耗）；**D-023 已落地**：阿豆 2D 头顶气泡阶段对话（4 阶段 5 组、按 E 翻页循环、不暂停、首次自动显示、「!」）、自动售货机种子解锁（基础核心→南瓜种子、强化核心→霸主种子）、通关延后结算（击败霸主南瓜不弹结算 → 回阿豆按 E 最后一句 → 再按 E 结算）；测试 14/14、2637 断言；环境套件待用户下载；普通南瓜（Quaternius）、Astronaut、Spaceship 已接入。
 - **M4**：灰盒坐标转美术布局（碰撞体尺寸 / 位置不变 → 玩法判定不变；**布局由用户亲手设计，D-009**，
   AI 负责 `check` + 14 测试回归 + 截图）；D-021 的 GuideNPC/CrashedShip 默认摆位待用户重摆；光照 / 雾 / 后处理 / HDRI；回归测试全绿。
-- **M5**：动画 / VFX / 音频全接入、武器手感（克制）、菜单 / 暂停 / 设置 / 操作说明 / Credits；**D-021 新手教程 / D-022 物品栏与交付已落地**（文案草案待用户改；NPC 动画仅预留；自动保留按钮以后再加）；
+- **M5**：动画 / VFX / 音频全接入、武器手感（克制）、菜单 / 暂停 / 设置 / 操作说明 / Credits；**D-021 阿豆 / D-022 物品栏与交付 / D-023 气泡对话已落地**（台词已按 D-023 定稿；NPC 动画待定；自动保留按钮以后再加；**基础操作界面展示后续另做（Q5）**）；
   试玩三问 + 60 FPS + 0 错误。MainMenu/PauseMenu 未做；HUD 目标线不做。
 - **M6**：`SowMelons-win64-v1.0.0-demo.zip` 干净机器解压即玩；README / CREDITS 完整；
   30–60 秒 GIF + 4–6 张截图；GitHub Release（或 itch.io）。
+
+### 6.1 D-023 验收摘要（2026-12-14）
+
+- **摘要**：① 阿豆对话从暂停式对话面板改为 2D 头顶投影气泡（4 阶段 5 组台词，E 翻页/组内循环/不暂停/不切鼠标/首次自动显示/「!」）；② 自动售货机南瓜种子（←基础核心）与霸主种子（←强化核心）解锁制，锁定商品灰显禁用 + 条件提示；③ 击败霸主南瓜后不立即结算，回阿豆按 E 看最后一句、再按 E 打开通关结算（ESC 后可重复）；④ 术语统一为基础核心 / 自动售货机 / 喷壶，新设定（飞船坠毁→搜集能源→科研计划→基础核心/南瓜/套种/强化核心→霸主种子不在计划内→击败霸主南瓜→能源够了回家）取代旧设定；⑤ 旧对话面板/旧菜单/旧开场/旧术语清理，`SpeechBubble` 加入 Level01，F 为唯一交付入口。
+- **验收命令**：`dev.ps1 check` PASS；全量 14 个测试 `-Scene res://Tests/<name>.tscn -Frames 900 -NoImport`；真实窗口 `dev.ps1 run`（约 0.75s 自动显示；出生视角阿豆在画面左侧外，转向阿豆看到气泡；背对 E 不跳句）；截图 `dev.ps1 shot ...`（自动显示保护默认开；**拍气泡统一 `-Yaw 58` 面向阿豆**：组 0 `-Tutorial -Yaw 58`、组 1–4 `-GuideGroup N -Interact -Yaw 58`、组 4 结算 `-GuideGroup 4 -InteractCount 2 -Yaw 58` 或 `-Result`；自动售货机 `-PlayerPos "2,1.05,14" -Interact`，解锁加 `-GuideGroup 2`/`3`；`-Tutorial` 只保证逻辑自动首显）。
+- **测试与断言**：14/14 PASS、2637 断言、0 FAIL（`m5_tutorial_test` 重写 = 1058、`m5_inventory_test` = 495、`arch_layers_test` = 129；分项 m1=12、m2_growth=94、m2_plot=18、m3_combat=25、m3_economy=264、m3_coplant=283、m3_loop=74、m4_ritual=46、m4_boss=29、m4_result=50、m5_run_flow=60、m5_tutorial=1058、m5_inventory=495、arch_layers=129；Lead 最终全量）。
+- **真实窗口验收**：visual-qa 自动窗口探针 **166 checks / 0 failed**（真实 InputEventKey E/F/Tab/Enter/ESC/R + 真实鼠标点击自动售货机购买；日志仅证书白名单噪声、0 SCRIPT ERROR；R 修复后复测；用户实机试玩待办）。
+- **截图**（9 张，已落盘 `docs/images/`）：`m3_d023_bubble_g0.png`、`m3_d023_bubble_g1.png`、`m3_d023_bubble_g2.png`、`m3_d023_bubble_g3.png`、`m3_d023_bubble_g4_settle.png`（阶段 4 最后一句「按 E 结算 ▸」）、`m3_d023_result.png`（通关结算）、`m3_d023_shop_locked.png`（自动售货机锁定）、`m3_d023_shop_pumpkin_unlocked.png`（南瓜种子解锁）、`m3_d023_shop_boss_unlocked.png`（霸主种子解锁）；旧 D-021/D-022 截图 `m3_d021_*` / `m3_d022_*` 保留为历史。
+- **待办**：Lead 提交后回填 D-023 提交哈希（`{{D023_COMMIT_HASHES}}`）；9 张截图已落盘 `docs/images/` 且文件名与文档一致；用户试玩验收；基础操作界面展示另做（Q5）。
 
 ## 7. 风险与对策（摘要）
 
@@ -130,9 +141,11 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | 公共素材风格不统一（最致命） | M2 只选 1 套主风格 + 统一色板 / 光照；不为单件素材破坏风格，宁可换件 |
 | 没有 FPS 手臂 / 作物 4 阶段 / BOSS 模型 | 默认枪-only viewmodel；缩放 / 换材质 / 节点组合出阶段；BOSS 用大型怪物 + 程序化动作 |
 | 引擎被 Steam 自动升级 | 工程内固定 4.8 便携版 + 每次运行版本校验（D-002） |
-| 移植后数值漂移 / 改版回归 | 旧仓 10 测试 + `arch_layers_test` + `m3_coplant_test` + `m5_tutorial_test` + `m5_inventory_test` 共 14 个为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-015/D-017/D-018/D-019/D-020/D-021/D-022 后当前 14/14 PASS、1589 断言；M3 / M4 每次回归 |
-| 教程自动开场挡住自动化 | headless（check/测试）与 `--shot` 默认跳过；`--tutorial`/`-Tutorial` 强制；`m5_tutorial_test` 验证两路径 |
-| 物品栏/交付与其它面板叠开 / 删错核心 | InventoryPanel 拒绝 paused/其它面板打开；对话/商店守卫；首帧保护；行保留原数组索引，按原索引删除；`m5_inventory_test` 覆盖索引映射、互斥、真实输入探针 |
+| 移植后数值漂移 / 改版回归 | 旧仓 10 测试 + `arch_layers_test` + `m3_coplant_test` + `m5_tutorial_test` + `m5_inventory_test` 共 14 个为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-015/D-017/D-018/D-019/D-020/D-021/D-022/D-023 后当前 14/14 PASS、2637 断言；M3 / M4 每次回归 |
+| 气泡自动首显挡住自动化 / 镜头遮挡 | headless（check/测试）与 `--shot` 默认跳过；`--tutorial`/`-Tutorial` 强制（逻辑首显）；拍气泡截图加 `-Yaw 58` 面向阿豆；`--guide-group`/`--interact-count` 供组 1–4 与通关结算截图；`m5_tutorial_test` 覆盖自动首显等规则；镜头遮挡只投影隐藏 / 背对 E 不跳句列入真实窗口验收 |
+| 物品栏/交付与其它面板叠开 / 删错核心 | InventoryPanel 拒绝 paused/其它面板打开；与自动售货机/结算/自身互斥；首帧保护；行保留原数组索引，按原索引删除；`m5_inventory_test` 覆盖索引映射、互斥、真实输入探针（D-022 历史） |
+| 阶段/解锁/通关流程回归（D-023） | `guide_met` 首次 E 置位、`guide_auto_shown` 不重置；组 0→1 仅由交付面板关闭触发；卖核心不清解锁/阶段；`BossPlot` 击败不弹结算；`ResultPanel.open()` 才置 `boss_result_shown`；`reset_run` 重置规则；`m5_tutorial_test` / `m5_run_flow_test` / `m4_*` 覆盖 |
+| 旧称/旧设定残留（D-023） | 现行 8 份文档与玩家可见文本统一基础核心/自动售货机/喷壶；旧称只留在 DECISIONS 旧条目与 D-023 取代关系段；`m5_tutorial_test` 校验现行代码/文档无旧称（排除 DECISIONS 旧条目与 audits；ART_BIBLE/ART_PIPELINE 暂缓） |
 | 范围/数值被擅自改动 | 设计变更须用户明确授权并记入 DECISIONS（D-015/D-017/D-018/D-019 先例）；标题/工程名/目录名不改；D-019 中肥料数值标注为待试玩调参项 |
 | 素材许可踩坑 | 只收 CC0 / CC-BY，逐文件登记，原包留档 `Assets/_inbox/`（二进制不入 git，见 D-003） |
 

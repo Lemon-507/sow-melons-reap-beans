@@ -8,6 +8,7 @@ extends Node
 ##   - 跳高约 1.2m（容差 ±0.15）
 ##   - 跳跃滞空时间约 0.64s（重力倍率 2.2 + 下落 1.15；容差 ±0.25，防止回退到"太空步"）
 ##   - 走速 4.5 m/s、冲刺 7.2 m/s（容差 ±0.25 / ±0.3）
+## D-023：Level01 不再含 DialoguePanel（改为 SpeechBubble）；headless 下阿豆气泡不自动冒出（0.75s 阈值后仍隐藏）。
 ## 失败时进程退出码为 1，dev.ps1 check 会判 FAIL。
 
 const LEVEL_SCENE := preload("res://Scenes/World/Level01.tscn")
@@ -30,6 +31,10 @@ func _ready() -> void:
 	_level = LEVEL_SCENE.instantiate()
 	add_child(_level)
 	_player = _level.get_node("Player")
+	# D-023：Level01 用 2D 气泡 SpeechBubble 取代旧 DialoguePanel；阿豆仍在场景中
+	_expect_true("Level01 has no DialoguePanel", _level.get_node_or_null("DialoguePanel") == null)
+	_expect_true("Level01 has SpeechBubble", _level.get_node_or_null("SpeechBubble") != null)
+	_expect_true("Level01 keeps GuideNPC", _level.get_node_or_null("Props/GuideNPC") != null)
 
 
 func _physics_process(delta: float) -> void:
@@ -95,5 +100,20 @@ func _check(label: String, actual: float, expected: float, tolerance: float) -> 
 
 
 func _finish() -> void:
+	# D-023：headless 测试默认不自动冒泡（已跑过 0.75s 阈值仍不应自动显示）；未按 E 时 guide_met 仍为 false
+	if DisplayServer.get_name() == "headless":
+		var guide := _level.get_node_or_null("Props/GuideNPC")
+		_expect_true("headless: GuideNPC present", guide != null)
+		if guide != null:
+			_expect_true("headless: bubble not auto-shown", not bool(guide.call("is_bubble_visible")))
+			_expect_true("headless: marker visible before first E (unread)", bool(guide.call("is_marker_visible")))
+		_expect_true("headless: guide_auto_shown stays false", not RunState.guide_auto_shown)
+		_expect_true("headless: guide_met stays false", not RunState.guide_met)
 	print("[m1_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
+
+
+func _expect_true(label: String, actual: bool) -> void:
+	if not actual:
+		_failed = true
+	print("[m1_test] %s %s" % ["OK  " if actual else "FAIL", label])

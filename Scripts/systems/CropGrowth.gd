@@ -259,7 +259,7 @@ func get_monster_hp() -> int:
 	return data.monster_hp
 
 
-## 掉落核心的基础回收价（混种体=强化核心 300；普通=100）
+## 掉落核心的基础回收价（混种体=强化核心 300；基础=100）
 func get_base_recycle_price() -> int:
 	if co_planted and data.co_plant_base_recycle_price > 0:
 		return data.co_plant_base_recycle_price

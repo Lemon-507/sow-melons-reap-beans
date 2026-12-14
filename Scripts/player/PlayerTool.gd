@@ -5,7 +5,7 @@ class_name PlayerTool
 ## - 左键（tool_use）：草叉近战 / 手枪射击 / 步枪射击 / 喷壶浇水
 ## - F（fertilize）：D-021 起先交给当前最近可交互对象的次级交互（阿豆旁 = 交付核心/蘑菇），
 ##   未处理时才靠近作物施肥（D-019：+15 品质/次，每株最多 2 次）
-## - 1~4（hotbar_N）：草叉 / 喷壶 / 手枪 / 步枪（手枪需商店购买，步枪需 300 金 + 1 个普通核心）
+## - 1~4（hotbar_N）：草叉 / 喷壶 / 手枪 / 步枪（手枪需自动售货机购买，步枪需 300 金 + 1 个基础核心）
 ## - 每帧：相机射线读取瞄准地块状态（水/肥/虫/怪物 HP）推给 HUD；武器弹药显示
 ##
 ## 武器参数（D-015/D-017）：手枪 15 伤害/6 发/换弹 1.2s（只能点按）；
@@ -73,7 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	for slot in range(1, RunState.TOOL_SLOTS.size() + 1):
 		if event.is_action_pressed("hotbar_%d" % slot):
 			if not RunState.select_tool(slot):
-				_toast("未拥有该装备（M3 商店购买）")
+				_toast("未拥有该装备（自动售货机购买）")
 			return
 	if event.is_action_pressed("tool_use"):
 		debug_use_tool()

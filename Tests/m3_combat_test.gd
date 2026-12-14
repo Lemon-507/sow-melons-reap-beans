@@ -5,7 +5,7 @@ extends Node
 ##          -Scene res://Tests/m3_combat_test.tscn -Frames 300 -NoImport
 ##
 ## 覆盖：RunState 生命值（扣血/死亡钳制/回满）、萝卜怪 HP 与受击死亡、
-## 地块变异生成萝卜怪实体（D-019：胡萝卜 20s）、击败后地块清空 + 掉落普通核心。
+## 地块变异生成萝卜怪实体（D-019：胡萝卜 20s）、击败后地块清空 + 掉落基础核心（内部 kind=normal）。
 
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
@@ -15,7 +15,7 @@ var _failed: bool = false
 
 func _ready() -> void:
 	RunState.reset_run()
-	# M3 起初始库存为 0（商店购买）；测试直接注入库存
+	# M3 起初始库存为 0（自动售货机购买）；测试直接注入库存（D-023：不依赖对话面板/自动冒泡）
 	RunState.seed_stock["carrot"] = 3
 	RunState.selected_seed_id = "carrot"
 	_test_weapon_stats()
