@@ -99,6 +99,7 @@ func _check_pest_contract(scene: PackedScene) -> void:
 
 
 ## 小蘑菇：轻量采集物（Area3D 逻辑根 + Visual，碰撞层 2，属于 mushrooms 组）
+## D-018：继承 Interactable 接入 E 键交互（加入 interactables 组，提示含"按 E"）
 func _check_mushroom_contract(scene: PackedScene) -> void:
 	var mushroom: Node = scene.instantiate()
 	add_child(mushroom)
@@ -109,6 +110,9 @@ func _check_mushroom_contract(scene: PackedScene) -> void:
 		_expect(not _has_collision(visual), "Mushroom.tscn Visual 层不含碰撞体")
 	_expect(mushroom.collision_layer == 2, "Mushroom.tscn 碰撞在 layer 2（实际 %d）" % mushroom.collision_layer)
 	_expect(mushroom.is_in_group("mushrooms"), "Mushroom.tscn 加入 mushrooms 组")
+	_expect(mushroom is Interactable, "Mushroom.tscn 继承 Interactable（E 交互）")
+	_expect(mushroom.is_in_group("interactables"), "Mushroom.tscn 加入 interactables 组")
+	_expect(str(mushroom.call("get_prompt", null)).contains("按 E"), "Mushroom.tscn 交互提示含按 E")
 	mushroom.queue_free()
 
 func _has_collision(node: Node) -> bool:

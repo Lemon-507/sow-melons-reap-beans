@@ -11,14 +11,14 @@
 1. `docs/HANDOFF.md`（现状快照，80 行内）
 2. `docs/VS_PLAN.md`（里程碑/范围/当前状态）
 3. `docs/TECH_SPEC.md`（工程约定/CLI 命令/测试矩阵）
-4. `docs/DECISIONS.md`（全部决策 D-001~D-017，重点：D-003 二进制不入 git、D-008 三层拆分、D-009 主场景由用户亲手设计、D-015 玩法改版、D-016 dev.ps1 修复、D-017 武器调参）
+4. `docs/DECISIONS.md`（全部决策 D-001~D-018，重点：D-003 二进制不入 git、D-008 三层拆分、D-009 主场景由用户亲手设计、D-015 玩法改版、D-016 dev.ps1 修复、D-017 武器调参、D-018 蘑菇刷新避障 + E 键采集）
 5. `docs/ARCH_LAYERS.md`（逻辑/Visual/碰撞三层契约）、`docs/ART_BIBLE.md`（已冻结风格 B）、`docs/ART_PIPELINE.md`（资产管线）
 6. `docs/ASSET_LIST.md`（下载清单/到货状态）、`docs/ENVIRONMENT_SLOTS.md`（M4 布局插槽）
 7. `Assets/Licenses/CREDITS.md`（素材许可登记）
 
 然后先跑一次基线确认：
 `powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check`
-期望 `RESULT: PASS (0 project errors)`；再跑全量测试（命令见 TECH_SPEC §8），期望 11/11 PASS、274 断言 0 FAIL。
+期望 `RESULT: PASS (0 project errors)`；再跑全量测试（命令见 TECH_SPEC §8），期望 11/11 PASS、304 断言 0 FAIL。
 
 ## 项目状态（截至 2026-12-13）
 - 引擎：固定 Godot **4.8.stable.steam.6b1d9928d** 便携版在 `tools/engine/`（不入 git）；`dev.ps1`/`build_exe.ps1` 每次校验 4.8.*，不匹配报错；日志噪声白名单 6 条（证书库/editor_settings-4.8/editor_doc_cache-4.8/p_image.is_null/editor_data 保存失败/证书变体）。
@@ -26,7 +26,7 @@
 - M3 进行中（用户授权的 D-015 玩法改版已完成并回归全绿）：
   - 已删霰弹枪、肉瓜、瓜怪；只剩**快豆**作物与**豆怪**。
   - 武器链 **草叉 → 手枪 → 步枪**；快捷栏 1 草叉 / 2 喷壶 / 3 手枪 / 4 步枪。
-  - 开局 **0 金**，初始装备草叉+喷壶；地上随机刷蘑菇（8s/次、上限 6、开局 3 朵），靠近自动采集，回收站卖 **20 金/朵**。
+  - 开局 **0 金**，初始装备草叉+喷壶；地上随机刷蘑菇（8s/次、上限 6、开局 3 朵；**生成点避开场景障碍**，与地块/商店/回收站/其他蘑菇保持 2.0m、与玩家保持 2.5m），**靠近后按 E 采集**（交互距离 2.0m，不再自动拾取；D-018），回收站卖 **20 金/朵**。
   - 手枪：商店 150 金，15 伤害 / 6 发 / 换弹 1.2s / **只能点按**。
   - 步枪：商店 300 金 + **需持有 1 个豆怪核心（购买时消耗 1 个）**，15 伤害 / 30 发 / 0.2s 间隔 / **可长按连发** / 换弹 1.6s。
   - 草叉：近战 10 伤害 / 2.2m / 0.6s（注意：豆怪 HP 30 → 需 3 下；用户可能想继续调）。
@@ -36,7 +36,7 @@
 - 最近提交：`7c1b12f`(D-017) `14cf5c9`(D-015) `726837e`(BOSS+喷壶) `0c4e97d`(M3 脚手架) `1890848`(M2 收口/风格冻结)。
 
 ## 接下来该做什么（按优先级，先问用户再动手）
-1. **等用户试玩 D-015/D-017 的反馈**（蘑菇节奏、手枪/步枪时机、草叉 3 下杀豆怪是否合适）。若调数值，只改：`Scripts/autoload/RunState.gd`（价格/蘑菇单价/初始状态）、`Scripts/systems/MushroomSpawner.gd`（刷新参数）、`Scripts/player/PlayerTool.gd`（WEAPONS/MELEE_*）；改完同步更新 `Tests/m3_combat_test.gd`/`m3_economy_test.gd`/`m3_loop_test.gd` 断言并全量回归。
+1. **等用户试玩 D-015/D-017/D-018 的反馈**（蘑菇节奏/采集距离/刷新间距、手枪/步枪时机、草叉 3 下杀豆怪是否合适）。若调数值，只改：`Scripts/autoload/RunState.gd`（价格/蘑菇单价/初始状态）、`Scripts/systems/MushroomSpawner.gd`（刷新/避障间距参数）、`Scripts/world/Mushroom.gd` + `Mushroom.tscn`（采集距离/提示）、`Scripts/player/PlayerTool.gd`（WEAPONS/MELEE_*）；改完同步更新 `Tests/m3_combat_test.gd`/`m3_economy_test.gd`/`m3_loop_test.gd` 断言并全量回归。
 2. 用户下载**环境套件** → 放 `Assets/_inbox/<pack名>/` + `SOURCE.txt` → 用 `tools/probe_glb.gd` 验收 → 登记 CREDITS → 接入 `Scenes/World/LevelArtRoot.tscn` 的命名插槽（Ground/Walls/Covers/Platforms/Interactables/Decor）；**碰撞与玩法实例留在 Level01 Geometry/Props，不缩放碰撞**。
 3. **M4 Art Pass**：用户亲手设计/摆放主场景布局（可开 GUI 编辑器，AI 不开）；用户改完通知 AI，AI 跑 check + 11 测试 + 截图 + 性能预算（1080p60、draw call<800、材质≤2、贴图≤1024）后 commit。
 4. M5：动画/VFX/音频总线/UI/手柄反馈打磨；M6：`build_exe.ps1` 实测、README/录屏/GIF、GitHub Release、素材许可清单定稿。
@@ -47,7 +47,7 @@
 - 素材只收 CC0/Public domain 或明确 CC-BY；每件在 `Assets/Licenses/CREDITS.md` 登记（文件名/作者/来源 URL/许可/用途/日期/路径）；二进制资产不入 git（D-003，`Assets/**` 已 gitignore）；`tools/engine/` 不入 git。
 - 编码：`.ps1` 必须 UTF-8 **with BOM**；`.gd/.tscn/.tres/.md` 必须 UTF-8 **无 BOM**；日志/临时输出走 `logs/`、`Tests/_tmp/`（gitignored）。
 - 每个节点：`tools/dev.ps1 check` PASS → 按逻辑中文 commit → **中文四问汇报**：做了什么 / 现在能否玩（怎么启动、能操作什么）/ 下一步 / 需要用户做什么。
-- 不擅自扩范围/改玩法数值：任何设计变更须用户明确授权并记入 `docs/DECISIONS.md`（D-015/D-017 即先例）。
+- 不擅自扩范围/改玩法数值：任何设计变更须用户明确授权并记入 `docs/DECISIONS.md`（D-015/D-017/D-018 即先例）。
 - 关键架构契约：三层拆分（逻辑根 / Visual 子场景无碰撞 / CollisionShape+AimArea+锚点），逻辑只发信号、VisualController 驱动视觉/音频；AimArea layer 4、害虫/蘑菇 layer 2；视觉模型运行时 load + exists 检查 + 占位回退（干净 clone 无 Assets 也能启动）。
 - 已知坑：Poly Pizza/FBX2glTF 模型内部子节点常带 scale×100（缩放/朝向/脚底对齐放在 Visual 包装层，如 Pistol yaw -90°、MonsterVisual 脚底 -0.8m、BossVisual 自动 AABB 归一）；`dev.ps1 import` 曾因脚本作用域 `$result` 与用户 PowerShell profile 变量冲突而报错，已改 `$importRun`，新脚本避免 `$result` 这类通用变量名。
 

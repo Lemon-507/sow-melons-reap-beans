@@ -13,7 +13,9 @@
 | M3 资产量产 | 武器/怪物/BOSS/环境/UI 成套资产（美术方向已冻结） | 🚧 进行中：武器链（草叉→手枪→步枪）与 BOSS 霸主植物已接入；环境套件暂缓 |
 | M4–M6 | Art Pass → 体验打磨 → 作品集包装 | ⏳ 未开始 |
 
-> **2026-12-13 玩法改版（D-015，用户授权）**：删除霰弹枪/肉瓜/瓜怪；武器链 **草叉 → 手枪 → 步枪**；初始 0 金，地上采蘑菇（每朵回收站卖 20 金）；手枪 150 金，步枪 300 金 + 消耗 1 个豆怪核心。详见 [docs/DECISIONS.md](docs/DECISIONS.md) D-015。\n>\n> 里程碑与 M1 映射见 [docs/VS_PLAN.md](docs/VS_PLAN.md)，技术规格见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md)；旧仓 `D:\GameDev\sow-melons`（tag `v0.5.0`）只读，仅作移植来源与历史回归基准。
+> **2026-12-13 玩法改版（D-015，用户授权）**：删除霰弹枪/肉瓜/瓜怪；武器链 **草叉 → 手枪 → 步枪**；初始 0 金，地上采蘑菇（每朵回收站卖 20 金）；手枪 150 金，步枪 300 金 + 消耗 1 个豆怪核心。**2026-12-14（D-018）**：蘑菇刷新避开场景障碍，靠近后按 **E** 采集（不再自动拾取）。详见 [docs/DECISIONS.md](docs/DECISIONS.md) D-015 / D-018。
+>
+> 里程碑与 M1 映射见 [docs/VS_PLAN.md](docs/VS_PLAN.md)，技术规格见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md)；旧仓 `D:\GameDev\sow-melons`（tag `v0.5.0`）只读，仅作移植来源与历史回归基准。
 >
 > **M1 验收证据（历史，D-015 改版后测试已更新）**：`check` 工程错误 0 条（唯一噪声为白名单内证书库读取）；M1 当时 10/10 headless 测试 PASS（178 断言、0 FAIL）；57/57 移植文件与旧仓 v0.5.0 逐字节一致（`CropGrowth.gd` / `CropData.gd` / `RunState.gd` SHA256 相同）；灰盒截图 `docs/images/m1_{overview,spawn_view,interact_plot}.png`；用户实机手感试玩待执行（`dev.ps1 run`）。
 
@@ -36,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 | 操作 | 按键 | 说明 |
 |---|---|---|
 | 移动 / 冲刺 / 跳跃 | `WASD` / `Shift` / `Space` | 走速 4.5 m/s；冲刺 ×1.6；跳高 1.2 m（含 coyote / 缓冲） |
-| 交互 / 拾取 | `E` | 种植、收割、回收站（卖核心/蘑菇）、商店、BOSS 仪式 |
+| 交互 / 拾取 | `E` | 种植、收割、采集蘑菇（D-018）、回收站（卖核心/蘑菇）、商店、BOSS 仪式 |
 | 使用工具 | 鼠标左键 | 草叉近战 / 手枪 / 步枪 / 喷壶浇水 |
 | 切换种子 / 施肥 | `Q` / `F` | `Q` 循环种子；`F` 消耗肥料 +10 品质（每株最多 2 次） |
 | 快捷栏 | `1` `2` `3` `4` | 草叉 / 喷壶 / 手枪 / 步枪（手枪需购买；步枪需 300 金 + 1 个豆怪核心） |

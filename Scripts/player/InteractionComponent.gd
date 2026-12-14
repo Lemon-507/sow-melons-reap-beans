@@ -19,6 +19,9 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if _hud == null:
 		_hud = get_tree().get_first_node_in_group("hud")
+	# 交互对象可能自我释放（如蘑菇被采集后 queue_free），清掉失效引用
+	if not is_instance_valid(_current):
+		_current = null
 
 	var best: Interactable = null
 	var best_distance := INF
