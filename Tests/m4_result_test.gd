@@ -7,6 +7,8 @@ extends Node
 ## 覆盖：评级阈值（S≤6:00 / A≤8:00 / B≤12:00 / C）、通关面板打开（暂停/停表/文案/置 boss_result_shown/
 ## 阶段 4「!」熄灭）、ESC 关闭后再次 open() 仍可用（可重复结算）、open_failure() 不置 boss_result_shown 且
 ## 不可 ESC 关闭、reset_run 清 boss_* 标记并保留 guide_met/guide_auto_shown、关闭恢复。
+## D-025：reset_run 还会清空 5 格物品栏/选中槽/金币/HP/计时并恢复 run_active；面板打开/关闭不改动物品栏
+## （武器就是物品栏里的选中物品，通关流程不再有 owned_tools 等旧字段）。
 
 const RESULT_PANEL := preload("res://Scenes/UI/ResultPanel.tscn")
 
@@ -22,6 +24,11 @@ func _ready() -> void:
 	_test_esc_close_and_reopen()
 	_test_failure_does_not_set_flag()
 	_test_reset_clears_flag()
+	# 清理：恢复暂停/鼠标并移除结算面板
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _panel != null and is_instance_valid(_panel):
+		_panel.queue_free()
 	print("[m4_result_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -45,6 +52,9 @@ func _test_panel_open_sets_flag() -> void:
 	RunState.boss_defeated = true
 	RunState.run_time = 123.0
 	RunState.run_active = true
+	# D-025：武器来自物品栏（选中的手枪）；打开/关闭结算不应改动物品栏
+	_expect_int("pistol placed in slot 0", RunState.add_item("pistol"), 0)
+	RunState.select_slot(0)
 	_expect_bool("before open: boss_result_shown false", RunState.boss_result_shown, false)
 	_expect_bool("before open: phase4 unread (!) on", RunState.has_unread_guide_content(), true)
 
@@ -54,6 +64,8 @@ func _test_panel_open_sets_flag() -> void:
 	_expect_bool("run timer stopped", RunState.run_active, false)
 	_expect_bool("open() sets boss_result_shown", RunState.boss_result_shown, true)
 	_expect_bool("open() clears phase4 unread (!)", RunState.has_unread_guide_content(), false)
+	_expect_int("open() keeps pistol in inventory", RunState.get_item_count("pistol"), 1)
+	_expect_int("open() keeps selected slot", RunState.get_selected_slot(), 0)
 
 	var title: String = str(_panel.get_node("Root/Center/Panel/Margin/VBox/Title").text)
 	var time_label: String = str(_panel.get_node("Root/Center/Panel/Margin/VBox/TimeLabel").text)
@@ -128,8 +140,18 @@ func _test_failure_does_not_set_flag() -> void:
 
 
 ## D-023：reset_run 清 boss_defeated/boss_result_shown 等新标记，保留 guide_met/guide_auto_shown
+## D-025：reset_run 同时清空 5 格物品栏/选中槽/金币/HP/计时并恢复 run_active
 func _test_reset_clears_flag() -> void:
 	RunState.reset_run()
+	# 构造“本局进行中”的状态：非 0 金币/HP/计时、满 3 件物品并选第 3 格、所有阶段/通关标记为真
+	RunState.gold = 77
+	RunState.hp = 9
+	RunState.run_time = 42.0
+	RunState.run_active = false
+	RunState.add_item("pistol")
+	RunState.add_item("carrot_seed")
+	RunState.add_item("fertilizer")
+	RunState.select_slot(2)
 	RunState.guide_met = true
 	RunState.guide_auto_shown = true
 	RunState.guide_group_seen = 4
@@ -140,6 +162,8 @@ func _test_reset_clears_flag() -> void:
 	RunState.boss_result_shown = true
 	_expect_bool("pre-reset: boss_result_shown true", RunState.boss_result_shown, true)
 	_expect_bool("pre-reset: phase4 unread off (result shown)", RunState.has_unread_guide_content(), false)
+	_expect_int("pre-reset: selected slot 2", RunState.get_selected_slot(), 2)
+	_expect_bool("pre-reset: inventory not empty", RunState.has_free_slot(), true)
 
 	RunState.reset_run()
 	_expect_bool("reset clears boss_defeated", RunState.boss_defeated, false)
@@ -148,6 +172,25 @@ func _test_reset_clears_flag() -> void:
 	_expect_bool("reset keeps guide_met", RunState.guide_met, true)
 	_expect_bool("reset keeps guide_auto_shown", RunState.guide_auto_shown, true)
 	_expect_bool("reset: unread (!) off after met + group 0", RunState.has_unread_guide_content(), false)
+	# D-025：单局字段与物品栏
+	_expect_int("reset gold 0", RunState.gold, 0)
+	_expect_int("reset hp MAX_HP", RunState.hp, RunState.MAX_HP)
+	_expect_bool("reset run_time 0", absf(RunState.run_time) < 0.001, true)
+	_expect_bool("reset run_active true", RunState.run_active, true)
+	_expect_bool("reset: 5 slots empty", _all_slots_empty(), true)
+	_expect_int("reset selected slot 0", RunState.get_selected_slot(), 0)
+	_expect_bool("reset selected item empty", RunState.get_selected_item().is_empty(), true)
+	_expect_bool("reset: has free slot", RunState.has_free_slot(), true)
+	_expect_int("reset clears pistol", RunState.get_item_count("pistol"), 0)
+	_expect_int("reset clears carrot_seed", RunState.get_item_count("carrot_seed"), 0)
+	_expect_int("reset clears fertilizer", RunState.get_item_count("fertilizer"), 0)
+
+
+func _all_slots_empty() -> bool:
+	for index in range(RunState.INVENTORY_SIZE):
+		if not RunState.get_slot(index).is_empty():
+			return false
+	return true
 
 
 func _action_event(action: String) -> InputEventAction:

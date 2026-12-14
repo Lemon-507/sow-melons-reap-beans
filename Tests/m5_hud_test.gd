@@ -1,95 +1,286 @@
 extends Node
-## D-024 HUD 界面优化 专项回归测试（第 15 个测试）：HUD 结构/布局、工具栏、种子栏、ItemIcon3D、
-## 暂停期间信号即时刷新、买种自动选中修复、旧 HUD 断言/文本清理。
+## D-025 HUD / 图标 / 商店 UI 专项回归测试（重写 m5_hud_test；第 15 个测试）
 ##
-## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
-##          -Scene res://Tests/m5_hud_test.tscn -Frames 900 -NoImport
+## 运行（唯一日志；直接命令）：
+##   $env:APPDATA = (Join-Path (Get-Location) '.engine_data'); & tools/engine/godot.exe --headless --path . `
+##     --quit-after 1200 --scene res://Tests/m5_hud_test.tscn --log-file logs/owner_hud.log *> logs/owner_hud.out.txt
+## 说明：Godot 日志写入 --log-file，stdout 重定向可能为空；结果看 logs/owner_hud.log 与 logs/owner_hud.out.txt。
 ##
-## 覆盖（对应用户 D-024 §4）：
-## 1) 结构/布局：HUD 可实例化；layer 10 / SpeechBubble layer 9；保留节点齐全、新增 ToolBar/Controls/SeedBar；
-##    旧种子信息节点不存在；Controls 逐字文案、位于工具栏下方并水平居中、单行小号低对比、宽度不截断；
-##    HPBar 左上且在 TimerLabel 上方；Debug 在用时下方且默认隐藏；Prompt 在工具栏上方且不遮工具栏/操作行/种子栏；
-##    按实际视口尺寸校验新元素（ToolBar/Controls/SeedBar/SeedHint）不与旧元素重叠；HUD 下所有 Control mouse_filter=IGNORE。
-## 2) 工具栏：初始草叉/喷壶图标、3/4 空槽仅数字；默认选中槽 1；select_tool 高亮切换/未拥有不切换不 emit；
-##    买手枪/步枪后图标出现并自动选中；暂停期间购买立即刷新；reset_run 恢复初始（无手枪/步枪图标）。
-## 3) 种子栏：空槽/单种/两种+Q 提示/数量 ×N/图标切换/用尽自动切换/霸主种子不显示/陈旧 selected 兜底；
-##    买种自动选中修复；Q 只在胡萝卜↔南瓜循环；Count 右下角、×1 也显示；空槽隐藏 Count。
-## 4) ItemIcon3D：6 键映射与 ITEM_CONFIGS 路径；正常路径（按 ResourceLoader.exists 判定模型存在）/
-##    缺失路径 override 的 fallback；Fallback 可见；SubViewport 非 UPDATE_ALWAYS/透明/独立世界；静态无动画播放。
-## 5) 图标视口懒加载上限：新建 HUD 初始 2 个（草叉+喷壶）；逐件购买递增（种子 2 个、武器 2 个）最多 6 个；
-##    切换/隐藏/用尽/霸主种子不新建视口（缓存）。
-## 6) 信号：seed_changed / tools_changed 计数；select_tool/select_tool_by_id 仅当前工具变化时 emit；
-##    买手枪/步枪/三种种子各恰好一次；reset_run 各一次；consume_seed ≥1；暂停时买武器/种子同步刷新 HUD。
-## 7) 清理：旧 RunState 种子信息文本 API / 旧 HUD 种子信息节点无残留；生产脚本/场景/测试无旧 API 调用与旧文案。
+## 覆盖（D-025 测试计划 §2；按实际实现对齐）：
+## A) 结构/布局：逻辑画布 1152×648（窗口 1280×720）；HUD layer 10 / SpeechBubble layer 9；
+##    ItemBar 5 槽 92×92、间隔 10、底 -36、居中（x 326..826 / y 520..612）；
+##    Number 1..5 常驻（槽内 8,4 / 24×22）、SeedBadge「种」右上（槽内 58,4 / 28×22）；
+##    ItemInfo 左下 16..316 / 510..604、autowrap、14px、outline 3；Controls 逐字、13px、单行不截断、y 618..640；
+##    保留节点（HP/Timer/Debug/Prompt/Ammo/Gold/Boss/CropInfo/Crosshair/Toast/HitFlash）原位；
+##    旧工具栏/旧种子栏节点与旧只读 API 全部删除；新元素与旧元素互不重叠；HUD 全部 Control mouse_filter=IGNORE、无按钮。
+## B) 槽位状态/样式：初始 5 空第 1 格 selected；空槽可选且用 selected 样式；selected/normal/empty 三态色值；
+##    数字常驻；只读 API 13 键与越界 {}；HP 保留订阅。
+## C) 14 类物品逐一：ItemInfo 两行逐字（第一行名称 + RunState.get_item_use_hint 第二行）、价值随槽位 value；
+##    种子角标仅 3 种子可见、seed_badge_text 恒「种」、is_seed；图标懒创建 / 回退符号 / 视口 / 绘制顺序。
+## D) 图标生命周期：初始 0 Icon / 0 SubViewport；逐件创建；同槽换物复用同一 Icon 实例；
+##    空槽释放 Icon/视口；5 槽最多 5 组件 / 5 视口；非 UPDATE_ALWAYS、一次性渲染；reset_run 清空释放。
+## E) ItemIcon3D：14 配置；4 武器与 carrot/pumpkin 原配置不变；3 种子复用路径且 fill 0.64–0.72 小于收获物；
+##    肥料/医疗包新路径；mushroom/base_core/elite_core 空路径 Fallback 符号 菇/核/强；11 个非空模型路径存在；
+##    未知 item「?」；缺失 override 安全回退并可在同一实例恢复；幂等/切换清理；fill 通过相机正交尺寸实测。
+## F) 暂停中商店购买联调（HUD + ShopPanel + Player/PlayerTool）：草叉/喷壶/种子/肥料/步枪/手枪/医疗包；
+##    不 await 立即检查槽位/图标/选中/ItemInfo/金币；买种自动选中；满格失败不改；基础核心被步枪消耗腾位；
+##    AmmoInfo 由 PlayerTool 在暂停中随 inventory_changed 即时刷新；close 取消暂停；手工 emit 刷新；HUD 订阅正确。
+## G) AmmoInfo：仅选中手枪/步枪显示（其余 12 类物品/空槽隐藏）；手枪 6/6、步枪 30/30；换弹中文案与完成；逐帧同步。
+## H) 清理/InputMap：旧 HUD 节点与旧 API 不存在；HUD/ItemIcon3D/ShopPanel 脚本与 HUD 场景无旧标识符/旧文案；
+##    旧物品栏面板文件不存在；InputMap 新动作/键位（drop_item=Q/81、deliver=F/70、hotbar_5=5/53）；
+##    旧种子循环/旧施肥/旧物品栏动作已删除；project.godot 无旧动作与旧物品栏键位绑定。
 ##
-## 说明：布局断言全部基于 get_viewport().get_visible_rect().size 动态计算（headless 视口与真实窗口不同，
-## 不写死 1280×720）；模型存在性用 ResourceLoader.exists(ITEM_CONFIGS[id]["path"]) 判定，干净 clone 无 Assets
-## 时自动走 fallback 分支；不使用纹理像素/真实窗口渲染作为断言。随机性控制：核心价值固定 108/324。
+## 说明：不 preload 已删除的旧面板、不引用旧工具栏/旧种子栏脚本；布局按实际视口换算（窗口 1280×720 → 逻辑 1152×648，
+## 元素底边/中心锚定）；旧名/旧文案字面量在测试源码中以拼接构造，避免测试自身残留旧词。随机性：无。
 
 const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
+const SHOP_SCENE := preload("res://Scenes/UI/ShopPanel.tscn")
+const PLAYER_SCENE := preload("res://Scenes/Player/Player.tscn")
 const BUBBLE_SCENE := preload("res://Scenes/UI/SpeechBubble.tscn")
 const ICON_SCRIPT := preload("res://Scripts/ui/ItemIcon3D.gd")
 
-## 操作行逐字文案（空格 + 中点 + 空格分隔）
-const CONTROLS_TEXT := "WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互 · 左键 使用工具 · 1-4 切换工具 · Q 切换种子 · F 施肥/交付 · Tab 物品栏"
-## 种子栏提示逐字文案
-const SEED_HINT_TEXT := "按Q切换种子"
+## 操作行逐字（空格 + 中点 + 空格分隔）
+const CONTROLS_TEXT := "WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付"
+## 空槽 ItemInfo 逐字
+const EMPTY_INFO_TEXT := "当前物品：空"
+## 种子角标逐字
+const BADGE_TEXT := "种"
 ## 选中槽边框色（橙金）
-const SELECTED_BORDER := Color(1.0, 0.88, 0.4, 1.0)
-const TOOL_IDS: Array[String] = ["pitchfork", "watering_can", "pistol", "rifle"]
-const SEED_IDS: Array[String] = ["carrot", "pumpkin"]
-const ICON_IDS: Array[String] = ["pitchfork", "watering_can", "pistol", "rifle", "carrot", "pumpkin"]
+const SELECTED_COLOR := Color(1.0, 0.88, 0.4, 1.0)
 
-## 旧接口 / 旧节点名 / 旧文案：拼接构造，使“无残留”扫描时本测试源码自身不出现旧字面量
-const OLD_SEED_INFO_NAME := "Seed" + "Info"
-const OLD_SEED_INFO_NODE := "Root/" + OLD_SEED_INFO_NAME
-const OLD_SEED_INFO_API := "get_seed_info" + "_text"
-const OLD_M1_TEXT := "M1 " + "灰盒"
-const OLD_TAB_HINT := "[Tab] " + "物品栏"
+const ALL_ITEMS: Array[String] = [
+	"pitchfork", "watering_can", "pistol", "rifle",
+	"carrot_seed", "pumpkin_seed", "boss_seed",
+	"carrot", "pumpkin", "mushroom", "base_core", "elite_core",
+	"fertilizer", "medkit",
+]
+const SEED_ITEMS: Array[String] = ["carrot_seed", "pumpkin_seed", "boss_seed"]
+## 非枪械物品（AmmoInfo 应隐藏）
+const NON_GUN_ITEMS: Array[String] = [
+	"pitchfork", "watering_can", "carrot_seed", "pumpkin_seed", "boss_seed",
+	"carrot", "pumpkin", "mushroom", "base_core", "elite_core", "fertilizer", "medkit",
+]
+## 空路径走 2D Fallback 的 3 项及其符号
+const FALLBACK_ITEMS := {"mushroom": "菇", "base_core": "核", "elite_core": "强"}
+## 带价值物品的调试默认值（add_item 省略 value 时）
+const VALUE_DEFAULTS := {"mushroom": 20, "carrot": 45, "pumpkin": 82, "base_core": 150, "elite_core": 450}
+## 自定义 value 验证（槽位 value 变化 → ItemInfo 第二行价值随之变化）
+const VALUE_ITEM_CUSTOM := {"mushroom": 25, "carrot": 60, "pumpkin": 90, "base_core": 108, "elite_core": 324}
+const VALUE_ITEM_INFO_TEXT := {
+	"mushroom": "当前物品：蘑菇\n价值 25 金 · 交给阿豆（F）",
+	"carrot": "当前物品：胡萝卜\n价值 60 金 · 交给阿豆（F）",
+	"pumpkin": "当前物品：南瓜\n价值 90 金 · 交给阿豆（F）",
+	"base_core": "当前物品：基础核心\n价值 108 金 · 可买步枪 / 交给阿豆（F）",
+	"elite_core": "当前物品：强化核心\n价值 324 金 · 可喂霸主南瓜 / 交给阿豆（F）",
+}
+
+## 14 个物品显示名（与 RunState.ITEM_NAMES 一致；逐字核对）
+const ITEM_NAMES := {
+	"pitchfork": "草叉",
+	"watering_can": "喷壶",
+	"pistol": "手枪",
+	"rifle": "步枪",
+	"carrot_seed": "胡萝卜种子",
+	"pumpkin_seed": "南瓜种子",
+	"boss_seed": "霸主种子",
+	"carrot": "胡萝卜",
+	"pumpkin": "南瓜",
+	"mushroom": "蘑菇",
+	"base_core": "基础核心",
+	"elite_core": "强化核心",
+	"fertilizer": "肥料",
+	"medkit": "医疗包",
+}
+
+## ItemInfo 第二行（默认 value；与 RunState.get_item_use_hint 逐字一致）
+const ITEM_HINT_TEXT := {
+	"pitchfork": "左键：近战攻击",
+	"watering_can": "左键：给作物浇水",
+	"pistol": "左键：射击（15 伤害 / 6 发）",
+	"rifle": "左键：射击（15 伤害 / 30 发）",
+	"carrot_seed": "左键：种植 / 套种胡萝卜",
+	"pumpkin_seed": "左键：种植南瓜",
+	"boss_seed": "左键：在霸主南瓜地种下",
+	"carrot": "价值 45 金 · 交给阿豆（F）",
+	"pumpkin": "价值 82 金 · 交给阿豆（F）",
+	"mushroom": "价值 20 金 · 交给阿豆（F）",
+	"base_core": "价值 150 金 · 可买步枪 / 交给阿豆（F）",
+	"elite_core": "价值 450 金 · 可喂霸主南瓜 / 交给阿豆（F）",
+	"fertilizer": "左键：对作物施肥（+15 品质，每株最多 2 次）",
+	"medkit": "左键：回复 50 HP",
+}
+
+## ItemInfo 完整两行（默认 value）
+const ITEM_INFO_TEXT := {
+	"pitchfork": "当前物品：草叉\n左键：近战攻击",
+	"watering_can": "当前物品：喷壶\n左键：给作物浇水",
+	"pistol": "当前物品：手枪\n左键：射击（15 伤害 / 6 发）",
+	"rifle": "当前物品：步枪\n左键：射击（15 伤害 / 30 发）",
+	"carrot_seed": "当前物品：胡萝卜种子\n左键：种植 / 套种胡萝卜",
+	"pumpkin_seed": "当前物品：南瓜种子\n左键：种植南瓜",
+	"boss_seed": "当前物品：霸主种子\n左键：在霸主南瓜地种下",
+	"carrot": "当前物品：胡萝卜\n价值 45 金 · 交给阿豆（F）",
+	"pumpkin": "当前物品：南瓜\n价值 82 金 · 交给阿豆（F）",
+	"mushroom": "当前物品：蘑菇\n价值 20 金 · 交给阿豆（F）",
+	"base_core": "当前物品：基础核心\n价值 150 金 · 可买步枪 / 交给阿豆（F）",
+	"elite_core": "当前物品：强化核心\n价值 450 金 · 可喂霸主南瓜 / 交给阿豆（F）",
+	"fertilizer": "当前物品：肥料\n左键：对作物施肥（+15 品质，每株最多 2 次）",
+	"medkit": "当前物品：医疗包\n左键：回复 50 HP",
+}
+
+## 4 武器原配置（D-024 原值，D-025 不变）
+const WEAPON_CONFIGS := {
+	"pitchfork": {
+		"path": "res://Assets/Models/Weapons/Pitchfork/Pitchfork.glb",
+		"yaw": 0.0, "pitch": 0.0, "roll": 0.0, "fill": 0.90, "exposure": 1.05, "symbol": "叉",
+	},
+	"watering_can": {
+		"path": "res://Assets/Models/Weapons/WateringCan/WaterCan.glb",
+		"yaw": 0.0, "pitch": 0.0, "roll": 0.0, "fill": 0.86, "exposure": 1.0, "symbol": "壶",
+	},
+	"pistol": {
+		"path": "res://Assets/Models/Weapons/Pistol/Pistol.glb",
+		"yaw": 0.0, "pitch": 0.0, "roll": 0.0, "fill": 0.88, "exposure": 1.38, "symbol": "枪",
+	},
+	"rifle": {
+		"path": "res://Assets/Models/Weapons/AssaultRifle/Assault_Rifle.glb",
+		"yaw": -75.0, "pitch": 14.0, "roll": 0.0, "fill": 0.88, "exposure": 1.45, "symbol": "步",
+	},
+}
+## 2 作物原配置（D-024 原值，D-025 不变）
+const CROP_CONFIGS := {
+	"carrot": {
+		"path": "res://Assets/Models/Crops/Carrot/Carrot.glb",
+		"yaw": 24.0, "pitch": 0.0, "roll": 0.0, "fill": 0.88, "exposure": 1.0, "symbol": "萝",
+	},
+	"pumpkin": {
+		"path": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
+		"yaw": 10.0, "pitch": 0.0, "roll": 0.0, "fill": 0.88, "exposure": 0.86, "symbol": "瓜",
+	},
+}
+## 3 种子配置（复用模型、fill 更小）
+const SEED_SYMBOLS := {"carrot_seed": "萝种", "pumpkin_seed": "瓜种", "boss_seed": "霸种"}
+const SEED_REUSE := {"carrot_seed": "carrot", "pumpkin_seed": "pumpkin", "boss_seed": "pumpkin"}
+const SEED_EXPECTED_PATHS := {
+	"carrot_seed": "res://Assets/Models/Crops/Carrot/Carrot.glb",
+	"pumpkin_seed": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
+	"boss_seed": "res://Assets/Models/Boss/Pumpkin/Pumpkin.glb",
+}
+## 2 个新素材配置
+const NEW_ITEM_CONFIGS := {
+	"fertilizer": {
+		"path": "res://Assets/Models/Items/Fertilizer/FertilizerBag.glb",
+		"fill_min": 0.76, "fill_max": 0.84, "symbol": "肥",
+	},
+	"medkit": {
+		"path": "res://Assets/Models/Items/Medkit/FirstAidKit.glb",
+		"fill_min": 0.76, "fill_max": 0.84, "symbol": "医",
+	},
+}
+
+## 旧名称/旧文案：拼接构造，使“无残留”扫描时本测试源码自身不含旧字面量
+const OLD_TOOLBAR := "Tool" + "Bar"
+const OLD_TOOLSLOT := "Tool" + "Slot"
+const OLD_SEEDBAR := "Seed" + "Bar"
+const OLD_SEEDSLOT := "Seed" + "Slot"
+const OLD_SEEDHINT := "Seed" + "Hint"
+const OLD_SEEDINFO := "Seed" + "Info"
+const OLD_COUNT := "Cou" + "nt"
+const OLD_TAB := "T" + "ab"
+const OLD_TOOL_SLOT_STATE := "get_tool_" + "slot_state"
+const OLD_SEED_SLOT_STATE := "get_seed_" + "slot_state"
+const OLD_SEED_INFO_TEXT := "get_seed_" + "info_text"
+const OLD_SELECT_TOOL := "select_" + "tool"
+const OLD_SEED_STOCK := "seed_" + "stock"
+const OLD_SEED_CHANGED := "seed_" + "changed"
+const OLD_TOOLS_CHANGED := "tools_" + "changed"
+const OLD_OWNED_TOOLS := "owned_" + "tools"
+const OLD_CURRENT_TOOL := "current_" + "tool_id"
+const OLD_INVENTORY_PANEL_SNAKE := "inventory_" + "panel"
+const OLD_INVENTORY_PANEL_CAMEL := "Inventory" + "Panel"
+const OLD_ACTION_SEED_CYCLE := "seed_" + "cycle"
+const OLD_ACTION_FERTILIZE := "fertil" + "ize"
+const OLD_ACTION_INVENTORY := "invent" + "ory"
+const OLD_TEXT_TOOL_SWITCH := "1-4 " + "切换工具"
+const OLD_TEXT_SEED_CYCLE := "Q " + "切换种子"
+const OLD_TEXT_FERTILIZE := "F " + "施肥/交付"
+const OLD_TEXT_SEED_HINT := "按Q" + "切换种子"
+const OLD_TEXT_TAB := "Tab " + "物品栏"
+const OLD_TEXT_M1 := "M1 " + "灰盒"
+## HUD/ItemIcon3D/ShopPanel/HUD.tscn 的旧标识符/旧文案扫描清单（全部由常量拼接，测试源码自身不含旧字面量）
+const OLD_SCAN_TOKENS: Array[String] = [
+	OLD_TOOLBAR, OLD_TOOLSLOT, OLD_SEEDBAR, OLD_SEEDSLOT, OLD_SEEDHINT, OLD_SEEDINFO, OLD_COUNT,
+	OLD_TOOL_SLOT_STATE, OLD_SEED_SLOT_STATE, OLD_SEED_INFO_TEXT, OLD_SELECT_TOOL, OLD_SEED_STOCK,
+	OLD_SEED_CHANGED, OLD_TOOLS_CHANGED, OLD_OWNED_TOOLS, OLD_CURRENT_TOOL,
+	OLD_INVENTORY_PANEL_SNAKE, OLD_INVENTORY_PANEL_CAMEL, OLD_TAB,
+	OLD_TEXT_TOOL_SWITCH, OLD_TEXT_SEED_CYCLE, OLD_TEXT_FERTILIZE, OLD_TEXT_SEED_HINT, OLD_TEXT_TAB, OLD_TEXT_M1,
+]
 
 var _failed: bool = false
-var _hud: Node = null
-var _seed_signal_count: int = 0
-var _tools_signal_count: int = 0
+var _hud: CanvasLayer = null
+var _shop: CanvasLayer = null
+var _player: CharacterBody3D = null
+var _player_tool: Node = null
+var _inv_signal_count: int = 0
 
 
 func _ready() -> void:
-	_hud = HUD_SCENE.instantiate()
-	add_child(_hud)
-	RunState.seed_changed.connect(_on_seed_changed)
-	RunState.tools_changed.connect(_on_tools_changed)
+	# headless 默认可见矩形是 1152×1152；设窗口 1280×720 后 stretch(canvas_items, expand) 得到逻辑画布 1152×648
+	get_window().size = Vector2i(1280, 720)
 	await get_tree().process_frame
 	await get_tree().process_frame
-
-	await _test_hud_structure_and_layout()
-	await _test_toolbar()
-	await _test_seed_bar()
-	_test_seed_autoselect_and_signals()
-	await _test_pause_refresh()
-	await _test_item_icon_component()
-	await _test_icon_viewport_lazy_cache()
-	_test_old_hud_cleanup()
-
-	# 清理：恢复 paused、断开自建信号连接（HUD 自身连接随节点释放）；用例间均已 reset_run/清理节点
 	get_tree().paused = false
-	RunState.seed_changed.disconnect(_on_seed_changed)
-	RunState.tools_changed.disconnect(_on_tools_changed)
+	RunState.reset_run()
+
+	var shop_scene: PackedScene = SHOP_SCENE
+	_hud = HUD_SCENE.instantiate() as CanvasLayer
+	add_child(_hud)
+	_shop = shop_scene.instantiate() as CanvasLayer
+	add_child(_shop)
+	RunState.inventory_changed.connect(_on_inv_changed)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# Player.tscn 带 Camera3D/ViewModel/PlayerTool；PlayerTool 通过 hud 组找到本测试的 HUD
+	var player_node := PLAYER_SCENE.instantiate()
+	add_child(player_node)
+	_player = player_node as CharacterBody3D
+	if _player != null:
+		_player.set_physics_process(false)
+		_player_tool = _player.get_node_or_null("PlayerTool")
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	await _test_structure_and_layout()
+	await _test_slot_states_and_styles()
+	await _test_item_info_and_badges()
+	await _test_icon_lifecycle_and_limits()
+	await _test_item_icon_component()
+	await _test_pause_shop_purchase_refresh()
+	await _test_ammo_info()
+	await _test_cleanup_and_inputmap()
+
+	# 清理：确保关闭商店/取消暂停/断开自建信号连接
+	if _shop != null and _shop.visible:
+		_shop.call("close")
+	get_tree().paused = false
+	RunState.reset_run()
+	if RunState.inventory_changed.is_connected(_on_inv_changed):
+		RunState.inventory_changed.disconnect(_on_inv_changed)
+	await get_tree().process_frame
 	print("[m5_hud_test] frames_used=%d" % Engine.get_process_frames())
 	print("[m5_hud_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
 
-func _on_seed_changed() -> void:
-	_seed_signal_count += 1
+func _on_inv_changed() -> void:
+	_inv_signal_count += 1
 
 
-func _on_tools_changed() -> void:
-	_tools_signal_count += 1
+# ================================================================ A) 结构 / 布局
 
-
-# ================================================================ 1) 结构 / 布局
-
-func _test_hud_structure_and_layout() -> void:
+func _test_structure_and_layout() -> void:
 	RunState.reset_run()
 	await get_tree().process_frame
 
@@ -97,1208 +288,1528 @@ func _test_hud_structure_and_layout() -> void:
 	_expect_bool("HUD is CanvasLayer", _hud is CanvasLayer, true)
 	_expect_int("HUD layer 10", (_hud as CanvasLayer).layer, 10)
 	_expect_bool("HUD in hud group", _hud.is_in_group("hud"), true)
-	_expect_bool("HUD exposes read-only slot APIs", _hud.has_method("get_tool_slot_state") and _hud.has_method("get_seed_slot_state") and _hud.has_method("get_controls_text"), true)
+	_expect_bool("HUD exposes get_item_slot_state", _hud.has_method("get_item_slot_state"), true)
+	_expect_bool("HUD exposes get_item_info_text", _hud.has_method("get_item_info_text"), true)
+	_expect_bool("HUD exposes get_controls_text", _hud.has_method("get_controls_text"), true)
+	_expect_bool("HUD exposes set_ammo_info (PlayerTool interface)", _hud.has_method("set_ammo_info"), true)
+	_expect_bool("HUD exposes set_prompt", _hud.has_method("set_prompt"), true)
+	_expect_bool("HUD exposes set_crop_info", _hud.has_method("set_crop_info"), true)
+	_expect_bool("HUD exposes show_toast", _hud.has_method("show_toast"), true)
+	_expect_bool("HUD dropped old tool slot API", not _hud.has_method(OLD_TOOL_SLOT_STATE), true)
+	_expect_bool("HUD dropped old seed slot API", not _hud.has_method(OLD_SEED_SLOT_STATE), true)
+	_expect_bool("HUD dropped old seed info API", not _hud.has_method(OLD_SEED_INFO_TEXT), true)
 
-	# SpeechBubble 仍 layer 9（低于 HUD 10）：从场景实例化确认，不改层级约定
+	# SpeechBubble 仍为 layer 9（低于 HUD 10）
 	var bubble: Node = BUBBLE_SCENE.instantiate()
 	add_child(bubble)
 	_expect_bool("SpeechBubble is CanvasLayer", bubble is CanvasLayer, true)
 	if bubble is CanvasLayer:
 		_expect_int("SpeechBubble layer 9", (bubble as CanvasLayer).layer, 9)
-		_expect_bool("SpeechBubble below HUD layer", (bubble as CanvasLayer).layer < (_hud as CanvasLayer).layer, true)
+		_expect_bool("SpeechBubble layer below HUD", (bubble as CanvasLayer).layer < (_hud as CanvasLayer).layer, true)
 	bubble.queue_free()
 
-	# 保留节点 + 新增节点齐全
+	# 逻辑画布 1152×648（窗口 1280×720）
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	_expect_bool("logical viewport is 1152x648", vp.is_equal_approx(Vector2(1152.0, 648.0)), true)
+	var root := _hud.get_node("Root") as Control
+	_expect_bool("Root is Control", root != null, true)
+	_expect_rect("Root covers logical viewport", root.get_global_rect(), Rect2(0.0, 0.0, vp.x, vp.y))
+
+	# 保留节点 + 新节点齐全
 	var required_paths: Array[String] = [
-		"Root/Prompt", "Root/Toast", "Root/HPBar", "Root/HPBar/HPText", "Root/TimerLabel",
-		"Root/AmmoInfo", "Root/GoldLabel", "Root/BossBar", "Root/BossBar/BossText",
-		"Root/CropInfo", "Root/Crosshair", "Root/HitFlash", "Root/Debug",
-		"Root/ToolBar", "Root/ToolBar/ToolSlot1", "Root/ToolBar/ToolSlot2",
-		"Root/ToolBar/ToolSlot3", "Root/ToolBar/ToolSlot4",
-		"Root/Controls", "Root/SeedBar", "Root/SeedBar/SeedSlot",
-		"Root/SeedBar/SeedSlot/Count", "Root/SeedBar/SeedHint",
+		"Root", "Root/Prompt", "Root/Toast", "Root/HPBar", "Root/HPBar/HPText", "Root/TimerLabel",
+		"Root/AmmoInfo", "Root/GoldLabel", "Root/BossBar", "Root/BossBar/BossText", "Root/CropInfo",
+		"Root/Crosshair", "Root/HitFlash", "Root/Debug", "Root/ItemBar",
+		"Root/ItemBar/ItemSlot1", "Root/ItemBar/ItemSlot2", "Root/ItemBar/ItemSlot3",
+		"Root/ItemBar/ItemSlot4", "Root/ItemBar/ItemSlot5", "Root/ItemInfo", "Root/Controls",
 	]
 	for path in required_paths:
 		_expect_bool("HUD has " + path, _hud.get_node_or_null(path) != null, true)
-	var root := _hud.get_node("Root") as Control
-	_expect_bool("Root is Control", root != null, true)
-	# 旧种子信息节点删除：根下/任意层级都不存在
-	_expect_bool("HUD has no old seed info node", root.get_node_or_null(OLD_SEED_INFO_NODE) == null, true)
-	_expect_bool("HUD has no old seed info node anywhere", _hud.find_child(OLD_SEED_INFO_NAME, true, false) == null, true)
 
-	# 节点类型 / 层级
-	_expect_bool("TimerLabel is Label", _hud.get_node("Root/TimerLabel") is Label, true)
-	_expect_bool("Prompt is Label", _hud.get_node("Root/Prompt") is Label, true)
-	_expect_bool("Toast is Label", _hud.get_node("Root/Toast") is Label, true)
-	_expect_bool("Debug is Label", _hud.get_node("Root/Debug") is Label, true)
+	# 节点类型
 	_expect_bool("HPBar is ProgressBar", _hud.get_node("Root/HPBar") is ProgressBar, true)
 	_expect_bool("HPBar/HPText is Label", _hud.get_node("Root/HPBar/HPText") is Label, true)
 	_expect_bool("BossBar is ProgressBar", _hud.get_node("Root/BossBar") is ProgressBar, true)
 	_expect_bool("BossBar/BossText is Label", _hud.get_node("Root/BossBar/BossText") is Label, true)
-	_expect_bool("AmmoInfo is Label", _hud.get_node("Root/AmmoInfo") is Label, true)
-	_expect_bool("GoldLabel is Label", _hud.get_node("Root/GoldLabel") is Label, true)
-	_expect_bool("CropInfo is Label", _hud.get_node("Root/CropInfo") is Label, true)
-	_expect_bool("Crosshair is Label", _hud.get_node("Root/Crosshair") is Label, true)
+	for label_path in ["Root/TimerLabel", "Root/Debug", "Root/Prompt", "Root/AmmoInfo", "Root/GoldLabel", "Root/CropInfo", "Root/Crosshair", "Root/Toast", "Root/ItemInfo", "Root/Controls"]:
+		_expect_bool(label_path + " is Label", _hud.get_node(label_path) is Label, true)
 	_expect_bool("HitFlash is ColorRect", _hud.get_node("Root/HitFlash") is ColorRect, true)
-	_expect_bool("ToolBar is HBoxContainer", _hud.get_node("Root/ToolBar") is HBoxContainer, true)
-	_expect_bool("Controls is Label", _hud.get_node("Root/Controls") is Label, true)
-	_expect_bool("SeedBar is Control", _hud.get_node("Root/SeedBar") is Control, true)
-	_expect_bool("SeedSlot is Panel", _hud.get_node("Root/SeedBar/SeedSlot") is Panel, true)
-	_expect_bool("SeedBar/SeedSlot/Count is Label", _hud.get_node("Root/SeedBar/SeedSlot/Count") is Label, true)
-	_expect_bool("SeedBar/SeedHint is Label", _hud.get_node("Root/SeedBar/SeedHint") is Label, true)
+	_expect_bool("ItemBar is HBoxContainer", _hud.get_node("Root/ItemBar") is HBoxContainer, true)
 
-	# 工具栏结构：4 个 92×92 Panel 槽，固定顺序，每槽 Number 常驻
-	var toolbar := _hud.get_node("Root/ToolBar") as HBoxContainer
-	_expect_int("ToolBar has 4 slots", toolbar.get_child_count(), 4)
-	var last_slot_right := -1.0
+	# 旧节点/旧 API 已删除（根下与任意层级均不存在）
+	_expect_bool("HUD has no old toolbar container", _hud.get_node_or_null("Root/" + OLD_TOOLBAR) == null and _hud.find_child(OLD_TOOLBAR, true, false) == null, true)
+	_expect_bool("HUD has no old seed bar container", _hud.get_node_or_null("Root/" + OLD_SEEDBAR) == null and _hud.find_child(OLD_SEEDBAR, true, false) == null, true)
+	_expect_bool("HUD has no old seed slot", _hud.get_node_or_null("Root/" + OLD_SEEDBAR + "/" + OLD_SEEDSLOT) == null and _hud.find_child(OLD_SEEDSLOT, true, false) == null, true)
+	_expect_bool("HUD has no old seed hint", _hud.get_node_or_null("Root/" + OLD_SEEDBAR + "/" + OLD_SEEDHINT) == null and _hud.find_child(OLD_SEEDHINT, true, false) == null, true)
+	_expect_bool("HUD has no old seed info node", _hud.find_child(OLD_SEEDINFO, true, false) == null, true)
+	_expect_bool("HUD has no old seed count label", _hud.find_child(OLD_COUNT, true, false) == null, true)
 	for index in range(1, 5):
-		var slot := _hud.get_node("Root/ToolBar/ToolSlot%d" % index) as Panel
-		_expect_bool("ToolSlot%d is Panel" % index, slot != null, true)
+		_expect_bool("HUD has no old tool slot %d path" % index, _hud.get_node_or_null("Root/" + OLD_TOOLBAR + "/" + OLD_TOOLSLOT + str(index)) == null, true)
+		_expect_bool("HUD has no node named old tool slot %d" % index, _hud.find_child(OLD_TOOLSLOT + str(index), true, false) == null, true)
+
+	# ItemBar：HBoxContainer，5 槽、间隔 10、居中、底 -36（逻辑 1152×648 → x 326..826 / y 520..612）
+	var item_bar := _hud.get_node("Root/ItemBar") as HBoxContainer
+	_expect_int("ItemBar has 5 slots", item_bar.get_child_count(), 5)
+	_expect_int("ItemBar alignment center", item_bar.alignment, BoxContainer.ALIGNMENT_CENTER)
+	_expect_int("ItemBar separation 10", item_bar.get_theme_constant("separation"), 10)
+	_expect_bool("ItemBar mouse_filter IGNORE", item_bar.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+	var bar_rect := item_bar.get_global_rect()
+	_expect_rect("ItemBar logical rect (326,520,500,92)", bar_rect, Rect2(326.0, 520.0, 500.0, 92.0))
+	_expect_rect("ItemBar rect from viewport edges", bar_rect, Rect2(vp.x * 0.5 - 250.0, vp.y - 128.0, 500.0, 92.0))
+	_expect_bool("ItemBar centered on logical canvas", absf(bar_rect.get_center().x - vp.x * 0.5) <= 0.5, true)
+	_expect_bool("ItemBar bottom is -36 from bottom", absf(bar_rect.end.y - (vp.y - 36.0)) <= 0.5, true)
+	_expect_bool("ItemBar inside viewport", bar_rect.position.x >= 0.0 and bar_rect.end.x <= vp.x + 0.5 and bar_rect.position.y >= 0.0 and bar_rect.end.y <= vp.y + 0.5, true)
+
+	# 5 个槽：92×92、间隔 10、槽 x=326/428/530/632/734、Number 1..5、SeedBadge 右上、初始无 Icon
+	var last_right := -1.0
+	var slot_xs := [326.0, 428.0, 530.0, 632.0, 734.0]
+	for index in range(1, 6):
+		var slot_name := "ItemSlot%d" % index
+		_expect_str("ItemBar child%d is %s" % [index - 1, slot_name], str(item_bar.get_child(index - 1).name), slot_name)
+		var slot := _hud_slot(index)
+		_expect_bool(slot_name + " is Panel", slot != null and slot is Panel, true)
 		if slot == null:
 			continue
-		var number_label := slot.get_node_or_null("Number") as Label
-		_expect_bool("ToolSlot%d has Number Label" % index, number_label != null, true)
-		if number_label != null:
-			_expect_str("ToolSlot%d Number text" % index, number_label.text, str(index))
 		var slot_rect := slot.get_global_rect()
-		_expect_bool("ToolSlot%d is 92x92" % index, absf(slot_rect.size.x - 92.0) <= 0.5 and absf(slot_rect.size.y - 92.0) <= 0.5, true)
-		_expect_bool("ToolSlot%d laid out left to right" % index, slot_rect.position.x > last_slot_right, true)
-		last_slot_right = slot_rect.end.x
-	# 初始草叉/喷壶有图标，3/4 空槽仅数字（无 Icon 节点）
-	for tool_index in range(1, 5):
-		var has_icon_node := _hud.get_node_or_null("Root/ToolBar/ToolSlot%d/Icon" % tool_index) != null
-		_expect_bool("ToolSlot%d Icon node %s initially" % [tool_index, "exists" if tool_index <= 2 else "absent"], has_icon_node, tool_index <= 2)
-	for tool_index in [1, 2]:
-		var tool_icon := _hud.get_node_or_null("Root/ToolBar/ToolSlot%d/Icon" % tool_index) as Control
-		if tool_icon != null:
-			_expect_icon_node(tool_icon, "ToolSlot%d initial icon" % tool_index)
-			_expect_bool("ToolSlot%d initial icon visible" % tool_index, tool_icon.visible, true)
-			_expect_str("ToolSlot%d initial icon item" % tool_index, str(tool_icon.call("get_item_id")), TOOL_IDS[tool_index - 1])
+		_expect_rect(slot_name + " logical rect", slot_rect, Rect2(float(slot_xs[index - 1]), 520.0, 92.0, 92.0))
+		_expect_rect(slot_name + " rect relative to ItemBar", slot_rect, Rect2(bar_rect.position.x + float(index - 1) * 102.0, bar_rect.position.y, 92.0, 92.0))
+		_expect_bool(slot_name + " is 92x92", absf(slot_rect.size.x - 92.0) <= 0.5 and absf(slot_rect.size.y - 92.0) <= 0.5, true)
+		_expect_bool(slot_name + " custom_minimum_size 92x92", slot.custom_minimum_size.is_equal_approx(Vector2(92.0, 92.0)), true)
+		_expect_bool(slot_name + " laid out left to right", slot_rect.position.x > last_right, true)
+		_expect_bool(slot_name + " gap from previous slot is 10", (absf(slot_rect.position.x - last_right - 10.0) <= 0.5) if index > 1 else true, true)
+		last_right = slot_rect.end.x
+		_expect_bool(slot_name + " inside ItemBar", slot_rect.position.x >= bar_rect.position.x - 0.5 and slot_rect.end.x <= bar_rect.end.x + 0.5 and slot_rect.position.y >= bar_rect.position.y - 0.5 and slot_rect.end.y <= bar_rect.end.y + 0.5, true)
+		_expect_bool(slot_name + " mouse_filter IGNORE", slot.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
 
-	# 操作行（Controls）：逐字文案、位置/字号/对比度/不截断
-	var controls_label := _hud.get_node("Root/Controls") as Label
-	_expect_str("Controls label text exact", controls_label.text, CONTROLS_TEXT)
-	_expect_str("get_controls_text() exact", str(_hud.call("get_controls_text")), CONTROLS_TEXT)
-	_expect_bool("Controls keeps Tab inventory hint", controls_label.text.contains("Tab 物品栏"), true)
-	_expect_bool("Controls drops old M1 placeholder text", not controls_label.text.contains(OLD_M1_TEXT), true)
-	_expect_bool("Controls drops old bracketed Tab hint", not controls_label.text.contains(OLD_TAB_HINT), true)
-	_expect_bool("Controls single line (no newline)", not controls_label.text.contains("\n"), true)
-	_expect_bool("Controls autowrap off (no wrap needed)", controls_label.autowrap_mode == TextServer.AUTOWRAP_OFF, true)
-	var controls_font := controls_label.get_theme_font("font")
-	var controls_font_size := controls_label.get_theme_font_size("font_size")
-	var controls_text_width := controls_font.get_string_size(controls_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, controls_font_size).x
-	_expect_bool("Controls small font size (<= 14)", controls_font_size <= 14, true)
-	_expect_bool("Controls low contrast (font alpha < 0.95)", controls_label.get_theme_color("font_color").a < 0.95, true)
+		var number := slot.get_node_or_null("Number") as Label
+		_expect_bool(slot_name + " has Number Label", number != null, true)
+		if number != null:
+			_expect_str(slot_name + " Number text", number.text, str(index))
+			_expect_bool(slot_name + " Number visible", number.visible, true)
+			_expect_bool(slot_name + " Number mouse_filter IGNORE", number.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+			_expect_int(slot_name + " Number font size 14", number.get_theme_font_size("font_size"), 14)
+			_expect_int(slot_name + " Number outline 4", number.get_theme_constant("outline_size"), 4)
+			_expect_rect(slot_name + " Number rect (slot+8,4 24x22)", number.get_global_rect(), Rect2(slot_rect.position + Vector2(8.0, 4.0), Vector2(24.0, 22.0)))
 
-	# 视口尺寸（headless 与真实窗口不同，不写死 1280×720）
-	var vp: Vector2 = get_viewport().get_visible_rect().size
-	_expect_bool("test viewport is usable", vp.x >= 1024.0 and vp.y >= 640.0, true)
-	var root_rect := root.get_global_rect()
-	_expect_bool("HUD Root covers viewport", absf(root_rect.position.x) <= 1.0 and absf(root_rect.position.y) <= 1.0 and absf(root_rect.size.x - vp.x) <= 1.0 and absf(root_rect.size.y - vp.y) <= 1.0, true)
+		var badge := slot.get_node_or_null("SeedBadge") as Label
+		_expect_bool(slot_name + " has SeedBadge Label", badge != null, true)
+		if badge != null:
+			_expect_str(slot_name + " SeedBadge text", badge.text, BADGE_TEXT)
+			_expect_bool(slot_name + " SeedBadge hidden initially", not badge.visible, true)
+			_expect_bool(slot_name + " SeedBadge mouse_filter IGNORE", badge.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+			_expect_int(slot_name + " SeedBadge font size 13", badge.get_theme_font_size("font_size"), 13)
+			_expect_int(slot_name + " SeedBadge outline 4", badge.get_theme_constant("outline_size"), 4)
+			var badge_rect := badge.get_global_rect()
+			_expect_rect(slot_name + " SeedBadge rect (slot+58,4 28x22)", badge_rect, Rect2(slot_rect.position + Vector2(58.0, 4.0), Vector2(28.0, 22.0)))
+			_expect_bool(slot_name + " SeedBadge sits top-right inside slot", badge_rect.position.x > slot_rect.position.x + slot_rect.size.x * 0.5 and badge_rect.end.x <= slot_rect.end.x + 0.5 and badge_rect.position.y >= slot_rect.position.y - 0.5 and badge_rect.end.y < slot_rect.position.y + slot_rect.size.y * 0.5, true)
+			if number != null:
+				_expect_bool(slot_name + " Number and SeedBadge do not overlap", not number.get_global_rect().intersects(badge_rect), true)
+		_expect_bool(slot_name + " has no Icon initially (lazy creation)", slot.get_node_or_null("Icon") == null, true)
 
+	# ItemInfo：锚定左下，逻辑 16..316 / 510..604（300×94）
+	var info := _hud.get_node("Root/ItemInfo") as Label
+	_expect_bool("ItemInfo is Label", info != null, true)
+	var info_rect := Rect2()
+	if info != null:
+		info_rect = info.get_global_rect()
+		_expect_bool("ItemInfo anchored bottom-left", absf(info.anchor_left) <= 0.0001 and absf(info.anchor_top - 1.0) <= 0.0001 and absf(info.anchor_right) <= 0.0001 and absf(info.anchor_bottom - 1.0) <= 0.0001, true)
+		_expect_rect("ItemInfo logical rect 16..316 x 510..604", info_rect, Rect2(16.0, 510.0, 300.0, 94.0))
+		_expect_rect("ItemInfo rect from viewport bottom", info_rect, Rect2(16.0, vp.y - 138.0, 300.0, 94.0))
+		_expect_str("ItemInfo initial text", info.text, EMPTY_INFO_TEXT)
+		_expect_str("get_item_info_text initial", str(_hud.call("get_item_info_text")), EMPTY_INFO_TEXT)
+		_expect_bool("ItemInfo autowrap enabled", info.autowrap_mode != TextServer.AUTOWRAP_OFF, true)
+		_expect_int("ItemInfo font size 14", info.get_theme_font_size("font_size"), 14)
+		_expect_int("ItemInfo outline 3", info.get_theme_constant("outline_size"), 3)
+		_expect_int("ItemInfo vertical alignment top", info.vertical_alignment, VERTICAL_ALIGNMENT_TOP)
+		_expect_bool("ItemInfo mouse_filter IGNORE", info.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+
+	# Controls：逐字、13px、单行不换行、居中、y 618..640、宽度不截断
+	var controls := _hud.get_node("Root/Controls") as Label
+	_expect_str("Controls text exact", controls.text, CONTROLS_TEXT)
+	_expect_str("get_controls_text exact", str(_hud.call("get_controls_text")), CONTROLS_TEXT)
+	_expect_bool("Controls is single line", not controls.text.contains("\n"), true)
+	_expect_int("Controls autowrap OFF", controls.autowrap_mode, TextServer.AUTOWRAP_OFF)
+	_expect_int("Controls horizontal alignment center", controls.horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER)
+	_expect_int("Controls font size 13", controls.get_theme_font_size("font_size"), 13)
+	_expect_bool("Controls mouse_filter IGNORE", controls.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+	var controls_rect := controls.get_global_rect()
+	_expect_rect("Controls logical rect 16..1136 x 618..640", controls_rect, Rect2(16.0, 618.0, 1120.0, 22.0))
+	_expect_rect("Controls rect from viewport", controls_rect, Rect2(vp.x * 0.5 - 560.0, vp.y - 30.0, 1120.0, 22.0))
+	_expect_bool("Controls horizontally centered", absf(controls_rect.get_center().x - vp.x * 0.5) <= 0.5, true)
+	var controls_font := controls.get_theme_font("font")
+	var controls_font_size := controls.get_theme_font_size("font_size")
+	var controls_text_width := controls_font.get_string_size(controls.text, HORIZONTAL_ALIGNMENT_LEFT, -1, controls_font_size).x
+	_expect_bool("Controls text fits its rect (not truncated)", controls_text_width <= controls_rect.size.x + 0.5, true)
+	_expect_bool("Controls text fits logical viewport with margins", controls_text_width <= vp.x - 16.0, true)
+	_expect_bool("Controls width 1120 fits logical canvas", controls_rect.size.x <= vp.x + 0.5, true)
+	var old_fragments: Array[String] = [OLD_TAB, OLD_TEXT_TOOL_SWITCH, OLD_TEXT_SEED_CYCLE, OLD_TEXT_FERTILIZE, OLD_TEXT_SEED_HINT, OLD_TEXT_TAB]
+	for fragment_index in range(old_fragments.size()):
+		_expect_bool("Controls drops old operation-hint fragment #%d" % (fragment_index + 1), not controls.text.contains(old_fragments[fragment_index]), true)
+
+	# 保留元素原位/原样
 	var hp_rect := (_hud.get_node("Root/HPBar") as Control).get_global_rect()
+	var hp_text_rect := (_hud.get_node("Root/HPBar/HPText") as Control).get_global_rect()
 	var timer_rect := (_hud.get_node("Root/TimerLabel") as Control).get_global_rect()
 	var debug_rect := (_hud.get_node("Root/Debug") as Control).get_global_rect()
-	var toolbar_rect := toolbar.get_global_rect()
-	var controls_rect := controls_label.get_global_rect()
 	var prompt_rect := (_hud.get_node("Root/Prompt") as Control).get_global_rect()
-	var seedbar_rect := (_hud.get_node("Root/SeedBar") as Control).get_global_rect()
-	var seed_slot_rect := (_hud.get_node("Root/SeedBar/SeedSlot") as Panel).get_global_rect()
-	var seed_hint_rect := (_hud.get_node("Root/SeedBar/SeedHint") as Label).get_global_rect()
 	var ammo_rect := (_hud.get_node("Root/AmmoInfo") as Control).get_global_rect()
 	var gold_rect := (_hud.get_node("Root/GoldLabel") as Control).get_global_rect()
 	var boss_rect := (_hud.get_node("Root/BossBar") as Control).get_global_rect()
+	var boss_text_rect := (_hud.get_node("Root/BossBar/BossText") as Control).get_global_rect()
 	var crop_rect := (_hud.get_node("Root/CropInfo") as Control).get_global_rect()
 	var crosshair_rect := (_hud.get_node("Root/Crosshair") as Control).get_global_rect()
 	var toast_rect := (_hud.get_node("Root/Toast") as Control).get_global_rect()
+	var hitflash_rect := (_hud.get_node("Root/HitFlash") as Control).get_global_rect()
 
-	# 左上：HPBar 在 TimerLabel 上方；Debug 移到用时下方、默认隐藏
-	_expect_bool("HPBar at top-left", hp_rect.position.x < vp.x * 0.25 and hp_rect.position.y < vp.y * 0.2, true)
-	_expect_bool("TimerLabel at top-left", timer_rect.position.x < vp.x * 0.25 and timer_rect.position.y < vp.y * 0.2, true)
-	_expect_bool("HPBar above TimerLabel", hp_rect.end.y <= timer_rect.position.y + 0.5, true)
-	_expect_bool("HPBar does not overlap TimerLabel", not hp_rect.intersects(timer_rect), true)
-	_expect_bool("Debug hidden by default (F3 toggles)", not (_hud.get_node("Root/Debug") as Control).visible, true)
-	_expect_bool("Debug below TimerLabel", debug_rect.position.y >= timer_rect.end.y - 0.5, true)
-	_expect_bool("Debug does not overlap TimerLabel", not debug_rect.intersects(timer_rect), true)
+	_expect_rect("HPBar preserved rect 16..248 x 12..42", hp_rect, Rect2(16.0, 12.0, 232.0, 30.0))
+	_expect_rect("HPBar/HPText fills HPBar", hp_text_rect, hp_rect)
+	_expect_rect("TimerLabel preserved rect 16..320 x 48..72", timer_rect, Rect2(16.0, 48.0, 304.0, 24.0))
+	_expect_rect("Debug preserved rect 16..500 x 78..102", debug_rect, Rect2(16.0, 78.0, 484.0, 24.0))
+	_expect_rect("Prompt preserved rect 176..976 x 476..506", prompt_rect, Rect2(vp.x * 0.5 - 400.0, vp.y - 172.0, 800.0, 30.0))
+	_expect_rect("AmmoInfo preserved rect 892..1136 x 508..538", ammo_rect, Rect2(vp.x - 260.0, vp.y - 140.0, 244.0, 30.0))
+	_expect_rect("GoldLabel preserved rect 892..1136 x 544..574", gold_rect, Rect2(vp.x - 260.0, vp.y - 104.0, 244.0, 30.0))
+	_expect_rect("BossBar preserved rect 256..896 x 10..34", boss_rect, Rect2(vp.x * 0.5 - 320.0, 10.0, 640.0, 24.0))
+	_expect_rect("BossBar/BossText fills BossBar", boss_text_rect, boss_rect)
+	_expect_rect("CropInfo preserved rect 592..1136 x 12..40", crop_rect, Rect2(vp.x - 560.0, 12.0, 544.0, 28.0))
+	_expect_rect("Crosshair preserved rect 566..586 x 308..340", crosshair_rect, Rect2(vp.x * 0.5 - 10.0, vp.y * 0.5 - 16.0, 20.0, 32.0))
+	_expect_rect("Toast preserved rect 256..896 x 372..408", toast_rect, Rect2(vp.x * 0.5 - 320.0, vp.y * 0.5 + 48.0, 640.0, 36.0))
+	_expect_rect("HitFlash covers logical viewport", hitflash_rect, Rect2(0.0, 0.0, vp.x, vp.y))
 
-	# 工具栏：底部居中、在视口内；Controls 位于其正下方、水平居中、不截断
-	_expect_bool("ToolBar horizontally centered", absf(toolbar_rect.get_center().x - vp.x * 0.5) <= 2.0, true)
-	_expect_bool("ToolBar sits near bottom", toolbar_rect.end.y <= vp.y + 0.5 and toolbar_rect.end.y >= vp.y * 0.75, true)
-	_expect_bool("ToolBar inside viewport horizontally", toolbar_rect.position.x >= 0.0 and toolbar_rect.end.x <= vp.x + 0.5, true)
-	_expect_bool("Controls below ToolBar", controls_rect.position.y >= toolbar_rect.end.y - 0.5, true)
-	_expect_bool("Controls does not overlap ToolBar", not controls_rect.intersects(toolbar_rect), true)
-	_expect_bool("Controls horizontally centered", absf(controls_rect.get_center().x - vp.x * 0.5) <= 2.0, true)
-	_expect_bool("Controls inside viewport", controls_rect.position.x >= -0.5 and controls_rect.end.x <= vp.x + 0.5 and controls_rect.position.y >= 0.0 and controls_rect.end.y <= vp.y + 0.5, true)
-	_expect_bool("Controls text not truncated by its rect", controls_rect.size.x + 0.5 >= controls_text_width, true)
-	_expect_bool("Controls text fits logical viewport width with margins", controls_text_width <= vp.x - 16.0, true)
-
-	# Prompt：默认隐藏；在工具栏上方，不遮工具栏/操作行/种子栏
+	# 保留元素的默认状态
 	_expect_bool("Prompt hidden by default", not (_hud.get_node("Root/Prompt") as Control).visible, true)
-	_expect_bool("Prompt above ToolBar", prompt_rect.end.y <= toolbar_rect.position.y + 0.5, true)
-	_expect_bool("Prompt above Controls", prompt_rect.end.y <= controls_rect.position.y + 0.5, true)
-	_expect_bool("Prompt does not overlap ToolBar", not prompt_rect.intersects(toolbar_rect), true)
-	_expect_bool("Prompt does not overlap Controls", not prompt_rect.intersects(controls_rect), true)
-	_expect_bool("Prompt does not overlap SeedBar area", not prompt_rect.intersects(seedbar_rect) and not prompt_rect.intersects(seed_slot_rect) and not prompt_rect.intersects(seed_hint_rect), true)
-	_expect_bool("Prompt horizontally centered", absf(prompt_rect.get_center().x - vp.x * 0.5) <= 2.0, true)
-	_expect_bool("Prompt inside viewport", prompt_rect.position.x >= 0.0 and prompt_rect.end.x <= vp.x + 0.5 and prompt_rect.position.y >= 0.0 and prompt_rect.end.y <= vp.y + 0.5, true)
+	_expect_bool("Toast hidden by default", not (_hud.get_node("Root/Toast") as Control).visible, true)
+	_expect_bool("CropInfo hidden by default", not (_hud.get_node("Root/CropInfo") as Control).visible, true)
+	_expect_bool("Debug hidden by default (F3 toggles)", not (_hud.get_node("Root/Debug") as Control).visible, true)
+	_expect_bool("BossBar hidden by default", not (_hud.get_node("Root/BossBar") as Control).visible, true)
+	_expect_bool("Crosshair visible by default", (_hud.get_node("Root/Crosshair") as Control).visible, true)
+	_expect_str("AmmoInfo text empty initially", (_hud.get_node("Root/AmmoInfo") as Label).text, "")
+	_expect_bool("TimerLabel shows formatted run time", (_hud.get_node("Root/TimerLabel") as Label).text.begins_with("用时 "), true)
 
-	# 种子栏：右侧中部、右边缘约 16–20 逻辑 px、垂直略偏上；SeedSlot 84×84
-	var seed_gap := vp.x - seed_slot_rect.end.x
-	_expect_bool("SeedSlot right gap about 16 logical px (10..32)", seed_gap >= 10.0 and seed_gap <= 32.0, true)
-	_expect_bool("SeedSlot vertical center slightly above viewport middle", seed_slot_rect.get_center().y < vp.y * 0.5 and seed_slot_rect.get_center().y > vp.y * 0.25, true)
-	_expect_bool("SeedSlot is 84x84", absf(seed_slot_rect.size.x - 84.0) <= 0.5 and absf(seed_slot_rect.size.y - 84.0) <= 0.5, true)
-	_expect_bool("SeedBar inside viewport", seedbar_rect.position.x >= 0.0 and seedbar_rect.end.x <= vp.x + 0.5 and seedbar_rect.position.y >= 0.0 and seedbar_rect.end.y <= vp.y + 0.5, true)
-	_expect_bool("SeedHint inside viewport", seed_hint_rect.position.x >= 0.0 and seed_hint_rect.end.x <= vp.x + 0.5 and seed_hint_rect.position.y >= 0.0 and seed_hint_rect.end.y <= vp.y + 0.5, true)
-
-	# 既有布局定点校验：HPBar 收窄后不与居中 BossBar 重叠；Prompt 上移后不与右下 AmmoInfo/GoldLabel 矩形相交
-	# （BossBar 与 CropInfo 的既有权衡重叠保持原样、不在此断言）
+	# 保留元素相对关系
+	_expect_bool("HPBar above TimerLabel", hp_rect.end.y <= timer_rect.position.y + 0.5 and not hp_rect.intersects(timer_rect), true)
+	_expect_bool("Debug below TimerLabel", debug_rect.position.y >= timer_rect.end.y - 0.5 and not debug_rect.intersects(timer_rect), true)
 	_expect_bool("HPBar does not overlap BossBar", not hp_rect.intersects(boss_rect), true)
-	_expect_bool("HPBar right edge stays left of BossBar", hp_rect.end.x <= boss_rect.position.x + 0.5, true)
-	_expect_bool("Prompt does not overlap AmmoInfo", not prompt_rect.intersects(ammo_rect), true)
-	_expect_bool("Prompt does not overlap GoldLabel", not prompt_rect.intersects(gold_rect), true)
 
-	# 新元素（工具栏/操作行/种子栏/提示）不与保留的旧元素重叠（HitFlash 全屏铺底、Prompt 单独检查，不参与）
+	# 新旧元素不重叠（Prompt 即使默认隐藏也参与；HitFlash 为全屏铺底不参与）
 	var old_rects := {
-		"HPBar": hp_rect, "TimerLabel": timer_rect, "Debug": debug_rect, "AmmoInfo": ammo_rect,
-		"GoldLabel": gold_rect, "BossBar": boss_rect, "CropInfo": crop_rect, "Crosshair": crosshair_rect, "Toast": toast_rect,
+		"HPBar": hp_rect, "TimerLabel": timer_rect, "Debug": debug_rect, "Prompt": prompt_rect,
+		"AmmoInfo": ammo_rect, "GoldLabel": gold_rect, "BossBar": boss_rect, "CropInfo": crop_rect,
+		"Crosshair": crosshair_rect, "Toast": toast_rect,
 	}
-	var new_rects := {"ToolBar": toolbar_rect, "Controls": controls_rect, "SeedBar": seedbar_rect, "SeedHint": seed_hint_rect}
+	var new_rects := {"ItemBar": bar_rect, "ItemInfo": info_rect, "Controls": controls_rect}
 	var overlap_offenders: Array[String] = []
 	for new_name in new_rects.keys():
 		for old_name in old_rects.keys():
 			if (new_rects[new_name] as Rect2).intersects(old_rects[old_name] as Rect2):
 				overlap_offenders.append("%s~%s" % [str(new_name), str(old_name)])
-	_expect_bool("new HUD elements do not overlap old elements " + ",".join(overlap_offenders), overlap_offenders.is_empty(), true)
-	# 新元素之间也不互相遮挡（Prompt 已单独校验）；SeedHint 位于 SeedBar 容器矩形内（槽正下方），
-	# 属同一组件内部布局，故用 SeedSlot 而非 SeedBar 容器参与两两检查
-	var visible_new_rects := {"ToolBar": toolbar_rect, "Controls": controls_rect, "SeedSlot": seed_slot_rect, "SeedHint": seed_hint_rect}
-	var new_overlap: Array[String] = []
-	var new_names: Array = visible_new_rects.keys()
-	for i in range(new_names.size()):
-		for j in range(i + 1, new_names.size()):
-			if (visible_new_rects[new_names[i]] as Rect2).intersects(visible_new_rects[new_names[j]] as Rect2):
-				new_overlap.append("%s~%s" % [str(new_names[i]), str(new_names[j])])
-	_expect_bool("new HUD elements do not overlap each other " + ",".join(new_overlap), new_overlap.is_empty(), true)
+	_expect_bool("new HUD elements do not overlap preserved elements " + ",".join(overlap_offenders), overlap_offenders.is_empty(), true)
+	_expect_bool("new HUD elements do not overlap each other", not bar_rect.intersects(info_rect) and not bar_rect.intersects(controls_rect) and not info_rect.intersects(controls_rect), true)
+	_expect_bool("Controls sits below ItemBar", controls_rect.position.y >= bar_rect.end.y - 0.5, true)
+	_expect_bool("Controls sits below ItemInfo", controls_rect.position.y >= info_rect.end.y - 0.5, true)
+	_expect_bool("ItemInfo ends left of ItemBar", info_rect.end.x <= bar_rect.position.x + 0.5, true)
+	_expect_bool("Prompt above ItemBar", prompt_rect.end.y <= bar_rect.position.y + 0.5 and not prompt_rect.intersects(bar_rect), true)
+	_expect_bool("Prompt above ItemInfo", prompt_rect.end.y <= info_rect.position.y + 0.5 and not prompt_rect.intersects(info_rect), true)
 
-	# 工具栏/种子栏文字：无“未购买/空/霸主”等占位文字；种子提示逐字、初始隐藏
-	var bars_text := _collect_label_text(_hud.get_node("Root/ToolBar")) + "\n" + _collect_label_text(_hud.get_node("Root/SeedBar"))
-	_expect_bool("tool/seed bars have no placeholder text (未购买/空/霸主)", not bars_text.contains("未购买") and not bars_text.contains("空") and not bars_text.contains("霸主"), true)
-	var hint_label := _hud.get_node("Root/SeedBar/SeedHint") as Label
-	_expect_str("SeedHint text exact", hint_label.text, SEED_HINT_TEXT)
-	_expect_bool("SeedHint hidden initially", not hint_label.visible, true)
-	var count_label := _hud.get_node("Root/SeedBar/SeedSlot/Count") as Label
-	_expect_bool("Count hidden initially", not count_label.visible, true)
-	_expect_str("Count text empty initially", count_label.text, "")
-
-	# HUD 下所有 Control 的 mouse_filter 均为 IGNORE（含 ItemIcon3D 内部控件、动态图标）
-	var bad_filters: Array[String] = []
-	for node in _hud.find_children("*", "Control", true, false):
-		if (node as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
-			bad_filters.append(str(_hud.get_path_to(node)))
-	_expect_bool("all HUD controls mouse_filter IGNORE " + ",".join(bad_filters), bad_filters.is_empty(), true)
+	# 全部 HUD Control mouse_filter=IGNORE；HUD 无按钮/无鼠标交互
+	_expect_mouse_ignore("all HUD controls mouse_filter IGNORE")
 	_expect_bool("HUD Root mouse_filter IGNORE", root.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+	_expect_bool("HUD contains no BaseButton", _hud.find_children("*", "BaseButton", true, false).is_empty(), true)
 
 	await get_tree().process_frame
 
 
-# ================================================================ 2) 工具栏
+# ================================================================ B) 槽位状态 / 样式
 
-func _test_toolbar() -> void:
+func _test_slot_states_and_styles() -> void:
 	RunState.reset_run()
 	await get_tree().process_frame
 
-	# 状态字典键齐全（只读辅助 API）
-	var probe_state := _hud.call("get_tool_slot_state", 1) as Dictionary
-	for key in ["slot", "tool_id", "owned", "selected", "has_icon", "icon_item", "icon_is_fallback", "number", "style"]:
-		_expect_bool("tool slot state has key " + str(key), probe_state.has(key), true)
-
-	# 初始：1/2 拥有（草叉选中、喷壶普通），3/4 空槽；数字常驻
-	var expected_initial := [
-		{"slot": 1, "tool_id": "pitchfork", "owned": true, "selected": true, "style": "selected", "number": "1"},
-		{"slot": 2, "tool_id": "watering_can", "owned": true, "selected": false, "style": "normal", "number": "2"},
-		{"slot": 3, "tool_id": "pistol", "owned": false, "selected": false, "style": "empty", "number": "3"},
-		{"slot": 4, "tool_id": "rifle", "owned": false, "selected": false, "style": "empty", "number": "4"},
+	var state_keys: Array[String] = [
+		"slot", "item_id", "item_name", "empty", "selected", "has_icon", "icon_item",
+		"icon_is_fallback", "number", "style", "is_seed", "seed_badge_visible", "seed_badge_text",
 	]
-	for item in expected_initial:
-		var slot: int = int(item["slot"])
-		var tool_id: String = str(item["tool_id"])
-		var st := _hud.call("get_tool_slot_state", slot) as Dictionary
+	var st1 := _state(1)
+	for key in state_keys:
+		_expect_bool("slot state has key " + key, st1.has(key), true)
+	_expect_int("slot state has exactly 13 keys", st1.size(), 13)
+	_expect_int("get_item_slot_state(0) returns empty dict", (_hud.call("get_item_slot_state", 0) as Dictionary).size(), 0)
+	_expect_int("get_item_slot_state(6) returns empty dict", (_hud.call("get_item_slot_state", 6) as Dictionary).size(), 0)
+	_expect_int("get_item_slot_state(-1) returns empty dict", (_hud.call("get_item_slot_state", -1) as Dictionary).size(), 0)
+
+	# 初始：5 空、第 1 格选中、其余 empty；数字常驻；角标隐藏但文本恒「种」
+	for slot in range(1, 6):
+		var st := _state(slot)
 		_expect_int("initial slot%d index" % slot, int(st.get("slot", -1)), slot)
-		_expect_str("initial slot%d tool_id" % slot, str(st.get("tool_id", "")), tool_id)
-		_expect_bool("initial slot%d owned" % slot, bool(st.get("owned", not bool(item["owned"]))), bool(item["owned"]))
-		_expect_bool("initial slot%d selected" % slot, bool(st.get("selected", not bool(item["selected"]))), bool(item["selected"]))
-		_expect_str("initial slot%d number" % slot, str(st.get("number", "")), str(item["number"]))
-		_expect_str("initial slot%d style" % slot, str(st.get("style", "")), str(item["style"]))
-		_expect_bool("initial slot%d has_icon" % slot, bool(st.get("has_icon", not bool(item["owned"]))), bool(item["owned"]))
-		if bool(item["owned"]):
-			_expect_str("initial slot%d icon item" % slot, str(st.get("icon_item", "")), tool_id)
-			_expect_bool("initial slot%d icon fallback matches model presence" % slot, bool(st.get("icon_is_fallback", not _model_expected(tool_id))), not _model_expected(tool_id))
-			var icon_node := _hud.get_node_or_null("Root/ToolBar/ToolSlot%d/Icon" % slot) as Control
-			_expect_bool("initial slot%d Icon node present" % slot, icon_node != null and icon_node.visible, true)
-			if icon_node != null:
-				_expect_bool("initial slot%d Icon node fallback matches state" % slot, bool(icon_node.call("is_fallback")) == bool(st.get("icon_is_fallback", not bool(icon_node.call("is_fallback")))), true)
-		else:
-			_expect_str("initial slot%d empty icon_item" % slot, str(st.get("icon_item", "x")), "")
-			_expect_bool("initial slot%d empty icon_is_fallback false" % slot, bool(st.get("icon_is_fallback", true)), false)
-			_expect_bool("initial slot%d empty has no Icon node" % slot, _hud.get_node_or_null("Root/ToolBar/ToolSlot%d/Icon" % slot) == null, true)
-			var number_node := _hud.get_node_or_null("Root/ToolBar/ToolSlot%d/Number" % slot) as Label
-			_expect_bool("initial slot%d empty keeps Number" % slot, number_node != null and number_node.text == str(item["number"]), true)
+		_expect_str("initial slot%d item_id empty" % slot, str(st.get("item_id", "x")), "")
+		_expect_str("initial slot%d item_name empty" % slot, str(st.get("item_name", "x")), "")
+		_expect_bool("initial slot%d empty true" % slot, bool(st.get("empty", false)), true)
+		_expect_bool("initial slot%d selected only slot1" % slot, bool(st.get("selected", not (slot == 1))), slot == 1)
+		_expect_bool("initial slot%d has_icon false" % slot, bool(st.get("has_icon", true)), false)
+		_expect_str("initial slot%d icon_item empty" % slot, str(st.get("icon_item", "x")), "")
+		_expect_bool("initial slot%d icon_is_fallback false" % slot, bool(st.get("icon_is_fallback", true)), false)
+		_expect_str("initial slot%d number" % slot, str(st.get("number", "")), str(slot))
+		_expect_str("initial slot%d style" % slot, str(st.get("style", "")), "selected" if slot == 1 else "empty")
+		_expect_bool("initial slot%d is_seed false" % slot, bool(st.get("is_seed", true)), false)
+		_expect_bool("initial slot%d seed_badge_visible false" % slot, bool(st.get("seed_badge_visible", true)), false)
+		_expect_str("initial slot%d seed_badge_text 种" % slot, str(st.get("seed_badge_text", "")), BADGE_TEXT)
+		_expect_bool("initial slot%d has no Icon node" % slot, _icon_node(slot) == null, true)
+		var number_node := _slot_node(slot, "Number") as Label
+		_expect_bool("initial slot%d Number visible" % slot, number_node != null and number_node.visible and number_node.text == str(slot), true)
+		var badge_node := _slot_node(slot, "SeedBadge") as Label
+		_expect_bool("initial slot%d SeedBadge hidden" % slot, badge_node != null and not badge_node.visible, true)
+	_expect_str("initial HUD gold label", (_hud.get_node("Root/GoldLabel") as Label).text, "金币 0")
 
-	# 样式：selected 橙金描边（宽 2）；normal/empty 各不同（宽 1）；空槽暗底低透明描边
-	var style_selected := _tool_slot_style("ToolSlot1")
-	var style_normal := _tool_slot_style("ToolSlot2")
-	var style_empty := _tool_slot_style("ToolSlot3")
-	_expect_bool("selected slot stylebox is StyleBoxFlat", style_selected != null, true)
-	_expect_bool("normal slot stylebox is StyleBoxFlat", style_normal != null, true)
-	_expect_bool("empty slot stylebox is StyleBoxFlat", style_empty != null, true)
-	if style_selected != null and style_normal != null and style_empty != null:
-		_expect_bool("selected border color is orange-gold", style_selected.border_color.is_equal_approx(SELECTED_BORDER), true)
-		_expect_int("selected border width 2", style_selected.border_width_left, 2)
-		_expect_int("normal border width 1", style_normal.border_width_left, 1)
-		_expect_int("empty border width 1", style_empty.border_width_left, 1)
-		_expect_bool("normal and empty borders differ", not style_normal.border_color.is_equal_approx(style_empty.border_color), true)
-		_expect_bool("normal border is not selected color", not style_normal.border_color.is_equal_approx(SELECTED_BORDER), true)
-		_expect_bool("empty border is not selected color", not style_empty.border_color.is_equal_approx(SELECTED_BORDER), true)
-		_expect_bool("empty slot border low alpha", style_empty.border_color.a < 0.5, true)
-		_expect_bool("empty slot dark translucent background", style_empty.bg_color.a < 1.0 and style_empty.bg_color.v < 0.2, true)
-		_expect_bool("selected background brighter than normal", style_selected.bg_color.v > style_normal.bg_color.v, true)
-		_expect_bool("selected background brighter than empty", style_selected.bg_color.v > style_empty.bg_color.v, true)
+	# 样式：选中=橙金描边(2)+略亮底；空槽=暗底细描边(1)
+	var sb_selected := _slot_style(1)
+	var sb_empty := _slot_style(2)
+	_expect_bool("selected slot stylebox is StyleBoxFlat", sb_selected != null, true)
+	_expect_bool("empty slot stylebox is StyleBoxFlat", sb_empty != null, true)
+	if sb_selected != null:
+		_expect_bool("selected border orange-gold", sb_selected.border_color.is_equal_approx(SELECTED_COLOR), true)
+		_expect_int("selected border width left 2", sb_selected.border_width_left, 2)
+		_expect_int("selected border width top 2", sb_selected.border_width_top, 2)
+		_expect_int("selected border width right 2", sb_selected.border_width_right, 2)
+		_expect_int("selected border width bottom 2", sb_selected.border_width_bottom, 2)
+	if sb_empty != null:
+		_expect_int("empty border width 1", sb_empty.border_width_left, 1)
+		_expect_bool("empty border not selected color", not sb_empty.border_color.is_equal_approx(SELECTED_COLOR), true)
+		_expect_bool("empty border low alpha", sb_empty.border_color.a < 0.5, true)
+		_expect_bool("empty bg dark translucent", sb_empty.bg_color.a < 1.0 and sb_empty.bg_color.v < 0.2, true)
+	if sb_selected != null and sb_empty != null:
+		_expect_bool("selected bg brighter than empty bg", sb_selected.bg_color.v > sb_empty.bg_color.v, true)
 
-	# select_tool(2)：成功且变化 → 槽 2 selected、槽 1 normal；tools_changed 恰好一次
-	var tools_before := _tools_signal_count
-	var seeds_before := _seed_signal_count
-	_expect_bool("select_tool(2) succeeds", RunState.select_tool(2), true)
-	_expect_int("select_tool(2) emits tools_changed once", _tools_signal_count - tools_before, 1)
-	_expect_int("select_tool(2) emits no seed_changed", _seed_signal_count - seeds_before, 0)
-	_expect_str("current tool after select_tool(2)", RunState.current_tool_id, "watering_can")
-	var st1 := _hud.call("get_tool_slot_state", 1) as Dictionary
-	var st2 := _hud.call("get_tool_slot_state", 2) as Dictionary
-	_expect_bool("slot2 selected after select_tool(2)", bool(st2.get("selected", false)), true)
-	_expect_str("slot2 style selected after select_tool(2)", str(st2.get("style", "")), "selected")
-	_expect_bool("slot1 not selected after select_tool(2)", bool(st1.get("selected", true)), false)
-	_expect_str("slot1 style normal after select_tool(2)", str(st1.get("style", "")), "normal")
-	_expect_bool("slot2 border orange-gold after select_tool(2)", _tool_slot_style("ToolSlot2") != null and _tool_slot_style("ToolSlot2").border_color.is_equal_approx(SELECTED_BORDER), true)
-	_expect_bool("slot1 border no longer orange-gold", _tool_slot_style("ToolSlot1") != null and not _tool_slot_style("ToolSlot1").border_color.is_equal_approx(SELECTED_BORDER), true)
-	_expect_bool("slot1 keeps its icon after losing selection", bool(st1.get("has_icon", false)), true)
+	# 空槽可选：选第 2 格（空）→ selected 样式仍为橙金描边(2)；ItemInfo「当前物品：空」；无图标
+	_expect_bool("select_slot(1) on empty slot returns true", RunState.select_slot(1), true)
+	_expect_int("selected slot index 1", RunState.get_selected_slot(), 1)
+	var e2 := _state(2)
+	_expect_bool("empty selected slot2 selected flag", bool(e2.get("selected", false)), true)
+	_expect_str("empty selected slot2 style selected", str(e2.get("style", "")), "selected")
+	_expect_bool("empty selected slot2 still empty", bool(e2.get("empty", false)), true)
+	_expect_bool("empty selected slot2 has no icon", bool(e2.get("has_icon", true)), false)
+	_expect_bool("empty selected slot2 Icon node absent", _icon_node(2) == null, true)
+	var sb_selected_empty := _slot_style(2)
+	_expect_bool("empty selected stylebox is StyleBoxFlat", sb_selected_empty != null, true)
+	if sb_selected_empty != null:
+		_expect_bool("empty selected border orange-gold", sb_selected_empty.border_color.is_equal_approx(SELECTED_COLOR), true)
+		_expect_int("empty selected border width 2", sb_selected_empty.border_width_left, 2)
+	if sb_selected_empty != null and sb_empty != null:
+		_expect_bool("empty selected bg brighter than unselected empty", sb_selected_empty.bg_color.v > sb_empty.bg_color.v, true)
+	var e1 := _state(1)
+	_expect_bool("slot1 not selected after selecting slot2", bool(e1.get("selected", true)), false)
+	_expect_str("slot1 style empty (empty + unselected)", str(e1.get("style", "")), "empty")
+	_expect_bool("slot1 stylebox back to empty border 1", _slot_style(1) != null and _slot_style(1).border_width_left == 1, true)
+	_expect_str("ItemInfo empty when empty slot selected", str(_hud.call("get_item_info_text")), EMPTY_INFO_TEXT)
+	_expect_bool("empty slot selection keeps Number 1/2 visible", (_slot_node(1, "Number") as Label).text == "1" and (_slot_node(1, "Number") as Label).visible and (_slot_node(2, "Number") as Label).text == "2" and (_slot_node(2, "Number") as Label).visible, true)
 
-	# select_tool 同一工具：返回 true 但不 emit、不改变高亮
-	tools_before = _tools_signal_count
-	_expect_bool("select_tool(2) again returns true", RunState.select_tool(2), true)
-	_expect_int("select_tool same tool emits nothing", _tools_signal_count - tools_before, 0)
-	_expect_str("current tool unchanged after same select", RunState.current_tool_id, "watering_can")
+	# 空槽第 5 格可选；越界/非法 false 不改变选中
+	_expect_bool("select_slot(4) on empty slot 5 returns true", RunState.select_slot(4), true)
+	_expect_str("slot5 empty selected style", str(_state(5).get("style", "")), "selected")
+	_expect_bool("slot5 empty selected flag", bool(_state(5).get("selected", false)), true)
+	_expect_bool("select_slot(5) invalid returns false", RunState.select_slot(5), false)
+	_expect_bool("select_slot(-1) invalid returns false", RunState.select_slot(-1), false)
+	_expect_int("invalid selects leave selected slot 4", RunState.get_selected_slot(), 4)
+	_expect_bool("select back to slot 1", RunState.select_slot(0), true)
+	_expect_str("slot1 selected again after select(0)", str(_state(1).get("style", "")), "selected")
+	_expect_str("slot5 empty style restored after select(0)", str(_state(5).get("style", "")), "empty")
 
-	# select_tool 未拥有/非法槽：返回 false、不 emit、不切换、空槽不高亮
-	tools_before = _tools_signal_count
-	_expect_bool("select_tool(3) unowned returns false", RunState.select_tool(3), false)
-	_expect_bool("select_tool(4) unowned returns false", RunState.select_tool(4), false)
-	_expect_bool("select_tool(0) invalid returns false", RunState.select_tool(0), false)
-	_expect_bool("select_tool(5) invalid returns false", RunState.select_tool(5), false)
-	_expect_int("failed select_tool calls emit nothing", _tools_signal_count - tools_before, 0)
-	_expect_str("current tool unchanged after failed selects", RunState.current_tool_id, "watering_can")
-	var st3 := _hud.call("get_tool_slot_state", 3) as Dictionary
-	var st4 := _hud.call("get_tool_slot_state", 4) as Dictionary
-	_expect_bool("slot3 not selected after failed select", bool(st3.get("selected", true)), false)
-	_expect_str("slot3 style stays empty", str(st3.get("style", "")), "empty")
-	_expect_bool("slot3 has no icon after failed select", bool(st3.get("has_icon", true)), false)
-	_expect_str("slot4 style stays empty", str(st4.get("style", "")), "empty")
-	_expect_bool("slot2 still selected after failed selects", bool((_hud.call("get_tool_slot_state", 2) as Dictionary).get("selected", false)), true)
-	_expect_bool("slot2 border still orange-gold", _tool_slot_style("ToolSlot2") != null and _tool_slot_style("ToolSlot2").border_color.is_equal_approx(SELECTED_BORDER), true)
+	# 非空槽：add_item 不自动选中；未选中非空=normal；选中=selected
+	_expect_int("add pitchfork returns slot 1 index 0", RunState.add_item("pitchfork"), 0)
+	_expect_int("add watering_can returns slot 2 index 1", RunState.add_item("watering_can"), 1)
+	_expect_int("add_item does not auto-select; selected stays 0", RunState.get_selected_slot(), 0)
+	var n1 := _state(1)
+	var n2 := _state(2)
+	_expect_str("non-empty selected slot1 style selected", str(n1.get("style", "")), "selected")
+	_expect_bool("non-empty selected slot1 has icon", bool(n1.get("has_icon", false)), true)
+	_expect_str("non-empty selected slot1 icon_item", str(n1.get("icon_item", "")), "pitchfork")
+	_expect_str("non-empty unselected slot2 style normal", str(n2.get("style", "")), "normal")
+	_expect_bool("slot2 not selected", bool(n2.get("selected", true)), false)
+	_expect_bool("slot2 icon exists lazily", bool(n2.get("has_icon", false)), true)
+	_expect_str("slot2 item_id watering_can", str(n2.get("item_id", "")), "watering_can")
+	_expect_str("slot2 number stays 2 with item", str(n2.get("number", "")), "2")
+	_expect_str("ItemInfo shows selected pitchfork", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["pitchfork"])
+	var sb_normal := _slot_style(2)
+	_expect_bool("normal slot stylebox is StyleBoxFlat", sb_normal != null, true)
+	if sb_normal != null:
+		_expect_int("normal border width 1", sb_normal.border_width_left, 1)
+		_expect_bool("normal border is not selected color", not sb_normal.border_color.is_equal_approx(SELECTED_COLOR), true)
+		if sb_empty != null:
+			_expect_bool("normal and empty borders differ", not sb_normal.border_color.is_equal_approx(sb_empty.border_color), true)
+			_expect_bool("normal and empty backgrounds differ", not sb_normal.bg_color.is_equal_approx(sb_empty.bg_color), true)
+		if sb_selected != null:
+			_expect_bool("selected bg brighter than normal bg", sb_selected.bg_color.v > sb_normal.bg_color.v, true)
 
-	# select_tool_by_id：成功且变化才 emit；相同/未拥有不 emit
-	tools_before = _tools_signal_count
-	_expect_bool("select_tool_by_id(pitchfork) succeeds", RunState.select_tool_by_id("pitchfork"), true)
-	_expect_int("select_tool_by_id changed emits once", _tools_signal_count - tools_before, 1)
-	_expect_bool("slot1 selected after select_tool_by_id", bool((_hud.call("get_tool_slot_state", 1) as Dictionary).get("selected", false)), true)
-	_expect_str("slot1 style selected after select_tool_by_id", str((_hud.call("get_tool_slot_state", 1) as Dictionary).get("style", "")), "selected")
-	tools_before = _tools_signal_count
-	_expect_bool("select_tool_by_id(pitchfork) again returns true", RunState.select_tool_by_id("pitchfork"), true)
-	_expect_int("select_tool_by_id same tool emits nothing", _tools_signal_count - tools_before, 0)
-	tools_before = _tools_signal_count
-	_expect_bool("select_tool_by_id(pistol) unowned returns false", RunState.select_tool_by_id("pistol"), false)
-	_expect_int("select_tool_by_id unowned emits nothing", _tools_signal_count - tools_before, 0)
+	# 选中有物品的槽 2 → 高亮切换、ItemInfo 换文、图标实例不重建
+	var icon_ids_before := _icon_instance_ids(_hud)
+	_expect_bool("select_slot(1) with item", RunState.select_slot(1), true)
+	_expect_str("slot2 selected style after select", str(_state(2).get("style", "")), "selected")
+	_expect_str("slot1 normal style after selecting slot2", str(_state(1).get("style", "")), "normal")
+	_expect_bool("slot1 not selected after selecting slot2", bool(_state(1).get("selected", true)), false)
+	_expect_bool("slot2 border orange-gold after select", _slot_style(2) != null and _slot_style(2).border_color.is_equal_approx(SELECTED_COLOR), true)
+	_expect_bool("slot1 border no longer orange-gold", _slot_style(1) != null and not _slot_style(1).border_color.is_equal_approx(SELECTED_COLOR), true)
+	_expect_str("ItemInfo shows selected watering_can", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["watering_can"])
+	_expect_bool("selection does not recreate icon instances", _icon_instance_ids(_hud) == icon_ids_before, true)
+	_expect_bool("selection keeps 2 icon nodes", _count_icons(_hud) == 2, true)
 
-	# 买手枪（150 金）：tools_changed 恰好一次；槽 3 图标懒创建并自动选中高亮；槽 1/2 变 normal
+	# 保留的 HP 显示仍订阅 health_changed
 	RunState.reset_run()
-	RunState.add_gold(150)
-	tools_before = _tools_signal_count
-	_expect_str("buy pistol ok", RunState.buy_item("pistol"), "")
-	_expect_int("buy pistol emits tools_changed once", _tools_signal_count - tools_before, 1)
-	_expect_str("pistol auto selected in RunState", RunState.current_tool_id, "pistol")
-	var b1 := _hud.call("get_tool_slot_state", 1) as Dictionary
-	var b2 := _hud.call("get_tool_slot_state", 2) as Dictionary
-	var b3 := _hud.call("get_tool_slot_state", 3) as Dictionary
-	var b4 := _hud.call("get_tool_slot_state", 4) as Dictionary
-	_expect_bool("slot3 owned after buying pistol", bool(b3.get("owned", false)), true)
-	_expect_bool("slot3 selected after buying pistol", bool(b3.get("selected", false)), true)
-	_expect_str("slot3 style selected after buying pistol", str(b3.get("style", "")), "selected")
-	_expect_bool("slot3 has icon after buying pistol", bool(b3.get("has_icon", false)), true)
-	_expect_str("slot3 icon item pistol", str(b3.get("icon_item", "")), "pistol")
-	_expect_bool("slot3 icon fallback matches model presence", bool(b3.get("icon_is_fallback", not _model_expected("pistol"))), not _model_expected("pistol"))
-	_expect_str("slot1 style normal after buying pistol", str(b1.get("style", "")), "normal")
-	_expect_str("slot2 style normal after buying pistol", str(b2.get("style", "")), "normal")
-	_expect_bool("slot1 not selected after buying pistol", bool(b1.get("selected", true)), false)
-	_expect_str("slot4 still empty after buying pistol", str(b4.get("style", "")), "empty")
-	_expect_bool("slot4 has no icon after buying pistol", bool(b4.get("has_icon", true)), false)
-	_expect_bool("slot3 border orange-gold after buying pistol", _tool_slot_style("ToolSlot3") != null and _tool_slot_style("ToolSlot3").border_color.is_equal_approx(SELECTED_BORDER), true)
-	_expect_bool("slot1 border no longer orange-gold after buying pistol", _tool_slot_style("ToolSlot1") != null and not _tool_slot_style("ToolSlot1").border_color.is_equal_approx(SELECTED_BORDER), true)
-	var pistol_icon := _hud.get_node_or_null("Root/ToolBar/ToolSlot3/Icon") as Control
-	_expect_bool("ToolSlot3/Icon node created on purchase", pistol_icon != null, true)
-	if pistol_icon != null:
-		_expect_icon_node(pistol_icon, "pistol tool icon")
-		_expect_bool("pistol tool icon visible", pistol_icon.visible, true)
-		_expect_str("pistol tool icon item id", str(pistol_icon.call("get_item_id")), "pistol")
-		_expect_bool("pistol tool icon fallback matches model presence", bool(pistol_icon.call("is_fallback")), not _model_expected("pistol"))
-		_expect_bool("pistol tool icon has_model matches model presence", bool(pistol_icon.call("has_model")), _model_expected("pistol"))
-	_expect_bool("slot3 Number still shows 3", (_hud.get_node_or_null("Root/ToolBar/ToolSlot3/Number") as Label) != null and (_hud.get_node("Root/ToolBar/ToolSlot3/Number") as Label).text == "3", true)
-
-	# 买步枪（300 金 + 1 基础核心）：tools_changed 恰好一次；槽 4 图标出现并自动选中；核心被消耗
-	RunState.reset_run()
-	RunState.add_gold(450)
-	RunState.add_core(108)
-	_expect_str("pistol bought before rifle setup", RunState.buy_item("pistol"), "")
-	_expect_int("gold after pistol setup", RunState.gold, 300)
-	tools_before = _tools_signal_count
-	_expect_str("buy rifle ok", RunState.buy_item("rifle"), "")
-	_expect_int("buy rifle emits tools_changed once", _tools_signal_count - tools_before, 1)
-	_expect_str("rifle auto selected in RunState", RunState.current_tool_id, "rifle")
-	_expect_int("rifle consumed base core", RunState.core_count(), 0)
-	var c3 := _hud.call("get_tool_slot_state", 3) as Dictionary
-	var c4 := _hud.call("get_tool_slot_state", 4) as Dictionary
-	_expect_bool("slot4 owned after buying rifle", bool(c4.get("owned", false)), true)
-	_expect_bool("slot4 selected after buying rifle", bool(c4.get("selected", false)), true)
-	_expect_str("slot4 style selected after buying rifle", str(c4.get("style", "")), "selected")
-	_expect_bool("slot4 has icon after buying rifle", bool(c4.get("has_icon", false)), true)
-	_expect_str("slot4 icon item rifle", str(c4.get("icon_item", "")), "rifle")
-	_expect_str("slot3 style normal after buying rifle", str(c3.get("style", "")), "normal")
-	_expect_bool("slot3 not selected after buying rifle", bool(c3.get("selected", true)), false)
-	_expect_str("slot1 style normal after buying rifle", str((_hud.call("get_tool_slot_state", 1) as Dictionary).get("style", "")), "normal")
-	var rifle_icon := _hud.get_node_or_null("Root/ToolBar/ToolSlot4/Icon") as Control
-	_expect_bool("ToolSlot4/Icon node created on purchase", rifle_icon != null, true)
-	if rifle_icon != null:
-		_expect_icon_node(rifle_icon, "rifle tool icon")
-		_expect_bool("rifle tool icon visible", rifle_icon.visible, true)
-		_expect_str("rifle tool icon item id", str(rifle_icon.call("get_item_id")), "rifle")
-		_expect_bool("rifle tool icon fallback matches model presence", bool(rifle_icon.call("is_fallback")), not _model_expected("rifle"))
-	_expect_bool("slot4 border orange-gold after buying rifle", _tool_slot_style("ToolSlot4") != null and _tool_slot_style("ToolSlot4").border_color.is_equal_approx(SELECTED_BORDER), true)
-
-	# reset_run：工具栏恢复初始（无手枪/步枪图标）；tools_changed / seed_changed 各一次
-	tools_before = _tools_signal_count
-	seeds_before = _seed_signal_count
-	RunState.reset_run()
-	_expect_int("reset_run emits tools_changed once", _tools_signal_count - tools_before, 1)
-	_expect_int("reset_run emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("reset current tool pitchfork", RunState.current_tool_id, "pitchfork")
-	for slot in [3, 4]:
-		var rst := _hud.call("get_tool_slot_state", slot) as Dictionary
-		_expect_bool("reset clears slot%d owned" % slot, bool(rst.get("owned", true)), false)
-		_expect_bool("reset clears slot%d has_icon" % slot, bool(rst.get("has_icon", true)), false)
-		_expect_str("reset slot%d style empty" % slot, str(rst.get("style", "")), "empty")
-		_expect_str("reset slot%d icon_item empty" % slot, str(rst.get("icon_item", "x")), "")
-		_expect_bool("reset removes ToolSlot%d/Icon node" % slot, _hud.get_node_or_null("Root/ToolBar/ToolSlot%d/Icon" % slot) == null, true)
-	var r1 := _hud.call("get_tool_slot_state", 1) as Dictionary
-	var r2 := _hud.call("get_tool_slot_state", 2) as Dictionary
-	_expect_bool("reset selects slot1", bool(r1.get("selected", false)), true)
-	_expect_str("reset slot1 style selected", str(r1.get("style", "")), "selected")
-	_expect_str("reset slot2 style normal", str(r2.get("style", "")), "normal")
-	_expect_bool("reset keeps slot1 icon", bool(r1.get("has_icon", false)), true)
-	_expect_bool("reset keeps slot2 icon", bool(r2.get("has_icon", false)), true)
-	_expect_bool("reset slot1 border orange-gold", _tool_slot_style("ToolSlot1") != null and _tool_slot_style("ToolSlot1").border_color.is_equal_approx(SELECTED_BORDER), true)
-	# 种子视图在 reset 后为空槽（本用例尚未创建种子图标）
-	var reset_seed := _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("reset seed slot empty", bool(reset_seed.get("empty", false)), true)
-	_expect_bool("reset seed slot has_icon false", bool(reset_seed.get("has_icon", true)), false)
-	_expect_bool("reset seed hint hidden", bool(reset_seed.get("q_hint_visible", true)), false)
+	_expect_str("HPText initial 100/100", (_hud.get_node("Root/HPBar/HPText") as Label).text, "HP 100/100")
+	_expect_int("HPBar max 100", int((_hud.get_node("Root/HPBar") as ProgressBar).max_value), 100)
+	RunState.damage(30)
+	_expect_str("HPText updates on damage", (_hud.get_node("Root/HPBar/HPText") as Label).text, "HP 70/100")
+	_expect_int("HPBar value follows hp", int((_hud.get_node("Root/HPBar") as ProgressBar).value), 70)
+	RunState.heal(50)
+	_expect_str("HPText updates on heal (capped 100)", (_hud.get_node("Root/HPBar/HPText") as Label).text, "HP 100/100")
+	_expect_bool("HUD connected to health_changed", RunState.health_changed.is_connected(Callable(_hud, "_on_health_changed")), true)
+	RunState.reset_health()
+	_expect_str("HPText resets to 100/100", (_hud.get_node("Root/HPBar/HPText") as Label).text, "HP 100/100")
 	await get_tree().process_frame
 
 
-# ================================================================ 3) 种子栏
+# ================================================================ C) 14 类物品逐字 ItemInfo / 角标 / 图标回退
 
-func _test_seed_bar() -> void:
+func _test_item_info_and_badges() -> void:
+	for item_id in ALL_ITEMS:
+		RunState.reset_run()
+		var value: int = int(VALUE_DEFAULTS.get(item_id, -1))
+		var expected_model: bool = _model_expected(item_id)
+		var expected_seed: bool = SEED_ITEMS.has(item_id)
+		var expected_symbol: String = str(FALLBACK_ITEMS.get(item_id, ""))
+
+		_expect_int("item[%s] add_item returns slot 1 index 0" % item_id, RunState.add_item(item_id, value), 0)
+
+		var st := _state(1)
+		_expect_bool("item[%s] state empty false" % item_id, bool(st.get("empty", true)), false)
+		_expect_str("item[%s] state item_id" % item_id, str(st.get("item_id", "")), item_id)
+		_expect_str("item[%s] state item_name" % item_id, str(st.get("item_name", "")), str(ITEM_NAMES[item_id]))
+		_expect_bool("item[%s] selected true" % item_id, bool(st.get("selected", false)), true)
+		_expect_str("item[%s] style selected" % item_id, str(st.get("style", "")), "selected")
+		_expect_str("item[%s] number 1" % item_id, str(st.get("number", "")), "1")
+		_expect_bool("item[%s] has_icon true" % item_id, bool(st.get("has_icon", false)), true)
+		_expect_str("item[%s] icon_item" % item_id, str(st.get("icon_item", "")), item_id)
+		_expect_bool("item[%s] icon_is_fallback" % item_id, bool(st.get("icon_is_fallback", not expected_model)), not expected_model)
+		_expect_bool("item[%s] is_seed" % item_id, bool(st.get("is_seed", not expected_seed)), expected_seed)
+		_expect_bool("item[%s] seed_badge_visible" % item_id, bool(st.get("seed_badge_visible", not expected_seed)), expected_seed)
+		_expect_str("item[%s] seed_badge_text 种" % item_id, str(st.get("seed_badge_text", "")), BADGE_TEXT)
+
+		# ItemInfo 两行逐字 + RunState.get_item_use_hint 一致
+		var info_expected: String = str(ITEM_INFO_TEXT[item_id])
+		var hint_expected: String = str(ITEM_HINT_TEXT[item_id])
+		_expect_str("item[%s] ItemInfo API exact 2 lines" % item_id, str(_hud.call("get_item_info_text")), info_expected)
+		_expect_str("item[%s] ItemInfo label matches API" % item_id, (_hud.get_node("Root/ItemInfo") as Label).text, info_expected)
+		_expect_str("item[%s] RunState hint matches literal second line" % item_id, RunState.get_item_use_hint(item_id, value), hint_expected)
+		_expect_bool("item[%s] ItemInfo second line is hint" % item_id, info_expected.split("\n").size() == 2 and info_expected.split("\n")[1] == hint_expected, true)
+
+		# 图标数量/视口
+		_expect_int("item[%s] exactly 1 ItemIcon3D under HUD" % item_id, _count_icons(_hud), 1)
+		_expect_int("item[%s] SubViewport count = model presence" % item_id, _count_subviewports(_hud), 1 if expected_model else 0)
+
+		var slot := _hud_slot(1)
+		var icon := _icon_node(1)
+		_expect_bool("item[%s] Icon node exists in slot 1" % item_id, icon != null, true)
+		if icon != null and slot != null:
+			_expect_bool("item[%s] Icon is ItemIcon3D" % item_id, icon.get_script() == ICON_SCRIPT, true)
+			_expect_str("item[%s] Icon item id" % item_id, str(icon.call("get_item_id")), item_id)
+			_expect_bool("item[%s] Icon child of slot 1" % item_id, icon.get_parent() == slot, true)
+			_expect_str("item[%s] Icon node name Icon" % item_id, str(icon.name), "Icon")
+			_expect_int("item[%s] Icon draws below Number/SeedBadge (index 0)" % item_id, icon.get_index(), 0)
+			_expect_bool("item[%s] Number above Icon" % item_id, slot.get_node("Number").get_index() > icon.get_index(), true)
+			_expect_bool("item[%s] SeedBadge above Icon" % item_id, slot.get_node("SeedBadge").get_index() > icon.get_index(), true)
+			_expect_rect("item[%s] Icon fills slot with 4px margin" % item_id, icon.get_global_rect(), Rect2(slot.get_global_rect().position + Vector2(4.0, 4.0), Vector2(84.0, 84.0)))
+			_expect_bool("item[%s] Icon visible" % item_id, icon.visible, true)
+			_expect_bool("item[%s] Icon mouse_filter IGNORE" % item_id, icon.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+			var fallback := icon.get_node_or_null("Fallback") as Control
+			var fallback_label := icon.get_node_or_null("Fallback/Label") as Label
+			_expect_bool("item[%s] Fallback node exists" % item_id, fallback != null, true)
+			if expected_model:
+				_expect_bool("item[%s] is_fallback false" % item_id, bool(icon.call("is_fallback")), false)
+				_expect_bool("item[%s] has_model true" % item_id, bool(icon.call("has_model")), true)
+				_expect_str("item[%s] model path" % item_id, str(icon.call("get_model_path")), _config_path(item_id))
+				_expect_bool("item[%s] Fallback hidden" % item_id, fallback != null and not fallback.visible, true)
+				var sv := icon.call("get_subviewport") as SubViewport
+				_expect_bool("item[%s] SubViewport exists" % item_id, sv != null, true)
+				if sv != null:
+					_expect_bool("item[%s] SubViewport transparent_bg" % item_id, sv.transparent_bg, true)
+					_expect_bool("item[%s] SubViewport own_world_3d" % item_id, sv.own_world_3d, true)
+					_expect_int("item[%s] SubViewport one-shot UPDATE_ONCE" % item_id, sv.render_target_update_mode, SubViewport.UPDATE_ONCE)
+					_expect_bool("item[%s] SubViewport never UPDATE_ALWAYS" % item_id, sv.render_target_update_mode != SubViewport.UPDATE_ALWAYS, true)
+			else:
+				_expect_bool("item[%s] is_fallback true" % item_id, bool(icon.call("is_fallback")), true)
+				_expect_bool("item[%s] has_model false" % item_id, bool(icon.call("has_model")), false)
+				_expect_str("item[%s] model path empty" % item_id, str(icon.call("get_model_path")), "")
+				_expect_bool("item[%s] Fallback visible" % item_id, fallback != null and fallback.visible, true)
+				_expect_str("item[%s] Fallback symbol" % item_id, fallback_label.text if fallback_label != null else "", expected_symbol)
+				_expect_bool("item[%s] no SubViewport on fallback" % item_id, icon.call("get_subviewport") == null, true)
+			if fallback != null:
+				_expect_bool("item[%s] Fallback visibility matches fallback state" % item_id, fallback.visible == (not expected_model), true)
+			if fallback_label != null:
+				_expect_bool("item[%s] Fallback/Label mouse_filter IGNORE" % item_id, fallback_label.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+
+		var badge := _slot_node(1, "SeedBadge") as Label
+		_expect_bool("item[%s] badge label visible matches" % item_id, badge != null and badge.visible == expected_seed, true)
+		_expect_str("item[%s] badge label text stays 种" % item_id, badge.text if badge != null else "", BADGE_TEXT)
+		var number := _slot_node(1, "Number") as Label
+		_expect_bool("item[%s] Number stays visible 1" % item_id, number != null and number.visible and number.text == "1", true)
+		await get_tree().process_frame
+
+	# 自定义 value：价值随槽位 value 显示（RunState.get_item_use_hint 逐字一致）
+	for item_id in ["mushroom", "carrot", "pumpkin", "base_core", "elite_core"]:
+		RunState.reset_run()
+		var custom_value: int = int(VALUE_ITEM_CUSTOM[item_id])
+		_expect_int("custom[%s] add returns slot 0" % item_id, RunState.add_item(item_id, custom_value), 0)
+		_expect_str("custom[%s] ItemInfo shows actual slot value" % item_id, str(_hud.call("get_item_info_text")), str(VALUE_ITEM_INFO_TEXT[item_id]))
+		_expect_str("custom[%s] hint second line matches RunState for value" % item_id, RunState.get_item_use_hint(item_id, custom_value), str(VALUE_ITEM_INFO_TEXT[item_id]).split("\n")[1])
+		_expect_int("custom[%s] slot value stored" % item_id, int(RunState.get_slot(0).get("value", -1)), custom_value)
+		await get_tree().process_frame
+
 	RunState.reset_run()
 	await get_tree().process_frame
-	var seed_bar := _hud.get_node("Root/SeedBar")
-	var seed_slot := _hud.get_node("Root/SeedBar/SeedSlot") as Panel
-	var count_label := _hud.get_node("Root/SeedBar/SeedSlot/Count") as Label
-	var hint := _hud.get_node("Root/SeedBar/SeedHint") as Label
 
-	# 状态字典键齐全
-	var st := _hud.call("get_seed_slot_state") as Dictionary
-	for key in ["selected_seed_id", "seed_id", "count", "empty", "has_icon", "icon_item", "icon_is_fallback", "q_hint_visible", "q_hint_text", "style", "cached_icon_ids", "boss_shown"]:
-		_expect_bool("seed slot state has key " + str(key), st.has(key), true)
-	_expect_bool("seed state cached_icon_ids is Array", st.get("cached_icon_ids", null) is Array, true)
 
-	# 初始空槽：无图标/无数字/无提示/无霸主；暗色半透明 + 细低透明描边
-	_expect_bool("seed initial empty flag", bool(st.get("empty", false)), true)
-	_expect_str("seed initial seed_id empty", str(st.get("seed_id", "x")), "")
-	_expect_int("seed initial count 0", int(st.get("count", -1)), 0)
-	_expect_bool("seed initial has_icon false", bool(st.get("has_icon", true)), false)
-	_expect_str("seed initial icon_item empty", str(st.get("icon_item", "x")), "")
-	_expect_bool("seed initial icon_is_fallback false", bool(st.get("icon_is_fallback", true)), false)
-	_expect_bool("seed initial q hint hidden", bool(st.get("q_hint_visible", true)), false)
-	_expect_str("seed hint text exact", str(st.get("q_hint_text", "")), SEED_HINT_TEXT)
-	_expect_str("seed initial style empty", str(st.get("style", "")), "empty")
-	_expect_bool("seed initial cached icons empty", (st.get("cached_icon_ids", ["x"]) as Array).is_empty(), true)
-	_expect_bool("seed boss_shown fixed false", bool(st.get("boss_shown", true)), false)
-	_expect_str("seed initial selected_seed_id carrot", str(st.get("selected_seed_id", "")), "carrot")
-	_expect_bool("seed initial no Icon_carrot node", seed_slot.get_node_or_null("Icon_carrot") == null, true)
-	_expect_bool("seed initial no Icon_pumpkin node", seed_slot.get_node_or_null("Icon_pumpkin") == null, true)
-	_expect_bool("seed initial no boss icon node", seed_slot.get_node_or_null("Icon_boss") == null, true)
-	_expect_bool("seed initial Count hidden", not count_label.visible, true)
-	_expect_str("seed initial Count text empty", count_label.text, "")
-	_expect_bool("seed initial SeedHint hidden", not hint.visible, true)
-	_expect_str("SeedHint label text exact", hint.text, SEED_HINT_TEXT)
-	var seedbar_text := _collect_label_text(seed_bar)
-	_expect_bool("seed bar initial text has no placeholder/boss text", not seedbar_text.contains("未购买") and not seedbar_text.contains("空") and not seedbar_text.contains("霸主"), true)
-	var empty_sb := _seed_slot_style()
-	_expect_bool("empty seed stylebox is StyleBoxFlat", empty_sb != null, true)
-	if empty_sb != null:
-		_expect_bool("empty seed background translucent/dark", empty_sb.bg_color.a < 1.0 and empty_sb.bg_color.v < 0.2, true)
-		_expect_bool("empty seed border low alpha", empty_sb.border_color.a < 0.5, true)
-		_expect_int("empty seed border width 1", empty_sb.border_width_left, 1)
+# ================================================================ D) 图标懒创建 / 复用 / 释放 / 上限
 
-	# 买胡萝卜种子（20 金）→ 胡萝卜图标 + ×1 + 提示隐藏；只创建胡萝卜图标（懒创建）
-	RunState.add_gold(20)
-	var seeds_before := _seed_signal_count
-	_expect_str("buy carrot seed ok", RunState.buy_item("carrot_seed"), "")
-	_expect_int("buy carrot seed emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("selected seed carrot after buying carrot", RunState.selected_seed_id, "carrot")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("carrot slot not empty", bool(st.get("empty", true)), false)
-	_expect_str("carrot slot seed_id", str(st.get("seed_id", "")), "carrot")
-	_expect_int("carrot slot count 1", int(st.get("count", -1)), 1)
-	_expect_bool("carrot slot has icon", bool(st.get("has_icon", false)), true)
-	_expect_str("carrot slot icon item", str(st.get("icon_item", "")), "carrot")
-	_expect_str("carrot slot style normal", str(st.get("style", "")), "normal")
-	_expect_bool("carrot only: q hint hidden", bool(st.get("q_hint_visible", true)), false)
-	_expect_bool("carrot cached icons [carrot]", (st.get("cached_icon_ids", []) as Array) == ["carrot"], true)
-	var carrot_icon := seed_slot.get_node_or_null("Icon_carrot") as Control
-	_expect_bool("Icon_carrot created lazily", carrot_icon != null, true)
-	if carrot_icon != null:
-		_expect_icon_node(carrot_icon, "seed carrot icon")
-		_expect_bool("Icon_carrot visible", carrot_icon.visible, true)
-		_expect_str("Icon_carrot item id", str(carrot_icon.call("get_item_id")), "carrot")
-	_expect_bool("Icon_pumpkin not created with only carrot stock", seed_slot.get_node_or_null("Icon_pumpkin") == null, true)
-	_expect_int("tool icon count unchanged by seed purchase", _count_icons(_hud.get_node("Root/ToolBar")), 2)
-	_expect_bool("Count visible with stock", count_label.visible, true)
-	_expect_str("Count shows ×1 (N>=1 always shown)", count_label.text, "×1")
-	_expect_bool("SeedHint hidden with only carrot", not hint.visible, true)
-	# Count 右下角、在槽内、右对齐
-	var slot_rect := seed_slot.get_global_rect()
-	var count_rect := count_label.get_global_rect()
-	var count_center := count_rect.get_center()
-	_expect_bool("Count in right-bottom quadrant of seed slot", count_center.x > slot_rect.position.x + slot_rect.size.x * 0.5 and count_center.y > slot_rect.position.y + slot_rect.size.y * 0.5, true)
-	_expect_bool("Count inside seed slot", count_rect.position.x >= slot_rect.position.x - 0.5 and count_rect.end.x <= slot_rect.end.x + 0.5 and count_rect.position.y >= slot_rect.position.y - 0.5 and count_rect.end.y <= slot_rect.end.y + 0.5, true)
-	_expect_bool("Count right aligned", count_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT, true)
-	var normal_sb := _seed_slot_style()
-	_expect_bool("non-empty seed stylebox is StyleBoxFlat", normal_sb != null, true)
-	if normal_sb != null and empty_sb != null:
-		_expect_bool("non-empty seed background differs from empty", not normal_sb.bg_color.is_equal_approx(empty_sb.bg_color), true)
-		_expect_bool("non-empty seed border differs from empty", not normal_sb.border_color.is_equal_approx(empty_sb.border_color), true)
-
-	# 解锁并买南瓜种子（30 金）：两种都有 → 保持当前选中胡萝卜 + 数量 + SeedHint 可见；当前只显示一个图标
-	RunState.add_core(108)
-	_expect_bool("base core unlocks pumpkin seed", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
-	RunState.add_gold(30)
-	seeds_before = _seed_signal_count
-	_expect_str("buy pumpkin seed ok", RunState.buy_item("pumpkin_seed"), "")
-	_expect_int("buy pumpkin seed emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("selected stays carrot while it still has stock", RunState.selected_seed_id, "carrot")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("both kinds: display stays carrot", str(st.get("seed_id", "")), "carrot")
-	_expect_int("both kinds: count 1", int(st.get("count", -1)), 1)
-	_expect_bool("both kinds: q hint visible", bool(st.get("q_hint_visible", false)), true)
-	_expect_bool("both kinds: SeedHint label visible", hint.visible, true)
-	_expect_str("both kinds: style normal", str(st.get("style", "")), "normal")
-	_expect_bool("both kinds: cached icons sorted [carrot, pumpkin]", (st.get("cached_icon_ids", []) as Array) == ["carrot", "pumpkin"], true)
-	_expect_bool("both kinds: carrot icon visible", (seed_slot.get_node_or_null("Icon_carrot") as Control) != null and (seed_slot.get_node("Icon_carrot") as Control).visible, true)
-	_expect_bool("both kinds: pumpkin icon exists but hidden", seed_slot.get_node_or_null("Icon_pumpkin") != null and not (seed_slot.get_node("Icon_pumpkin") as Control).visible, true)
-	if seed_slot.get_node_or_null("Icon_pumpkin") != null:
-		_expect_icon_node(seed_slot.get_node("Icon_pumpkin") as Control, "seed pumpkin icon")
-	_expect_str("both kinds: Count still ×1", count_label.text, "×1")
-
-	# cycle_seed() → 切到南瓜：模型/数量/选中同步；提示仍可见
-	seeds_before = _seed_signal_count
-	RunState.cycle_seed()
-	_expect_int("cycle_seed emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("cycle_seed selects pumpkin", RunState.selected_seed_id, "pumpkin")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("cycle: seed_id pumpkin", str(st.get("seed_id", "")), "pumpkin")
-	_expect_int("cycle: count 1", int(st.get("count", -1)), 1)
-	_expect_str("cycle: icon item pumpkin", str(st.get("icon_item", "")), "pumpkin")
-	_expect_bool("cycle: q hint still visible", bool(st.get("q_hint_visible", false)), true)
-	_expect_bool("cycle: pumpkin icon visible", (seed_slot.get_node("Icon_pumpkin") as Control).visible, true)
-	_expect_bool("cycle: carrot icon hidden", not (seed_slot.get_node("Icon_carrot") as Control).visible, true)
-	_expect_str("cycle: Count still ×1", count_label.text, "×1")
-	_expect_bool("cycle: selected_seed_id synced", str(st.get("selected_seed_id", "")) == "pumpkin", true)
-	_expect_bool("cycle: cached icons still both", (st.get("cached_icon_ids", []) as Array) == ["carrot", "pumpkin"], true)
-
-	# select_seed("carrot") → 切回胡萝卜；模型/选中同步
-	seeds_before = _seed_signal_count
-	_expect_bool("select_seed(carrot) succeeds", RunState.select_seed("carrot"), true)
-	_expect_int("select_seed emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("select_seed selects carrot", RunState.selected_seed_id, "carrot")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("select_seed: seed_id carrot", str(st.get("seed_id", "")), "carrot")
-	_expect_str("select_seed: icon item carrot", str(st.get("icon_item", "")), "carrot")
-	_expect_bool("select_seed: carrot icon visible", (seed_slot.get_node("Icon_carrot") as Control).visible, true)
-	_expect_bool("select_seed: pumpkin icon hidden", not (seed_slot.get_node("Icon_pumpkin") as Control).visible, true)
-	_expect_bool("select_seed: q hint still visible", bool(st.get("q_hint_visible", false)), true)
-
-	# 无库存种子不可选：select_seed 失败、不 emit、HUD 不变
-	seeds_before = _seed_signal_count
-	_expect_bool("select_seed(boss) without stock fails", RunState.select_seed("boss"), false)
-	_expect_int("failed select_seed emits nothing", _seed_signal_count - seeds_before, 0)
-	_expect_str("failed select_seed keeps HUD seed carrot", str((_hud.call("get_seed_slot_state") as Dictionary).get("seed_id", "")), "carrot")
-
-	# 数量同步：再买一颗胡萝卜 → ×2；再买一颗南瓜（两种库存都为 2）
-	RunState.add_gold(20)
-	seeds_before = _seed_signal_count
-	_expect_str("buy second carrot seed ok", RunState.buy_item("carrot_seed"), "")
-	_expect_int("second carrot emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_int("count updates to 2", int(st.get("count", -1)), 2)
-	_expect_str("Count text ×2", count_label.text, "×2")
-	RunState.add_gold(30)
-	_expect_str("buy second pumpkin seed ok", RunState.buy_item("pumpkin_seed"), "")
-	_expect_bool("setup: both stock 2, selected carrot", RunState.seed_count("carrot") == 2 and RunState.seed_count("pumpkin") == 2 and RunState.selected_seed_id == "carrot", true)
-	_expect_bool("q hint visible before consuming", bool((_hud.call("get_seed_slot_state") as Dictionary).get("q_hint_visible", false)), true)
-
-	# 用掉一颗（仍有库存）：不切换、数量 ×1、提示仍可见
-	seeds_before = _seed_signal_count
-	_expect_bool("consume first carrot ok", RunState.consume_seed("carrot"), true)
-	_expect_bool("consume_seed emits seed_changed at least once", _seed_signal_count - seeds_before >= 1, true)
-	_expect_int("carrot stock 1 after first consume", RunState.seed_count("carrot"), 1)
-	_expect_str("selected stays carrot while stock remains", RunState.selected_seed_id, "carrot")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_int("HUD count 1 after first consume", int(st.get("count", -1)), 1)
-	_expect_str("Count ×1 after first consume", count_label.text, "×1")
-	_expect_bool("q hint still visible with both stock", bool(st.get("q_hint_visible", false)), true)
-
-	# 用掉最后一种（胡萝卜 0）→ consume_seed 自动切到南瓜并更新；提示隐藏（只剩一种）
-	seeds_before = _seed_signal_count
-	_expect_bool("consume last carrot ok", RunState.consume_seed("carrot"), true)
-	_expect_bool("consume last emits seed_changed at least once", _seed_signal_count - seeds_before >= 1, true)
-	_expect_str("auto switch selects pumpkin", RunState.selected_seed_id, "pumpkin")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("carrot used up: seed_id pumpkin", str(st.get("seed_id", "")), "pumpkin")
-	_expect_int("carrot used up: count 2", int(st.get("count", -1)), 2)
-	_expect_str("carrot used up: Count ×2", count_label.text, "×2")
-	_expect_bool("carrot used up: q hint hidden (single kind)", bool(st.get("q_hint_visible", true)), false)
-	_expect_bool("carrot used up: SeedHint hidden", not hint.visible, true)
-	_expect_bool("carrot used up: pumpkin icon visible", (seed_slot.get_node("Icon_pumpkin") as Control).visible, true)
-	_expect_bool("carrot used up: carrot icon hidden", not (seed_slot.get_node("Icon_carrot") as Control).visible, true)
-
-	# 两种都用完 → 空槽（隐藏图标、数字与提示；缓存保留；样式恢复空槽）
-	_expect_bool("consume pumpkin 1 ok", RunState.consume_seed("pumpkin"), true)
-	_expect_bool("consume pumpkin 2 ok", RunState.consume_seed("pumpkin"), true)
-	_expect_int("all q-cycle seeds gone", RunState.seed_count("carrot") + RunState.seed_count("pumpkin"), 0)
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("all gone: empty flag", bool(st.get("empty", false)), true)
-	_expect_str("all gone: seed_id empty", str(st.get("seed_id", "x")), "")
-	_expect_int("all gone: count 0", int(st.get("count", -1)), 0)
-	_expect_bool("all gone: has_icon false", bool(st.get("has_icon", true)), false)
-	_expect_str("all gone: icon_item empty", str(st.get("icon_item", "x")), "")
-	_expect_bool("all gone: q hint hidden", bool(st.get("q_hint_visible", true)), false)
-	_expect_str("all gone: style empty", str(st.get("style", "")), "empty")
-	_expect_bool("all gone: Count hidden", not count_label.visible, true)
-	_expect_str("all gone: Count text empty", count_label.text, "")
-	_expect_bool("all gone: SeedHint hidden", not hint.visible, true)
-	_expect_bool("all gone: cached icons remain both", (st.get("cached_icon_ids", []) as Array) == ["carrot", "pumpkin"], true)
-	_expect_bool("all gone: cached icons hidden", not (seed_slot.get_node("Icon_carrot") as Control).visible and not (seed_slot.get_node("Icon_pumpkin") as Control).visible, true)
-	var empty_again_sb := _seed_slot_style()
-	_expect_bool("all gone: empty style restored", empty_again_sb != null and empty_sb != null and empty_again_sb.bg_color.is_equal_approx(empty_sb.bg_color) and empty_again_sb.border_color.is_equal_approx(empty_sb.border_color) and empty_again_sb.border_width_left == empty_sb.border_width_left, true)
-
-	# 陈旧 selected（兜底显示）：只有南瓜有库存、selected 仍是胡萝卜 → 显示南瓜 ×2、提示隐藏
+func _test_icon_lifecycle_and_limits() -> void:
 	RunState.reset_run()
-	RunState.seed_stock["pumpkin"] = 2
-	RunState.selected_seed_id = "carrot"
-	RunState.seed_changed.emit()
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("stale selected: RunState selected stays carrot", str(st.get("selected_seed_id", "")), "carrot")
-	_expect_str("stale selected: display falls back to pumpkin", str(st.get("seed_id", "")), "pumpkin")
-	_expect_int("stale selected: count is pumpkin stock 2", int(st.get("count", -1)), 2)
-	_expect_str("stale selected: icon item pumpkin", str(st.get("icon_item", "")), "pumpkin")
-	_expect_bool("stale selected: hint hidden (single kind)", bool(st.get("q_hint_visible", true)), false)
-	_expect_str("stale selected: Count ×2", count_label.text, "×2")
-	_expect_bool("stale selected: pumpkin icon visible", (seed_slot.get_node_or_null("Icon_pumpkin") as Control) != null and (seed_slot.get_node("Icon_pumpkin") as Control).visible, true)
-	_expect_bool("stale selected: carrot icon hidden", not (seed_slot.get_node("Icon_carrot") as Control).visible, true)
-	# 反过来：只有胡萝卜有库存、selected 陈旧为南瓜 → 显示胡萝卜 ×3、提示隐藏
-	RunState.reset_run()
-	RunState.seed_stock["carrot"] = 3
-	RunState.selected_seed_id = "pumpkin"
-	RunState.seed_changed.emit()
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("stale selected (carrot only): display carrot", str(st.get("seed_id", "")), "carrot")
-	_expect_int("stale selected (carrot only): count 3", int(st.get("count", -1)), 3)
-	_expect_bool("stale selected (carrot only): hint hidden", bool(st.get("q_hint_visible", true)), false)
-	_expect_str("stale selected (carrot only): Count ×3", count_label.text, "×3")
-
-	# reset_run 后种子视图恢复空槽（缓存图标隐藏，不显示残留数字/提示）
-	RunState.reset_run()
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("reset seed view: empty", bool(st.get("empty", false)), true)
-	_expect_str("reset seed view: seed_id empty", str(st.get("seed_id", "x")), "")
-	_expect_bool("reset seed view: has_icon false", bool(st.get("has_icon", true)), false)
-	_expect_bool("reset seed view: q hint hidden", bool(st.get("q_hint_visible", true)), false)
-	_expect_bool("reset seed view: Count hidden", not count_label.visible, true)
-	_expect_bool("reset seed view: cached icons hidden", not (seed_slot.get_node("Icon_carrot") as Control).visible and not (seed_slot.get_node("Icon_pumpkin") as Control).visible, true)
-
-	# 霸主种子不显示在种子栏、不参与 Q、不因它显示 Q 提示
-	RunState.reset_run()
-	RunState.add_elite_core(324)
-	_expect_bool("elite core unlocks boss seed", RunState.is_shop_item_unlocked("boss_seed"), true)
-	RunState.add_gold(250)
-	seeds_before = _seed_signal_count
-	_expect_str("buy boss seed ok", RunState.buy_item("boss_seed"), "")
-	_expect_int("buy boss seed emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_int("boss seed stock 1", RunState.seed_count("boss"), 1)
-	_expect_str("boss seed does not change selected seed", RunState.selected_seed_id, "carrot")
-	_expect_bool("boss seed not auto selected", RunState.selected_seed_id != "boss", true)
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("boss only: seed slot stays empty", bool(st.get("empty", true)), true)
-	_expect_str("boss only: seed_id empty", str(st.get("seed_id", "x")), "")
-	_expect_int("boss only: count 0", int(st.get("count", -1)), 0)
-	_expect_bool("boss only: has_icon false", bool(st.get("has_icon", true)), false)
-	_expect_bool("boss only: q hint hidden", bool(st.get("q_hint_visible", true)), false)
-	_expect_bool("boss only: boss_shown false", bool(st.get("boss_shown", true)), false)
-	_expect_bool("boss only: no boss icon node", seed_slot.get_node_or_null("Icon_boss") == null, true)
-	_expect_bool("boss only: cached icons contain no boss", not (st.get("cached_icon_ids", []) as Array).has("boss"), true)
-	_expect_bool("boss only: SeedBar labels contain no 霸主", not _collect_label_text(seed_bar).contains("霸主"), true)
-
-	# 胡萝卜 + 霸主：显示胡萝卜 ×1、提示仍隐藏
-	RunState.add_gold(20)
-	seeds_before = _seed_signal_count
-	_expect_str("carrot bought with boss stock", RunState.buy_item("carrot_seed"), "")
-	_expect_int("carrot+boss: carrot buy emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("carrot+boss: shows carrot", str(st.get("seed_id", "")), "carrot")
-	_expect_int("carrot+boss: count 1", int(st.get("count", -1)), 1)
-	_expect_bool("carrot+boss: hint hidden (boss not counted)", bool(st.get("q_hint_visible", true)), false)
-
-	# 再加上南瓜（解锁后买）：两种都有 → 提示可见；Q 只在胡萝卜↔南瓜循环，绝不到霸主
-	RunState.add_core(108)
-	RunState.add_gold(30)
-	_expect_str("pumpkin bought with boss stock", RunState.buy_item("pumpkin_seed"), "")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("carrot+pumpkin+boss: hint visible", bool(st.get("q_hint_visible", false)), true)
-	_expect_int("boss stock still 1", RunState.seed_count("boss"), 1)
-	var cycle_ok := true
-	for step in range(4):
-		RunState.cycle_seed()
-		var expect_seed := "pumpkin" if step % 2 == 0 else "carrot"
-		var cst := _hud.call("get_seed_slot_state") as Dictionary
-		var shown_icon := seed_slot.get_node_or_null("Icon_%s" % expect_seed) as Control
-		var other_seed := "carrot" if expect_seed == "pumpkin" else "pumpkin"
-		var other_icon := seed_slot.get_node_or_null("Icon_%s" % other_seed) as Control
-		if RunState.selected_seed_id != expect_seed or str(cst.get("seed_id", "")) != expect_seed or str(cst.get("icon_item", "")) != expect_seed or int(cst.get("count", -1)) != 1:
-			cycle_ok = false
-		if str(cst.get("seed_id", "")) == "boss" or str(cst.get("icon_item", "")) == "boss" or bool(cst.get("boss_shown", true)):
-			cycle_ok = false
-		if shown_icon == null or not shown_icon.visible or (other_icon != null and other_icon.visible):
-			cycle_ok = false
-		if (cst.get("cached_icon_ids", []) as Array).has("boss") or not (cst.get("cached_icon_ids", []) as Array).has("carrot") or not (cst.get("cached_icon_ids", []) as Array).has("pumpkin"):
-			cycle_ok = false
-	_expect_bool("Q cycles carrot<->pumpkin only (never boss); icons/count synced", cycle_ok, true)
-	_expect_bool("boss icon still absent after Q cycles", seed_slot.get_node_or_null("Icon_boss") == null, true)
-	_expect_bool("boss stock untouched by Q cycles", RunState.seed_count("boss") == 1, true)
 	await get_tree().process_frame
 
+	# 初始：0 Icon / 0 SubViewport（懒创建）
+	_expect_int("lazy: fresh HUD has 0 ItemIcon3D", _count_icons(_hud), 0)
+	_expect_int("lazy: fresh HUD has 0 SubViewport", _count_subviewports(_hud), 0)
+	for slot in range(1, 6):
+		_expect_bool("lazy: fresh slot%d has no Icon node" % slot, _icon_node(slot) == null, true)
+		_expect_bool("lazy: fresh slot%d state has_icon false" % slot, bool(_state(slot).get("has_icon", true)), false)
 
-# ================================================================ 4) 买种自动选中修复 / 信号
+	# 首件物品懒创建 1 个 Icon / 1 个视口
+	_expect_int("lazy: add pitchfork slot 0", RunState.add_item("pitchfork"), 0)
+	_expect_int("lazy: 1 ItemIcon3D after pitchfork", _count_icons(_hud), 1)
+	_expect_int("lazy: 1 SubViewport after pitchfork", _count_subviewports(_hud), 1)
+	_expect_bool("lazy: slot1 Icon named Icon exists", _icon_node(1) != null and str(_icon_node(1).name) == "Icon", true)
+	_expect_bool("lazy: empty slots still have no Icon", _icon_node(2) == null and _icon_node(3) == null and _icon_node(4) == null and _icon_node(5) == null, true)
 
-func _test_seed_autoselect_and_signals() -> void:
-	# (a) 当前选中种子库存 0 时买胡萝卜种子 → 自动选中并立即显示
-	RunState.reset_run()
-	_expect_str("autoselect a: selected default carrot with 0 stock", RunState.selected_seed_id, "carrot")
-	RunState.add_gold(20)
-	var seeds_before := _seed_signal_count
-	_expect_str("autoselect a: buy carrot ok", RunState.buy_item("carrot_seed"), "")
-	_expect_int("autoselect a: seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("autoselect a: selected carrot", RunState.selected_seed_id, "carrot")
-	var st := _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("autoselect a: HUD shows carrot", str(st.get("seed_id", "")), "carrot")
-	_expect_int("autoselect a: HUD count 1", int(st.get("count", -1)), 1)
-	_expect_bool("autoselect a: HUD hint hidden", bool(st.get("q_hint_visible", true)), false)
+	# 填满 5 格（4 模型 + 1 Fallback）→ 5 组件、4 视口
+	_expect_int("fill: add mushroom slot 1", RunState.add_item("mushroom", 20), 1)
+	_expect_int("fill: add medkit slot 2", RunState.add_item("medkit"), 2)
+	_expect_int("fill: add carrot_seed slot 3", RunState.add_item("carrot_seed"), 3)
+	_expect_int("fill: add watering_can slot 4", RunState.add_item("watering_can"), 4)
+	_expect_int("fill: 5 ItemIcon3D for 5 full slots", _count_icons(_hud), 5)
+	_expect_int("fill: 4 SubViewports (mushroom placeholder has none)", _count_subviewports(_hud), 4)
+	_expect_bool("fill: icon count <= 5", _count_icons(_hud) <= 5, true)
+	_expect_bool("fill: subviewport count <= 5", _count_subviewports(_hud) <= 5, true)
+	var expected_ids := ["pitchfork", "mushroom", "medkit", "carrot_seed", "watering_can"]
+	for slot in range(1, 6):
+		var st := _state(slot)
+		_expect_str("fill: slot%d item" % slot, str(st.get("item_id", "")), str(expected_ids[slot - 1]))
+		_expect_bool("fill: slot%d has icon" % slot, bool(st.get("has_icon", false)), true)
+		_expect_str("fill: slot%d icon_item" % slot, str(st.get("icon_item", "")), str(expected_ids[slot - 1]))
+		_expect_str("fill: slot%d style" % slot, str(st.get("style", "")), "selected" if slot == 1 else "normal")
+		_expect_bool("fill: slot%d selected only slot1" % slot, bool(st.get("selected", not (slot == 1))), slot == 1)
+		_expect_bool("fill: slot%d badge visible only for carrot_seed" % slot, bool(st.get("seed_badge_visible", not (slot == 4))), slot == 4)
+		_expect_bool("fill: slot%d is_seed only for carrot_seed" % slot, bool(st.get("is_seed", not (slot == 4))), slot == 4)
+		var slot_node := _hud_slot(slot)
+		var icons_in_slot := 0
+		var direct_viewports := 0
+		for child in slot_node.get_children():
+			if child.get_script() == ICON_SCRIPT:
+				icons_in_slot += 1
+			if child is SubViewport:
+				direct_viewports += 1
+		_expect_int("fill: slot%d holds exactly 1 ItemIcon3D" % slot, icons_in_slot, 1)
+		_expect_int("fill: slot%d has no direct SubViewport" % slot, direct_viewports, 0)
+		var icon := _icon_node(slot)
+		_expect_bool("fill: slot%d Icon index 0" % slot, icon != null and icon.get_index() == 0, true)
+		_expect_bool("fill: slot%d Number/SeedBadge drawn above Icon" % slot, icon != null and slot_node.get_node("Number").get_index() > icon.get_index() and slot_node.get_node("SeedBadge").get_index() > icon.get_index(), true)
 
-	# (b) 选中胡萝卜（0 库存）时买南瓜种子 → 自动选中南瓜并立即显示（不显示胡萝卜）
-	RunState.reset_run()
-	RunState.add_core(108)
-	RunState.add_gold(30)
-	seeds_before = _seed_signal_count
-	_expect_str("autoselect b: buy pumpkin ok", RunState.buy_item("pumpkin_seed"), "")
-	_expect_int("autoselect b: seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("autoselect b: selected pumpkin", RunState.selected_seed_id, "pumpkin")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("autoselect b: HUD shows pumpkin", str(st.get("seed_id", "")), "pumpkin")
-	_expect_int("autoselect b: HUD count 1", int(st.get("count", -1)), 1)
-	_expect_bool("autoselect b: HUD hint hidden (single kind)", bool(st.get("q_hint_visible", true)), false)
-	_expect_str("autoselect b: HUD icon item pumpkin", str(st.get("icon_item", "")), "pumpkin")
+	# 每图标最多 1 个 SubViewport、_viewport 最多 5 个、非 UPDATE_ALWAYS、一次性、不每帧 process
+	var total_icon_viewports := 0
+	var all_once := true
+	var all_not_always := true
+	var all_static := true
+	for node in _hud.find_children("*", "Control", true, false):
+		if node.get_script() != ICON_SCRIPT:
+			continue
+		var icon_node := node as Control
+		var svs := icon_node.find_children("*", "SubViewport", true, false)
+		_expect_bool("limits: icon in slot %s has at most 1 SubViewport" % str(icon_node.get_parent().name), svs.size() <= 1, true)
+		var vp_prop: Variant = icon_node.get("_viewport")
+		_expect_bool("limits: icon _viewport is null or SubViewport", vp_prop == null or vp_prop is SubViewport, true)
+		if vp_prop is SubViewport:
+			total_icon_viewports += 1
+		for sv_node in svs:
+			var sv := sv_node as SubViewport
+			if sv.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+				all_not_always = false
+			if sv.render_target_update_mode != SubViewport.UPDATE_ONCE:
+				all_once = false
+		if icon_node.is_processing():
+			all_static = false
+	_expect_bool("limits: icon _viewport count <= 5", total_icon_viewports <= 5, true)
+	_expect_int("limits: icon SubViewport count matches tree count", _count_subviewports(_hud), total_icon_viewports)
+	_expect_int("limits: 4 viewport-backed icons", total_icon_viewports, 4)
+	_expect_bool("limits: every icon SubViewport is one-shot UPDATE_ONCE", all_once, true)
+	_expect_bool("limits: no icon SubViewport is UPDATE_ALWAYS", all_not_always, true)
+	_expect_bool("limits: icons do not process every frame", all_static, true)
 
-	# (c) 选中陈旧为南瓜（0 库存）时买胡萝卜种子 → 自动选中胡萝卜并立即显示
-	RunState.reset_run()
-	RunState.selected_seed_id = "pumpkin"
-	RunState.add_gold(20)
-	seeds_before = _seed_signal_count
-	_expect_str("autoselect c: buy carrot ok", RunState.buy_item("carrot_seed"), "")
-	_expect_int("autoselect c: seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("autoselect c: selected carrot", RunState.selected_seed_id, "carrot")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("autoselect c: HUD shows carrot", str(st.get("seed_id", "")), "carrot")
-	_expect_int("autoselect c: HUD count 1", int(st.get("count", -1)), 1)
-
-	# (d) 当前选中种子仍有库存 → 买另一种后保持当前选中（不被抢走）；新种只有库存、提示可见
-	RunState.reset_run()
-	RunState.add_gold(50)
-	RunState.add_core(108)
-	seeds_before = _seed_signal_count
-	_expect_str("autoselect d: buy carrot ok", RunState.buy_item("carrot_seed"), "")
-	_expect_int("autoselect d: carrot emits once", _seed_signal_count - seeds_before, 1)
-	_expect_str("autoselect d: selected carrot", RunState.selected_seed_id, "carrot")
-	seeds_before = _seed_signal_count
-	_expect_str("autoselect d: buy pumpkin ok", RunState.buy_item("pumpkin_seed"), "")
-	_expect_int("autoselect d: pumpkin emits once", _seed_signal_count - seeds_before, 1)
-	_expect_str("autoselect d: selected stays carrot", RunState.selected_seed_id, "carrot")
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_str("autoselect d: HUD keeps carrot", str(st.get("seed_id", "")), "carrot")
-	_expect_int("autoselect d: HUD count 1", int(st.get("count", -1)), 1)
-	_expect_bool("autoselect d: HUD hint visible", bool(st.get("q_hint_visible", false)), true)
-
-	# (e) 买霸主种子：不自动选中、不参与显示；选中种子 0 库存时也不切到 boss
-	RunState.reset_run()
-	RunState.add_elite_core(324)
-	RunState.add_gold(250)
-	RunState.selected_seed_id = "pumpkin"
-	seeds_before = _seed_signal_count
-	_expect_str("autoselect e: buy boss ok", RunState.buy_item("boss_seed"), "")
-	_expect_int("autoselect e: boss emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	_expect_str("autoselect e: selected stays pumpkin (not boss)", RunState.selected_seed_id, "pumpkin")
-	_expect_int("autoselect e: boss stock 1", RunState.seed_count("boss"), 1)
-	st = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("autoselect e: HUD stays empty", bool(st.get("empty", true)), true)
-	_expect_str("autoselect e: HUD seed_id empty", str(st.get("seed_id", "x")), "")
-	_expect_bool("autoselect e: HUD hint hidden", bool(st.get("q_hint_visible", true)), false)
-	_expect_bool("autoselect e: HUD boss_shown false", bool(st.get("boss_shown", true)), false)
-	_expect_bool("autoselect e: no boss icon created", _hud.get_node_or_null("Root/SeedBar/SeedSlot/Icon_boss") == null, true)
-	_expect_bool("autoselect e: no boss in cached icons", not (st.get("cached_icon_ids", []) as Array).has("boss"), true)
-
-
-# ================================================================ 5) 暂停期间信号即时刷新
-
-func _test_pause_refresh() -> void:
-	# 模拟商店暂停：get_tree().paused=true 期间买武器/种子，HUD 通过种子/工具信号同步刷新（不靠 _process、不等帧）
-	RunState.reset_run()
-	RunState.add_gold(500)
-	RunState.add_core(108)
+	# 等帧后：仍是一次性（ONCE/DISABLED），绝不 ALWAYS；数量与实例不变
+	var icon_ids_before := _icon_instance_ids(_hud)
+	var sv_ids_before := _subviewport_ids(_hud)
 	await get_tree().process_frame
-	get_tree().paused = true
-	_expect_bool("tree paused for shop simulation", get_tree().paused, true)
-	var tools_before := _tools_signal_count
-	var seeds_before := _seed_signal_count
+	await get_tree().process_frame
+	var still_one_shot := true
+	for sv_node in _hud.find_children("*", "SubViewport", true, false):
+		var sv := sv_node as SubViewport
+		if sv.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+			still_one_shot = false
+		if sv.render_target_update_mode != SubViewport.UPDATE_ONCE and sv.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+			still_one_shot = false
+	_expect_bool("limits: after frames viewports remain one-shot (never UPDATE_ALWAYS)", still_one_shot, true)
+	_expect_int("limits: icon count stays 5 after frames", _count_icons(_hud), 5)
+	_expect_int("limits: subviewport count stays 4 after frames", _count_subviewports(_hud), 4)
 
-	# 暂停中买手枪 → 槽 3 图标/高亮立即生效
-	_expect_str("paused: buy pistol ok", RunState.buy_item("pistol"), "")
-	_expect_int("paused: pistol emits tools_changed once", _tools_signal_count - tools_before, 1)
-	var p3 := _hud.call("get_tool_slot_state", 3) as Dictionary
-	var p3_icon := _hud.get_node_or_null("Root/ToolBar/ToolSlot3/Icon") as Control
-	_expect_bool("paused: slot3 icon appears immediately", bool(p3.get("has_icon", false)) and p3_icon != null and p3_icon.visible, true)
-	_expect_bool("paused: slot3 selected immediately", bool(p3.get("selected", false)), true)
-	_expect_str("paused: slot3 style selected immediately", str(p3.get("style", "")), "selected")
-	_expect_str("paused: slot1 style normal immediately", str((_hud.call("get_tool_slot_state", 1) as Dictionary).get("style", "")), "normal")
-	_expect_str("paused: current tool pistol immediately", RunState.current_tool_id, "pistol")
-	_expect_bool("paused: still paused after pistol purchase", get_tree().paused, true)
+	# 选格只换高亮/说明，不重建图标/视口
+	_expect_bool("select slot 2 (mushroom)", RunState.select_slot(1), true)
+	_expect_bool("select slot 4 (carrot_seed)", RunState.select_slot(3), true)
+	_expect_bool("select slot 5 (watering_can)", RunState.select_slot(4), true)
+	_expect_bool("select slot 1 (pitchfork)", RunState.select_slot(0), true)
+	_expect_bool("selection keeps icon instances", _icon_instance_ids(_hud) == icon_ids_before, true)
+	_expect_bool("selection keeps SubViewport instances", _subviewport_ids(_hud) == sv_ids_before, true)
+	_expect_int("selection keeps 5 icons", _count_icons(_hud), 5)
+	_expect_int("selection keeps 4 subviewports", _count_subviewports(_hud), 4)
 
-	# 暂停中买步枪（300 金 + 1 基础核心）→ 槽 4 图标/高亮立即生效，槽 3 变回 normal
-	_expect_str("paused: buy rifle ok", RunState.buy_item("rifle"), "")
-	_expect_int("paused: rifle emits tools_changed once", _tools_signal_count - tools_before, 2)
-	var p4 := _hud.call("get_tool_slot_state", 4) as Dictionary
-	var p4_icon := _hud.get_node_or_null("Root/ToolBar/ToolSlot4/Icon") as Control
-	_expect_bool("paused: slot4 icon appears immediately", bool(p4.get("has_icon", false)) and p4_icon != null and p4_icon.visible, true)
-	_expect_bool("paused: slot4 selected immediately", bool(p4.get("selected", false)), true)
-	_expect_str("paused: slot4 style selected immediately", str(p4.get("style", "")), "selected")
-	_expect_str("paused: slot3 style normal after rifle", str((_hud.call("get_tool_slot_state", 3) as Dictionary).get("style", "")), "normal")
-	_expect_str("paused: current tool rifle immediately", RunState.current_tool_id, "rifle")
-	_expect_bool("paused: still paused after rifle purchase", get_tree().paused, true)
+	# 移除选中的空槽 2（蘑菇）：自动选下一个非空槽（槽 3），Icon 立即移除/无可见视口
+	_expect_bool("select slot 2 before removal", RunState.select_slot(1), true)
+	_expect_str("ItemInfo mushroom before removal", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["mushroom"])
+	var removed_mushroom := RunState.remove_item_at(1)
+	_expect_str("remove selected slot returns mushroom", str(removed_mushroom.get("item_id", "")), "mushroom")
+	_expect_int("remove selected slot auto-selects next non-empty slot 3", RunState.get_selected_slot(), 2)
+	var m2 := _state(2)
+	_expect_bool("removed slot2 empty", bool(m2.get("empty", false)), true)
+	_expect_bool("removed slot2 has_icon false", bool(m2.get("has_icon", true)), false)
+	_expect_str("removed slot2 icon_item empty", str(m2.get("icon_item", "x")), "")
+	_expect_bool("removed slot2 icon_is_fallback false", bool(m2.get("icon_is_fallback", true)), false)
+	_expect_str("removed slot2 style empty", str(m2.get("style", "")), "empty")
+	_expect_str("removed slot2 number stays 2", str(m2.get("number", "")), "2")
+	_expect_str("removed slot2 badge text stays 种", str(m2.get("seed_badge_text", "")), BADGE_TEXT)
+	_expect_bool("removed slot2 badge hidden", bool(m2.get("seed_badge_visible", true)), false)
+	_expect_bool("removed slot2 Icon node removed immediately", _icon_node(2) == null, true)
+	_expect_int("removed slot2 leaves 4 icons", _count_icons(_hud), 4)
+	_expect_int("removed slot2 leaves 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_bool("slot3 (medkit) selected after removal", bool(_state(3).get("selected", false)), true)
+	_expect_str("slot3 style selected after removal", str(_state(3).get("style", "")), "selected")
+	_expect_str("slot1 style normal after removal", str(_state(1).get("style", "")), "normal")
+	_expect_str("ItemInfo medkit after removal", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["medkit"])
 
-	# 暂停中买胡萝卜种子 → 种子栏图标/×1 立即生效；提示隐藏
-	_expect_str("paused: buy carrot seed ok", RunState.buy_item("carrot_seed"), "")
-	_expect_int("paused: carrot emits seed_changed once", _seed_signal_count - seeds_before, 1)
-	var seed_state := _hud.call("get_seed_slot_state") as Dictionary
-	var count_label := _hud.get_node("Root/SeedBar/SeedSlot/Count") as Label
-	var hint_label := _hud.get_node("Root/SeedBar/SeedHint") as Label
-	var paused_carrot_icon := _hud.get_node_or_null("Root/SeedBar/SeedSlot/Icon_carrot") as Control
-	_expect_str("paused: seedbar shows carrot immediately", str(seed_state.get("seed_id", "")), "carrot")
-	_expect_int("paused: seedbar count 1 immediately", int(seed_state.get("count", -1)), 1)
-	_expect_bool("paused: carrot icon visible immediately", paused_carrot_icon != null and paused_carrot_icon.visible, true)
-	_expect_bool("paused: Count shows ×1 immediately", count_label.visible and count_label.text == "×1", true)
-	_expect_bool("paused: seed hint hidden immediately", not bool(seed_state.get("q_hint_visible", true)) and not hint_label.visible, true)
+	# 移除未选中的槽 4（胡萝卜种子）：选中不跳转，Icon 与视口释放、角标隐藏、无缓存残留
+	_expect_int("selected stays slot 3 before removing non-selected", RunState.get_selected_slot(), 2)
+	var removed_seed := RunState.remove_item_at(3)
+	_expect_str("remove non-selected slot returns carrot_seed", str(removed_seed.get("item_id", "")), "carrot_seed")
+	_expect_int("remove non-selected does not move selection", RunState.get_selected_slot(), 2)
+	var m4 := _state(4)
+	_expect_bool("removed non-selected slot4 empty", bool(m4.get("empty", false)), true)
+	_expect_bool("removed non-selected slot4 has_icon false", bool(m4.get("has_icon", true)), false)
+	_expect_bool("removed non-selected slot4 badge hidden", bool(m4.get("seed_badge_visible", true)), false)
+	_expect_str("removed non-selected slot4 badge text stays 种", str(m4.get("seed_badge_text", "")), BADGE_TEXT)
+	_expect_bool("removed non-selected slot4 Icon node removed", _icon_node(4) == null, true)
+	_expect_int("removed seed releases its SubViewport (3 left)", _count_subviewports(_hud), 3)
+	_expect_int("removed seed leaves 3 icons", _count_icons(_hud), 3)
+	_expect_bool("removed seed reduces icon instances by one", _icon_instance_ids(_hud).size() == 4 - 1, true)
+	_expect_str("ItemInfo stays medkit after non-selected removal", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["medkit"])
+	_expect_str("slot5 style normal after removal", str(_state(5).get("style", "")), "normal")
+	for slot in range(1, 6):
+		_expect_bool("after removals slot%d Icon presence" % slot, _icon_node(slot) != null, slot == 1 or slot == 3 or slot == 5)
 
-	# 暂停中补基础核心解锁 → 买南瓜种子 → 两种都有，SeedHint 立即出现（仍选中胡萝卜）
-	RunState.add_core(108)
-	_expect_bool("paused: pumpkin unlocked", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
-	_expect_str("paused: buy pumpkin seed ok", RunState.buy_item("pumpkin_seed"), "")
-	_expect_int("paused: pumpkin emits seed_changed once", _seed_signal_count - seeds_before, 2)
-	seed_state = _hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("paused: q hint visible immediately", bool(seed_state.get("q_hint_visible", false)) and hint_label.visible, true)
-	_expect_str("paused: seed stays carrot (selected kept)", str(seed_state.get("seed_id", "")), "carrot")
-	_expect_int("paused: seed count still 1", int(seed_state.get("count", -1)), 1)
-	_expect_bool("paused: gold label refreshed while paused", str((_hud.get_node("Root/GoldLabel") as Label).text) == "金币 0", true)
-	_expect_bool("paused: no tool/seed purchases before unpause (still paused)", get_tree().paused, true)
+	# 5 槽全满且全部模型：5 组件 / 5 视口；不超上限；图标子节点含内部 Control
+	RunState.reset_run()
+	await get_tree().process_frame
+	_expect_int("max: reset clears icons before refill", _count_icons(_hud), 0)
+	var full_ids := ["pitchfork", "watering_can", "pistol", "carrot_seed", "medkit"]
+	for index in range(full_ids.size()):
+		_expect_int("max: add %s to slot %d" % [str(full_ids[index]), index + 1], RunState.add_item(str(full_ids[index])), index)
+	_expect_int("max: 5 icons for 5 model-backed items", _count_icons(_hud), 5)
+	_expect_int("max: 5 SubViewports for 5 model-backed items", _count_subviewports(_hud), 5)
+	_expect_bool("max: icon count never exceeds 5", _count_icons(_hud) <= 5, true)
+	_expect_bool("max: subviewport count never exceeds 5", _count_subviewports(_hud) <= 5, true)
+	_expect_bool("max: 5 distinct icon instances", _icon_instance_ids(_hud).size() == 5, true)
+	_expect_bool("max: 5 distinct subviewport instances", _subviewport_ids(_hud).size() == 5, true)
+	for slot in range(1, 6):
+		var icon := _icon_node(slot)
+		_expect_bool("max: slot%d has one icon" % slot, icon != null, true)
+		if icon != null:
+			_expect_int("max: slot%d icon has exactly one SubViewport" % slot, icon.find_children("*", "SubViewport", true, false).size(), 1)
+			var sv := icon.call("get_subviewport") as SubViewport
+			_expect_bool("max: slot%d icon SubViewport exists and is not UPDATE_ALWAYS" % slot, sv != null and sv.render_target_update_mode != SubViewport.UPDATE_ALWAYS, true)
+			_expect_bool("max: slot%d icon update mode is UPDATE_ONCE" % slot, sv != null and sv.render_target_update_mode == SubViewport.UPDATE_ONCE, true)
+			_expect_bool("max: slot%d icon has no playing animation" % slot, not _has_playing_animation(icon), true)
+	_expect_mouse_ignore("max: all controls incl. ItemIcon3D internals mouse_filter IGNORE")
 
-	get_tree().paused = false
-	_expect_bool("tree unpaused after shop simulation", get_tree().paused, false)
+	# 第 6 件拒绝：图标/视口/说明不变
+	_expect_int("max: 6th item rejected", RunState.add_item("carrot"), -1)
+	_expect_int("max: rejected add keeps 5 icons", _count_icons(_hud), 5)
+	_expect_int("max: rejected add keeps 5 subviewports", _count_subviewports(_hud), 5)
+	_expect_str("max: rejected add keeps ItemInfo of selected slot 1", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["pitchfork"])
+
+	# reset_run：清空 5 格/选中归 1/释放全部图标与视口/金币归 0
+	_expect_bool("max: select slot 3 before reset", RunState.select_slot(2), true)
+	_expect_str("max: ItemInfo pistol before reset", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["pistol"])
+	RunState.reset_run()
+	_expect_int("reset: selected slot back to 0", RunState.get_selected_slot(), 0)
+	for slot in range(1, 6):
+		var st := _state(slot)
+		_expect_bool("reset: slot%d empty" % slot, bool(st.get("empty", false)), true)
+		_expect_bool("reset: slot%d has_icon false" % slot, bool(st.get("has_icon", true)), false)
+		_expect_bool("reset: slot%d Icon node removed" % slot, _icon_node(slot) == null, true)
+		_expect_bool("reset: slot%d badge hidden" % slot, bool(st.get("seed_badge_visible", true)), false)
+		_expect_str("reset: slot%d style" % slot, str(st.get("style", "")), "selected" if slot == 1 else "empty")
+		_expect_str("reset: slot%d number stays" % slot, str(st.get("number", "")), str(slot))
+	_expect_int("reset: 0 icons", _count_icons(_hud), 0)
+	_expect_int("reset: 0 SubViewports", _count_subviewports(_hud), 0)
+	_expect_str("reset: ItemInfo empty", str(_hud.call("get_item_info_text")), EMPTY_INFO_TEXT)
+	_expect_str("reset: HUD gold label 0", (_hud.get_node("Root/GoldLabel") as Label).text, "金币 0")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect_int("reset: still 0 icons after frames", _count_icons(_hud), 0)
+	_expect_int("reset: still 0 SubViewports after frames", _count_subviewports(_hud), 0)
+
+	# 同槽非空换物：基础核心（Fallback）→ 买步枪（消耗同槽核心并放回同槽）→ 复用同一 Icon 实例再 setup
+	RunState.reset_run()
+	RunState.add_gold(300)
+	_expect_int("same-slot: base_core added to slot 1", RunState.add_item("base_core", 150), 0)
+	await get_tree().process_frame
+	_expect_str("same-slot: slot1 base_core", str(_state(1).get("item_id", "")), "base_core")
+	_expect_bool("same-slot: base_core is fallback icon", bool(_state(1).get("icon_is_fallback", false)), true)
+	_expect_int("same-slot: 0 subviewports before", _count_subviewports(_hud), 0)
+	var core_icon := _icon_node(1)
+	_expect_bool("same-slot: base_core Icon exists", core_icon != null, true)
+	var core_icon_id := core_icon.get_instance_id() if core_icon != null else 0
+	_expect_str("same-slot: base_core fallback symbol 核", (core_icon.get_node("Fallback/Label") as Label).text if core_icon != null and core_icon.get_node_or_null("Fallback/Label") != null else "", "核")
+	_expect_str("same-slot: buy rifle ok", RunState.buy_item("rifle"), "")
+	_expect_int("same-slot: gold 0 after rifle", RunState.gold, 0)
+	var sr := _state(1)
+	_expect_str("same-slot: slot1 now rifle", str(sr.get("item_id", "")), "rifle")
+	_expect_bool("same-slot: slot1 selected", bool(sr.get("selected", false)), true)
+	_expect_str("same-slot: slot1 icon_item rifle", str(sr.get("icon_item", "")), "rifle")
+	_expect_bool("same-slot: slot1 icon no longer fallback", bool(sr.get("icon_is_fallback", true)), false)
+	_expect_int("same-slot: 1 icon", _count_icons(_hud), 1)
+	_expect_int("same-slot: 1 subviewport after rifle", _count_subviewports(_hud), 1)
+	var rifle_icon := _icon_node(1)
+	_expect_bool("same-slot: same Icon instance reused", rifle_icon != null and core_icon_id != 0 and rifle_icon.get_instance_id() == core_icon_id, true)
+	_expect_bool("same-slot: reused Icon shows rifle", rifle_icon != null and str(rifle_icon.call("get_item_id")) == "rifle", true)
+	_expect_bool("same-slot: reused Icon Fallback hidden", rifle_icon != null and rifle_icon.get_node_or_null("Fallback") != null and not (rifle_icon.get_node("Fallback") as Control).visible, true)
+	_expect_bool("same-slot: reused Icon stays index 0", rifle_icon != null and rifle_icon.get_index() == 0, true)
+	_expect_str("same-slot: ItemInfo rifle", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["rifle"])
+	await get_tree().process_frame
+	RunState.reset_run()
 	await get_tree().process_frame
 
 
-# ================================================================ 6) ItemIcon3D 组件
+# ================================================================ E) ItemIcon3D 组件 / 14 配置
 
 func _test_item_icon_component() -> void:
 	_expect_bool("ItemIcon3D script is GDScript", ICON_SCRIPT is GDScript, true)
 	var configs: Dictionary = ICON_SCRIPT.ITEM_CONFIGS
-	_expect_int("ITEM_CONFIGS has 6 entries", configs.size(), 6)
-	var config_keys: Array = configs.keys()
-	config_keys.sort()
-	var expected_config_keys: Array = ICON_IDS.duplicate()
-	expected_config_keys.sort()
-	_expect_bool("ITEM_CONFIGS keys are the 6 items", config_keys == expected_config_keys, true)
-	for item_id in ICON_IDS:
+	_expect_int("ITEM_CONFIGS has 14 entries", configs.size(), 14)
+	var keys: Array = configs.keys()
+	keys.sort()
+	var expected_keys: Array = ALL_ITEMS.duplicate()
+	expected_keys.sort()
+	_expect_bool("ITEM_CONFIGS keys are exactly the 14 item ids", keys == expected_keys, true)
+	for item_id in ALL_ITEMS:
 		_expect_bool("ITEM_CONFIGS has " + item_id, configs.has(item_id), true)
 		if configs.has(item_id):
 			var cfg: Dictionary = configs[item_id]
-			_expect_bool("ITEM_CONFIGS[%s] has path" % item_id, cfg.has("path"), true)
-			_expect_bool("ITEM_CONFIGS[%s] path under Assets/Models" % item_id, str(cfg.get("path", "")).begins_with("res://Assets/Models/"), true)
+			for field in ["path", "yaw", "pitch", "roll", "fill", "exposure", "symbol"]:
+				_expect_bool("ITEM_CONFIGS[%s] has field %s" % [item_id, str(field)], cfg.has(field), true)
 
-	# 正常路径：模型存在（按 ResourceLoader.exists 判定）→ has_model/true；不存在 → fallback 且无错误
-	for item_id in ICON_IDS:
+	# 4 武器原配置不变（path/yaw/pitch/roll/fill/exposure/symbol 全部逐值）
+	for item_id in WEAPON_CONFIGS.keys():
+		_expect_config("weapon " + str(item_id), configs.get(item_id, {}) as Dictionary, WEAPON_CONFIGS[item_id] as Dictionary)
+	# carrot/pumpkin 原配置不变
+	for item_id in CROP_CONFIGS.keys():
+		_expect_config("crop " + str(item_id), configs.get(item_id, {}) as Dictionary, CROP_CONFIGS[item_id] as Dictionary)
+
+	# 3 种子：复用路径正确、fill 0.64–0.72 且小于收获物、朝向/曝光复用、符号非空
+	for seed_id in ["carrot_seed", "pumpkin_seed", "boss_seed"]:
+		var seed_cfg: Dictionary = configs.get(seed_id, {}) as Dictionary
+		var reuse_id: String = str(SEED_REUSE[seed_id])
+		var reuse_cfg: Dictionary = configs.get(reuse_id, {}) as Dictionary
+		_expect_str("seed %s path" % seed_id, str(seed_cfg.get("path", "")), str(SEED_EXPECTED_PATHS[seed_id]))
+		if seed_id != "boss_seed":
+			_expect_str("seed %s reuses %s model path" % [seed_id, reuse_id], str(seed_cfg.get("path", "")), str(reuse_cfg.get("path", "")))
+		_expect_bool("seed %s path exists" % seed_id, ResourceLoader.exists(str(seed_cfg.get("path", ""))), true)
+		var seed_fill := float(seed_cfg.get("fill", 0.0))
+		var harvest_fill := float(reuse_cfg.get("fill", 0.0))
+		_expect_bool("seed %s fill in 0.64..0.72" % seed_id, seed_fill >= 0.64 and seed_fill <= 0.72, true)
+		_expect_bool("seed %s fill smaller than harvested %s fill" % [seed_id, reuse_id], seed_fill < harvest_fill, true)
+		_expect_str("seed %s symbol" % seed_id, str(seed_cfg.get("symbol", "")), str(SEED_SYMBOLS[seed_id]))
+		if seed_id != "boss_seed":
+			_expect_float("seed %s yaw matches crop" % seed_id, float(seed_cfg.get("yaw", 0.0)), float(reuse_cfg.get("yaw", 0.0)), 0.0001)
+			_expect_float("seed %s pitch matches crop" % seed_id, float(seed_cfg.get("pitch", 0.0)), float(reuse_cfg.get("pitch", 0.0)), 0.0001)
+			_expect_float("seed %s roll matches crop" % seed_id, float(seed_cfg.get("roll", 0.0)), float(reuse_cfg.get("roll", 0.0)), 0.0001)
+			_expect_float("seed %s exposure matches crop" % seed_id, float(seed_cfg.get("exposure", 0.0)), float(reuse_cfg.get("exposure", 0.0)), 0.0001)
+		else:
+			_expect_bool("boss_seed fill in 0.68..0.72", seed_fill >= 0.68 and seed_fill <= 0.72, true)
+
+	# 肥料/医疗包：新素材路径存在、fill 0.76–0.84、符号
+	for item_id in NEW_ITEM_CONFIGS.keys():
+		var new_cfg: Dictionary = configs.get(item_id, {}) as Dictionary
+		var new_exp: Dictionary = NEW_ITEM_CONFIGS[item_id] as Dictionary
+		_expect_str("new item %s path" % str(item_id), str(new_cfg.get("path", "")), str(new_exp["path"]))
+		_expect_bool("new item %s model path exists" % str(item_id), ResourceLoader.exists(str(new_exp["path"])), true)
+		var new_fill := float(new_cfg.get("fill", 0.0))
+		_expect_bool("new item %s fill in 0.76..0.84" % str(item_id), new_fill >= float(new_exp["fill_min"]) and new_fill <= float(new_exp["fill_max"]), true)
+		_expect_str("new item %s symbol" % str(item_id), str(new_cfg.get("symbol", "")), str(new_exp["symbol"]))
+
+	# 11 个非空模型路径存在；3 个空路径 = mushroom/base_core/elite_core，符号 菇/核/强
+	var non_empty_ids: Array[String] = []
+	var empty_ids: Array[String] = []
+	for item_id in ALL_ITEMS:
+		if _config_path(item_id).is_empty():
+			empty_ids.append(item_id)
+		else:
+			non_empty_ids.append(item_id)
+	_expect_int("11 items have non-empty model paths", non_empty_ids.size(), 11)
+	_expect_int("3 items have empty model paths", empty_ids.size(), 3)
+	empty_ids.sort()
+	_expect_str("empty-path items are base_core,elite_core,mushroom", ",".join(empty_ids), "base_core,elite_core,mushroom")
+	for item_id in non_empty_ids:
+		_expect_bool("model path exists for " + item_id, ResourceLoader.exists(_config_path(item_id)), true)
+	for item_id in ["mushroom", "base_core", "elite_core"]:
+		_expect_bool("fallback item %s path empty" % item_id, _config_path(item_id) == "", true)
+		_expect_str("fallback item %s symbol" % item_id, str((configs.get(item_id, {}) as Dictionary).get("symbol", "")), str(FALLBACK_ITEMS[item_id]))
+
+	# 逐项 setup：模型项返回 true / 视口 / 一次性；Fallback 项返回 false / 无视口 / 符号
+	for item_id in ALL_ITEMS:
 		var icon: Control = ICON_SCRIPT.new()
 		add_child(icon)
-		var model_path := str((configs[item_id] as Dictionary).get("path", ""))
-		var expect_model := ResourceLoader.exists(model_path)
+		var expect_model := _model_expected(item_id)
+		var cfg: Dictionary = configs.get(item_id, {}) as Dictionary
+		var expected_path := str(cfg.get("path", ""))
 		var ok: bool = bool(icon.call("setup", item_id))
-		_expect_str("icon[%s] item id" % item_id, str(icon.call("get_item_id")), item_id)
-		_expect_str("icon[%s] model path" % item_id, str(icon.call("get_model_path")), model_path)
 		_expect_bool("icon[%s] setup return = model presence" % item_id, ok, expect_model)
-		_expect_bool("icon[%s] has_model = model presence" % item_id, bool(icon.call("has_model")), expect_model)
-		_expect_bool("icon[%s] is_fallback = not model presence" % item_id, bool(icon.call("is_fallback")), not expect_model)
+		_expect_str("icon[%s] item id" % item_id, str(icon.call("get_item_id")), item_id)
+		_expect_str("icon[%s] model path" % item_id, str(icon.call("get_model_path")), expected_path)
+		_expect_bool("icon[%s] has_model" % item_id, bool(icon.call("has_model")), expect_model)
+		_expect_bool("icon[%s] is_fallback" % item_id, bool(icon.call("is_fallback")), not expect_model)
+		_expect_bool("icon[%s] mouse_filter IGNORE" % item_id, icon.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+		_expect_bool("icon[%s] does not process every frame" % item_id, not icon.is_processing(), true)
 		var fallback := icon.get_node_or_null("Fallback") as Control
+		var fallback_label := icon.get_node_or_null("Fallback/Label") as Label
+		_expect_bool("icon[%s] Fallback node exists" % item_id, fallback != null, true)
+		_expect_bool("icon[%s] Fallback mouse_filter IGNORE" % item_id, fallback != null and fallback.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+		_expect_bool("icon[%s] Fallback/Label mouse_filter IGNORE" % item_id, fallback_label != null and fallback_label.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+		var sv := icon.call("get_subviewport") as SubViewport
 		if expect_model:
-			_expect_bool("icon[%s] Fallback hidden/absent when model exists" % item_id, fallback == null or not fallback.visible, true)
-			_expect_bool("icon[%s] get_model returns Node3D" % item_id, icon.call("get_model") is Node3D, true)
+			_expect_bool("icon[%s] Fallback hidden when model" % item_id, fallback != null and not fallback.visible, true)
+			_expect_bool("icon[%s] SubViewport exists" % item_id, sv != null, true)
+			if sv != null:
+				_expect_bool("icon[%s] SubViewport transparent_bg" % item_id, sv.transparent_bg, true)
+				_expect_bool("icon[%s] SubViewport own_world_3d" % item_id, sv.own_world_3d, true)
+				_expect_int("icon[%s] SubViewport width 256" % item_id, sv.size.x, 256)
+				_expect_int("icon[%s] SubViewport height 256" % item_id, sv.size.y, 256)
+				_expect_int("icon[%s] SubViewport update mode UPDATE_ONCE" % item_id, sv.render_target_update_mode, SubViewport.UPDATE_ONCE)
+				_expect_bool("icon[%s] SubViewport not UPDATE_ALWAYS" % item_id, sv.render_target_update_mode != SubViewport.UPDATE_ALWAYS, true)
+			_expect_bool("icon[%s] get_model is Node3D" % item_id, icon.call("get_model") is Node3D, true)
+			_expect_bool("icon[%s] no animation playing" % item_id, not _has_playing_animation(icon), true)
 		else:
-			_expect_bool("icon[%s] Fallback exists on missing model" % item_id, fallback != null, true)
-			_expect_bool("icon[%s] Fallback visible on missing model" % item_id, fallback != null and fallback.visible, true)
-			_expect_bool("icon[%s] get_model null on missing model" % item_id, icon.call("get_model") == null, true)
-		var viewport = icon.call("get_subviewport")
-		if expect_model:
-			_expect_bool("icon[%s] get_subviewport returns SubViewport" % item_id, viewport is SubViewport, true)
-		else:
-			# 约定：fallback 不建 SubViewport（正常模型才有）；干净 clone 无模型时走这里
-			_expect_bool("icon[%s] fallback has no SubViewport" % item_id, viewport == null, true)
-		if viewport is SubViewport:
-			_expect_bool("icon[%s] subviewport transparent_bg" % item_id, (viewport as SubViewport).transparent_bg, true)
-			_expect_bool("icon[%s] subviewport own_world_3d" % item_id, (viewport as SubViewport).own_world_3d, true)
-			_expect_bool("icon[%s] subviewport not UPDATE_ALWAYS" % item_id, (viewport as SubViewport).render_target_update_mode != SubViewport.UPDATE_ALWAYS, true)
-			_expect_bool("icon[%s] subviewport has size" % item_id, (viewport as SubViewport).size.x > 0 and (viewport as SubViewport).size.y > 0, true)
-		# 静态无动画播放（模型若带动画也不自动播放）
-		var playing_anim := ""
-		for anim_node in icon.find_children("*", "AnimationPlayer", true, false):
-			if (anim_node as AnimationPlayer).is_playing():
-				playing_anim = str(anim_node.name)
-		_expect_str("icon[%s] no animation playing" % item_id, playing_anim, "")
+			_expect_bool("icon[%s] Fallback visible" % item_id, fallback != null and fallback.visible, true)
+			_expect_str("icon[%s] Fallback symbol" % item_id, fallback_label.text if fallback_label != null else "", str(cfg.get("symbol", "?")))
+			_expect_bool("icon[%s] no SubViewport" % item_id, sv == null, true)
+			_expect_bool("icon[%s] get_model null" % item_id, icon.call("get_model") == null, true)
+		if fallback != null:
+			_expect_bool("icon[%s] Fallback visibility matches fallback state" % item_id, fallback.visible == (not expect_model), true)
+		remove_child(icon)
 		icon.queue_free()
-	await get_tree().process_frame
+		await get_tree().process_frame
+	_expect_int("component icons left no ItemIcon3D under HUD", _count_icons(_hud), 0)
+	_expect_int("component icons left no SubViewport under HUD", _count_subviewports(_hud), 0)
 
-	# 缺失路径 override → fallback + Fallback 可见 + 不报错；返回尝试路径
+	# 未知 item：?，无路径/无模型/无视口
+	var unknown_icon: Control = ICON_SCRIPT.new()
+	add_child(unknown_icon)
+	_expect_bool("unknown item setup returns false", bool(unknown_icon.call("setup", "not_a_real_item")), false)
+	_expect_str("unknown item keeps item id", str(unknown_icon.call("get_item_id")), "not_a_real_item")
+	_expect_bool("unknown item is_fallback true", bool(unknown_icon.call("is_fallback")), true)
+	_expect_bool("unknown item has_model false", bool(unknown_icon.call("has_model")), false)
+	_expect_str("unknown item model path empty", str(unknown_icon.call("get_model_path")), "")
+	_expect_bool("unknown item get_model null", unknown_icon.call("get_model") == null, true)
+	_expect_bool("unknown item no SubViewport", unknown_icon.call("get_subviewport") == null, true)
+	var unknown_fb := unknown_icon.get_node_or_null("Fallback") as Control
+	_expect_bool("unknown item Fallback visible", unknown_fb != null and unknown_fb.visible, true)
+	_expect_str("unknown item Fallback symbol ?", (unknown_icon.get_node_or_null("Fallback/Label") as Label).text if unknown_icon.get_node_or_null("Fallback/Label") != null else "", "?")
+	remove_child(unknown_icon)
+	unknown_icon.queue_free()
+
+	# 缺失 override：安全回退（不报错、符号用已知物品符号），同一实例可恢复并在切换时清理旧视口
+	var missing_path := "res://Assets/Models/__d025_missing__/DoesNotExist.glb"
+	_expect_bool("missing override path really absent", not ResourceLoader.exists(missing_path) and not FileAccess.file_exists(missing_path), true)
 	var missing_icon: Control = ICON_SCRIPT.new()
 	add_child(missing_icon)
-	var missing_path := "res://Assets/Models/__d024_missing__/DoesNotExist.glb"
-	_expect_bool("missing override file really absent", not ResourceLoader.exists(missing_path) and not FileAccess.file_exists(missing_path), true)
-	var ok_missing: bool = bool(missing_icon.call("setup", "pistol", missing_path))
-	_expect_bool("override missing path setup returns false", ok_missing, false)
-	_expect_bool("override missing path has_model false", bool(missing_icon.call("has_model")), false)
-	_expect_bool("override missing path is_fallback true", bool(missing_icon.call("is_fallback")), true)
-	_expect_str("override missing path keeps item id", str(missing_icon.call("get_item_id")), "pistol")
-	_expect_str("override missing path get_model_path returns attempted path", str(missing_icon.call("get_model_path")), missing_path)
-	_expect_bool("override missing path get_model null", missing_icon.call("get_model") == null, true)
-	var missing_fallback := missing_icon.get_node_or_null("Fallback") as Control
-	_expect_bool("override missing path Fallback exists", missing_fallback != null, true)
-	_expect_bool("override missing path Fallback visible", missing_fallback != null and missing_fallback.visible, true)
-	_expect_bool("override missing path has no SubViewport", missing_icon.call("get_subviewport") == null, true)
-	# 同一个实例重新 setup 有效物品：从 fallback 恢复到正常路径（不残留旧 Fallback 可见状态）
-	var reload_path := str((configs["carrot"] as Dictionary).get("path", ""))
-	var reload_expected := ResourceLoader.exists(reload_path)
-	_expect_bool("re-setup carrot returns model presence", bool(missing_icon.call("setup", "carrot")), reload_expected)
-	_expect_str("re-setup carrot item id", str(missing_icon.call("get_item_id")), "carrot")
-	_expect_str("re-setup carrot model path", str(missing_icon.call("get_model_path")), reload_path)
-	_expect_bool("re-setup carrot fallback matches model presence", bool(missing_icon.call("is_fallback")), not reload_expected)
-	_expect_bool("re-setup carrot has_model matches model presence", bool(missing_icon.call("has_model")), reload_expected)
-	_expect_bool("re-setup carrot SubViewport presence matches model presence", (missing_icon.call("get_subviewport") != null), reload_expected)
-	var reload_fallback := missing_icon.get_node_or_null("Fallback") as Control
-	_expect_bool("re-setup carrot Fallback hidden/visible matches model presence", reload_fallback != null and reload_fallback.visible == (not reload_expected), true)
+	_expect_bool("missing override setup returns false", bool(missing_icon.call("setup", "pistol", missing_path)), false)
+	_expect_bool("missing override is_fallback true", bool(missing_icon.call("is_fallback")), true)
+	_expect_bool("missing override has_model false", bool(missing_icon.call("has_model")), false)
+	_expect_str("missing override keeps item id", str(missing_icon.call("get_item_id")), "pistol")
+	_expect_str("missing override get_model_path returns attempted path", str(missing_icon.call("get_model_path")), missing_path)
+	_expect_bool("missing override get_model null", missing_icon.call("get_model") == null, true)
+	_expect_bool("missing override no SubViewport", missing_icon.call("get_subviewport") == null, true)
+	var missing_fb := missing_icon.get_node_or_null("Fallback") as Control
+	var missing_label := missing_icon.get_node_or_null("Fallback/Label") as Label
+	_expect_bool("missing override Fallback visible", missing_fb != null and missing_fb.visible, true)
+	_expect_str("missing override Fallback symbol is known-item symbol", missing_label.text if missing_label != null else "", "枪")
+	_expect_str("missing override item info stays empty for unset item", str(missing_icon.call("get_item_id")), "pistol")
+	# 同一实例 setup 有效物品：从 Fallback 恢复到模型 + 视口
+	_expect_bool("recovery: setup carrot returns true", bool(missing_icon.call("setup", "carrot")), true)
+	_expect_str("recovery: item id carrot", str(missing_icon.call("get_item_id")), "carrot")
+	_expect_str("recovery: model path carrot", str(missing_icon.call("get_model_path")), _config_path("carrot"))
+	_expect_bool("recovery: is_fallback false", bool(missing_icon.call("is_fallback")), false)
+	_expect_bool("recovery: has_model true", bool(missing_icon.call("has_model")), true)
+	_expect_bool("recovery: SubViewport exists", missing_icon.call("get_subviewport") is SubViewport, true)
+	_expect_int("recovery: exactly one SubViewport", missing_icon.find_children("*", "SubViewport", true, false).size(), 1)
+	_expect_bool("recovery: Fallback hidden", missing_fb != null and not missing_fb.visible, true)
+	# 切换到空路径 Fallback（蘑菇）：旧视口释放、显示「菇」
+	_expect_bool("switch: setup mushroom returns false", bool(missing_icon.call("setup", "mushroom")), false)
+	_expect_str("switch: item id mushroom", str(missing_icon.call("get_item_id")), "mushroom")
+	_expect_bool("switch: is_fallback true", bool(missing_icon.call("is_fallback")), true)
+	_expect_str("switch: model path empty", str(missing_icon.call("get_model_path")), "")
+	_expect_bool("switch: get_model null", missing_icon.call("get_model") == null, true)
+	_expect_bool("switch: SubViewport released", missing_icon.call("get_subviewport") == null and missing_icon.find_children("*", "SubViewport", true, false).size() == 0, true)
+	_expect_bool("switch: Fallback visible", missing_fb != null and missing_fb.visible, true)
+	_expect_str("switch: Fallback symbol 菇", missing_label.text if missing_label != null else "", "菇")
+	remove_child(missing_icon)
 	missing_icon.queue_free()
+
+	# 幂等 / 切换清理 / fill 实测（相机正交尺寸 = 2.0 / fill）
+	var icon: Control = ICON_SCRIPT.new()
+	add_child(icon)
+	_expect_bool("idempotent: first setup pistol", bool(icon.call("setup", "pistol")), true)
+	var sv_first := icon.call("get_subviewport") as SubViewport
+	var model_first: Variant = icon.call("get_model")
+	_expect_bool("idempotent: first viewport exists", sv_first != null, true)
+	_expect_bool("idempotent: second setup pistol returns true", bool(icon.call("setup", "pistol")), true)
+	_expect_bool("idempotent: same SubViewport instance", icon.call("get_subviewport") == sv_first, true)
+	_expect_bool("idempotent: same model instance", icon.call("get_model") == model_first, true)
+	_expect_int("idempotent: exactly one SubViewport child", icon.find_children("*", "SubViewport", true, false).size(), 1)
+	_expect_int("idempotent: exactly one Fallback node", icon.find_children("Fallback", "Panel", true, false).size(), 1)
+	_expect_bool("idempotent: viewport still UPDATE_ONCE", sv_first != null and sv_first.render_target_update_mode == SubViewport.UPDATE_ONCE, true)
+	# 切换 pistol → carrot：旧视口替换，仅 1 个视口
+	_expect_bool("switch: setup carrot on same icon", bool(icon.call("setup", "carrot")), true)
+	var sv_carrot := icon.call("get_subviewport") as SubViewport
+	_expect_bool("switch: viewport replaced (new instance)", sv_carrot != null and sv_carrot != sv_first, true)
+	_expect_int("switch: still exactly one SubViewport child", icon.find_children("*", "SubViewport", true, false).size(), 1)
+	_expect_str("switch: model path carrot", str(icon.call("get_model_path")), _config_path("carrot"))
+	var cam_carrot := sv_carrot.get_node_or_null("Camera3D") as Camera3D if sv_carrot != null else null
+	_expect_bool("switch: carrot camera exists", cam_carrot != null, true)
+	var carrot_camera_size := cam_carrot.size if cam_carrot != null else 0.0
+	_expect_float("fill: carrot ortho camera size = 2.0 / 0.88", carrot_camera_size, 2.0 / 0.88, 0.001)
+	# 切换 carrot → carrot_seed：同路径不同 item 也重建；fill 更小 → 相机更大（物体更小），符号/复用路径正确
+	_expect_bool("switch: setup carrot_seed on same icon", bool(icon.call("setup", "carrot_seed")), true)
+	var sv_seed := icon.call("get_subviewport") as SubViewport
+	_expect_bool("switch: carrot_seed rebuilds viewport despite same model path", sv_seed != null and sv_seed != sv_carrot, true)
+	_expect_int("switch: still exactly one SubViewport child after seed", icon.find_children("*", "SubViewport", true, false).size(), 1)
+	_expect_str("switch: carrot_seed model path reuses carrot", str(icon.call("get_model_path")), _config_path("carrot"))
+	var cam_seed := sv_seed.get_node_or_null("Camera3D") as Camera3D if sv_seed != null else null
+	_expect_bool("switch: carrot_seed camera exists", cam_seed != null, true)
+	var seed_camera_size := cam_seed.size if cam_seed != null else 0.0
+	_expect_float("fill: carrot_seed ortho camera size = 2.0 / 0.68", seed_camera_size, 2.0 / 0.68, 0.001)
+	_expect_bool("fill: seed icon renders smaller than harvested crop (larger ortho size)", seed_camera_size > carrot_camera_size, true)
+	remove_child(icon)
+	icon.queue_free()
 	await get_tree().process_frame
-
-
-# ================================================================ 7) 图标视口懒加载 / 缓存上限
-
-func _test_icon_viewport_lazy_cache() -> void:
-	# 用全新 HUD 实例验证“初始 2 个图标 → 逐件懒加载 → 最多 6 个 → 切换/隐藏不新建”。
-	# 说明：SubViewport 仅在模型成功加载时创建（fallback 无 SubViewport，见 ItemIcon3D 约定），
-	# 因此视口数按“模型存在性”算期望（本机 Assets 齐全时即 2/3/4/5/6）；图标节点数 2→6 不依赖 Assets，始终严格断言。
 	RunState.reset_run()
-	var probe_hud: Node = HUD_SCENE.instantiate()
-	add_child(probe_hud)
-	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var cumulative: Array = ["pitchfork", "watering_can"]
-	_expect_int("fresh HUD initial icon nodes = 2 (pitchfork + watering_can)", _count_icons(probe_hud), 2)
-	_expect_int("fresh HUD initial icon viewports = model-backed owned tools", _count_subviewports(probe_hud), _expected_viewports(cumulative))
-	_expect_bool("fresh HUD initial viewports <= 2", _count_subviewports(probe_hud) <= 2, true)
-	_expect_int("fresh HUD initial tool icon nodes = 2", _count_icons(probe_hud.get_node("Root/ToolBar")), 2)
-	_expect_int("fresh HUD has no seed icon nodes yet", _count_icons(probe_hud.get_node("Root/SeedBar")), 0)
-	_expect_int("fresh HUD has no seed viewports yet", _count_subviewports(probe_hud.get_node("Root/SeedBar")), 0)
-	var fresh_seed := probe_hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("fresh HUD seed cached icons empty", (fresh_seed.get("cached_icon_ids", ["x"]) as Array).is_empty(), true)
-	_expect_int("fresh HUD tool slot1/2 icons only", int(probe_hud.call("get_tool_slot_state", 1).get("has_icon", false)) + int(probe_hud.call("get_tool_slot_state", 2).get("has_icon", false)), 2)
 
-	# 逐件购买：胡萝卜种子 → 3 个图标、南瓜种子 → 4、手枪 → 5、步枪 → 6（最多 6）
-	RunState.add_gold(600)
-	RunState.add_core(108)
-	_expect_str("lazy: buy carrot seed ok", RunState.buy_item("carrot_seed"), "")
-	cumulative.append("carrot")
-	_expect_int("lazy: after carrot seed icon nodes = 3", _count_icons(probe_hud), 3)
-	_expect_int("lazy: after carrot seed icon viewports", _count_subviewports(probe_hud), _expected_viewports(cumulative))
-	var seed_slot_probe := probe_hud.get_node("Root/SeedBar/SeedSlot") as Panel
-	var carrot_probe_icon := seed_slot_probe.get_node_or_null("Icon_carrot") as Control
-	_expect_bool("lazy: Icon_carrot created in fresh HUD", carrot_probe_icon != null and carrot_probe_icon.visible, true)
-	_expect_bool("lazy: fresh HUD cached icons [carrot]", (probe_hud.call("get_seed_slot_state").get("cached_icon_ids", []) as Array) == ["carrot"], true)
-	if carrot_probe_icon != null:
-		_expect_icon_node(carrot_probe_icon, "fresh seed carrot icon")
+# ================================================================ F) 暂停中商店购买即时刷新（HUD + ShopPanel + Player/PlayerTool）
 
-	_expect_str("lazy: buy pumpkin seed ok", RunState.buy_item("pumpkin_seed"), "")
-	cumulative.append("pumpkin")
-	_expect_int("lazy: after pumpkin seed icon nodes = 4", _count_icons(probe_hud), 4)
-	_expect_int("lazy: after pumpkin seed icon viewports", _count_subviewports(probe_hud), _expected_viewports(cumulative))
-	_expect_bool("lazy: Icon_pumpkin created in fresh HUD", seed_slot_probe.get_node_or_null("Icon_pumpkin") != null, true)
-	_expect_bool("lazy: fresh HUD cached icons [carrot, pumpkin]", (probe_hud.call("get_seed_slot_state").get("cached_icon_ids", []) as Array) == ["carrot", "pumpkin"], true)
-
-	_expect_str("lazy: buy pistol ok", RunState.buy_item("pistol"), "")
-	cumulative.append("pistol")
-	_expect_int("lazy: after pistol icon nodes = 5", _count_icons(probe_hud), 5)
-	_expect_int("lazy: after pistol icon viewports", _count_subviewports(probe_hud), _expected_viewports(cumulative))
-	_expect_str("lazy: buy rifle ok", RunState.buy_item("rifle"), "")
-	cumulative.append("rifle")
-	_expect_int("lazy: after rifle icon nodes = 6", _count_icons(probe_hud), 6)
-	_expect_int("lazy: after rifle icon viewports", _count_subviewports(probe_hud), _expected_viewports(cumulative))
-	_expect_bool("lazy: icon nodes never exceed 6", _count_icons(probe_hud) <= 6, true)
-	_expect_bool("lazy: viewports never exceed 6", _count_subviewports(probe_hud) <= 6, true)
-	_expect_bool("lazy: full-set viewport count = full-set model-backed icons", _count_subviewports(probe_hud) == _expected_viewports(ICON_IDS), true)
-	for tool_index in range(1, 5):
-		var tst := probe_hud.call("get_tool_slot_state", tool_index) as Dictionary
-		_expect_bool("lazy: slot%d owned+icon after all purchases" % tool_index, bool(tst.get("owned", false)) and bool(tst.get("has_icon", false)), true)
-		_expect_bool("lazy: slot%d icon node exists" % tool_index, probe_hud.get_node_or_null("Root/ToolBar/ToolSlot%d/Icon" % tool_index) != null, true)
-	# 每个图标的 SubViewport / fallback 状态都与模型存在性一致
-	var icon_state_ok := true
-	for node in probe_hud.find_children("*", "Control", true, false):
-		if node.get_script() == ICON_SCRIPT:
-			var icon_item := str(node.call("get_item_id"))
-			if (node.call("get_subviewport") != null) != _model_expected(icon_item):
-				icon_state_ok = false
-			if bool(node.call("is_fallback")) == _model_expected(icon_item):
-				icon_state_ok = false
-	_expect_bool("lazy: every icon SubViewport/fallback matches model presence", icon_state_ok, true)
-
-	# 切换/隐藏/缓存：Q 切换、select_seed、1–4 切换工具 → 图标与视口实例都不变、不新建
-	var ids_before := _subviewport_ids(probe_hud)
-	var icon_ids_before := _hud_icon_instance_ids(probe_hud)
-	for step in range(3):
-		RunState.cycle_seed()
-	RunState.select_seed("pumpkin")
-	RunState.select_seed("carrot")
-	for tool_index in [2, 3, 4, 1, 3, 1]:
-		RunState.select_tool(tool_index)
-	_expect_int("cache: icon nodes still 6 after switching", _count_icons(probe_hud), 6)
-	_expect_bool("cache: same SubViewport instances after switching", _subviewport_ids(probe_hud) == ids_before, true)
-	_expect_bool("cache: same icon instances after switching", _hud_icon_instance_ids(probe_hud) == icon_ids_before, true)
-	_expect_bool("cache: viewport count unchanged after switching", _count_subviewports(probe_hud) == _expected_viewports(ICON_IDS), true)
-	_expect_bool("cache: cached seed icons still both", (probe_hud.call("get_seed_slot_state").get("cached_icon_ids", []) as Array) == ["carrot", "pumpkin"], true)
-	_expect_bool("cache: no boss icon after Q/switch", probe_hud.get_node_or_null("Root/SeedBar/SeedSlot/Icon_boss") == null, true)
-
-	# 买霸主种子：不新建图标/视口、不显示
-	var ids_before_boss := _subviewport_ids(probe_hud)
-	var icons_before_boss := _hud_icon_instance_ids(probe_hud)
-	RunState.add_elite_core(324)
-	RunState.add_gold(250)
-	_expect_str("lazy: buy boss seed ok", RunState.buy_item("boss_seed"), "")
-	_expect_bool("lazy: boss seed adds no icon", _hud_icon_instance_ids(probe_hud) == icons_before_boss and _count_icons(probe_hud) == 6, true)
-	_expect_bool("lazy: boss seed adds no viewport", _subviewport_ids(probe_hud) == ids_before_boss, true)
-	_expect_bool("lazy: boss seed not shown in seed bar", bool(probe_hud.call("get_seed_slot_state").get("empty", true)) == false and str(probe_hud.call("get_seed_slot_state").get("seed_id", "")) == "carrot", true)
-	_expect_bool("lazy: boss icon node absent", probe_hud.get_node_or_null("Root/SeedBar/SeedSlot/Icon_boss") == null, true)
-
-	# 用尽两种种子：图标隐藏但缓存保留（不新建、不丢实例），空槽
-	RunState.select_seed("carrot")
-	RunState.consume_seed("carrot")
-	RunState.consume_seed("pumpkin")
-	_expect_int("cache: seeds consumed to 0", RunState.seed_count("carrot") + RunState.seed_count("pumpkin"), 0)
-	var empty_probe := probe_hud.call("get_seed_slot_state") as Dictionary
-	_expect_bool("cache: empty after consuming all seeds", bool(empty_probe.get("empty", false)), true)
-	_expect_bool("cache: icons hidden but cached (no new viewport)", _subviewport_ids(probe_hud) == ids_before_boss and _count_subviewports(probe_hud) == _expected_viewports(ICON_IDS), true)
-	_expect_bool("cache: icon nodes remain 6 after empty", _count_icons(probe_hud) == 6 and _hud_icon_instance_ids(probe_hud) == icons_before_boss, true)
-	_expect_bool("cache: seed icons hidden after empty", not (seed_slot_probe.get_node("Icon_carrot") as Control).visible and not (seed_slot_probe.get_node("Icon_pumpkin") as Control).visible, true)
-
-	probe_hud.queue_free()
+func _test_pause_shop_purchase_refresh() -> void:
+	get_tree().paused = false
 	await get_tree().process_frame
-	await get_tree().process_frame
-
-	# 主 HUD 的图标/视口数量同样 ≤ 6（经历全部用例后不应泄漏出新图标/新视口）
-	_expect_bool("main HUD icon count stays within 6", _count_icons(_hud) <= 6, true)
-	_expect_bool("main HUD viewport count stays within 6", _count_subviewports(_hud) <= 6, true)
 	RunState.reset_run()
+	RunState.add_gold(5000)
+	await get_tree().process_frame
 
+	var gold_label := _hud.get_node("Root/GoldLabel") as Label
+	var ammo_info := _hud.get_node("Root/AmmoInfo") as Label
+	var shop_message := _shop.get_node("Root/Center/Panel/Margin/VBox/Message") as Label
+	var shop_gold := _shop.get_node("Root/Center/Panel/Margin/VBox/GoldLabel") as Label
 
-# ================================================================ 8) 旧 HUD 断言 / 文本清理
+	_expect_bool("pause: PlayerTool node available in Player", _player_tool != null and _player_tool.has_method("debug_use_tool"), true)
+	_expect_bool("pause: PlayerTool resolved HUD via hud group", _player_tool != null and _player_tool.get("_hud") == _hud, true)
+	_expect_bool("pause: shop hidden before open", _shop.visible, false)
+	_expect_int("pause: HUD starts with 0 icons", _count_icons(_hud), 0)
+	_expect_str("pause: HUD gold label before shop open", gold_label.text, "金币 5000")
 
-func _test_old_hud_cleanup() -> void:
-	# 1) 旧 API 已从 RunState 移除
-	_expect_bool("RunState old seed info API removed", RunState.has_method(OLD_SEED_INFO_API), false)
+	_shop.call("open")
+	_expect_bool("pause: shop open makes panel visible", _shop.visible, true)
+	_expect_bool("pause: shop open pauses the tree", get_tree().paused, true)
+	_expect_bool("pause: HUD process paused while tree paused", not _hud.can_process(), true)
+	_expect_bool("pause: PlayerTool process paused while tree paused", _player_tool != null and not _player_tool.can_process(), true)
+	_expect_str("pause: shop gold label on open", shop_gold.text, "金币：5000")
+	_expect_str("pause: shop message cleared on open", shop_message.text, "")
 
-	# 2) 生产脚本 / 场景 / 全套测试：旧节点名、旧 API 代码调用、旧文案无残留
-	#    （旧名拼接后扫描，本测试源码本身不含旧字面量）
-	var scripts := _collect_files("res://Scripts", ".gd")
-	var scenes := _collect_files("res://Scenes", ".tscn")
-	var tests := _collect_files("res://Tests", ".gd", ["_tmp"])
-	_expect_bool("scripts scan finds production files", scripts.size() >= 20, true)
-	_expect_bool("scenes scan finds scene files", scenes.size() >= 10, true)
-	_expect_bool("tests scan finds all test scripts", tests.size() >= 15, true)
+	# 暂停中 PlayerTool 的调试物品入口全部拒绝（不消耗、不丢弃、不交付）
+	_expect_bool("pause: debug_use_tool returns false while paused", bool(_player_tool.call("debug_use_tool")), false)
+	_expect_bool("pause: debug_drop_item returns false while paused", bool(_player_tool.call("debug_drop_item")), false)
+	_expect_bool("pause: debug_deliver returns false while paused", bool(_player_tool.call("debug_deliver")), false)
+	_expect_int("pause: paused tool ops keep inventory empty", _count_icons(_hud), 0)
+	_expect_int("pause: paused tool ops keep selected slot 0", RunState.get_selected_slot(), 0)
+	_expect_int("pause: paused tool ops keep gold 5000", RunState.gold, 5000)
 
-	var code_offenders: Array[String] = []
-	for path in scripts.keys():
-		var text := str(scripts[path])
-		for token in [OLD_SEED_INFO_NODE, OLD_SEED_INFO_API + "(", OLD_M1_TEXT, OLD_TAB_HINT]:
-			if text.contains(token):
-				code_offenders.append("%s -> %s" % [str(path), str(token)])
-	_expect_bool("production scripts have no old HUD node/API/text references " + ",".join(code_offenders), code_offenders.is_empty(), true)
-	for offender in code_offenders:
-		print("[m5_hud_test]   offender: " + offender)
+	# ---- 买草叉（20）：槽 1 / 图标 / 选中 / ItemInfo / 金币 立即刷新（不 await）
+	var inv_before := _inv_signal_count
+	_press_shop_button("pitchfork")
+	_expect_int("pause[pitchfork]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[pitchfork]: shop message", shop_message.text, "已购买：草叉")
+	_expect_int("pause[pitchfork]: RunState gold 4980", RunState.gold, 4980)
+	_expect_str("pause[pitchfork]: HUD gold label 4980", gold_label.text, "金币 4980")
+	_expect_str("pause[pitchfork]: shop gold label 4980", shop_gold.text, "金币：4980")
+	var s1 := _state(1)
+	_expect_str("pause[pitchfork]: slot1 item", str(s1.get("item_id", "")), "pitchfork")
+	_expect_bool("pause[pitchfork]: slot1 selected", bool(s1.get("selected", false)), true)
+	_expect_str("pause[pitchfork]: slot1 style selected", str(s1.get("style", "")), "selected")
+	_expect_bool("pause[pitchfork]: slot1 has icon", bool(s1.get("has_icon", false)), true)
+	_expect_str("pause[pitchfork]: slot1 icon_item", str(s1.get("icon_item", "")), "pitchfork")
+	_expect_bool("pause[pitchfork]: slot1 icon not fallback", bool(s1.get("icon_is_fallback", true)), false)
+	_expect_bool("pause[pitchfork]: slot1 Icon node exists immediately", _icon_node(1) != null, true)
+	_expect_int("pause[pitchfork]: 1 icon", _count_icons(_hud), 1)
+	_expect_int("pause[pitchfork]: 1 subviewport", _count_subviewports(_hud), 1)
+	_expect_str("pause[pitchfork]: ItemInfo pitchfork", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["pitchfork"])
+	_expect_bool("pause[pitchfork]: AmmoInfo hidden (non-gun)", ammo_info.visible, false)
+	_expect_bool("pause[pitchfork]: tree still paused", get_tree().paused, true)
+	_expect_bool("pause[pitchfork]: shop still visible", _shop.visible, true)
 
-	var scene_offenders: Array[String] = []
-	for path in scenes.keys():
-		var text := str(scenes[path])
-		for token in [OLD_SEED_INFO_NAME, OLD_M1_TEXT, OLD_TAB_HINT]:
-			if text.contains(token):
-				scene_offenders.append("%s -> %s" % [str(path), str(token)])
-	_expect_bool("scenes have no old seed info node / old HUD text " + ",".join(scene_offenders), scene_offenders.is_empty(), true)
-	for offender in scene_offenders:
-		print("[m5_hud_test]   offender: " + offender)
+	# ---- 买喷壶（20）：槽 2 / 选中 / 槽 1 变 normal
+	inv_before = _inv_signal_count
+	_press_shop_button("watering_can")
+	_expect_int("pause[watering_can]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[watering_can]: shop message", shop_message.text, "已购买：喷壶")
+	_expect_int("pause[watering_can]: gold 4960", RunState.gold, 4960)
+	_expect_str("pause[watering_can]: HUD gold 4960", gold_label.text, "金币 4960")
+	_expect_str("pause[watering_can]: shop gold 4960", shop_gold.text, "金币：4960")
+	var c2 := _state(2)
+	_expect_str("pause[watering_can]: slot2 item", str(c2.get("item_id", "")), "watering_can")
+	_expect_bool("pause[watering_can]: slot2 selected", bool(c2.get("selected", false)), true)
+	_expect_str("pause[watering_can]: slot2 style selected", str(c2.get("style", "")), "selected")
+	_expect_str("pause[watering_can]: slot2 icon_item", str(c2.get("icon_item", "")), "watering_can")
+	_expect_str("pause[watering_can]: slot1 style normal", str(_state(1).get("style", "")), "normal")
+	_expect_bool("pause[watering_can]: slot1 not selected", bool(_state(1).get("selected", true)), false)
+	_expect_str("pause[watering_can]: ItemInfo watering_can", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["watering_can"])
+	_expect_int("pause[watering_can]: 2 icons", _count_icons(_hud), 2)
+	_expect_int("pause[watering_can]: 2 subviewports", _count_subviewports(_hud), 2)
+	_expect_bool("pause[watering_can]: AmmoInfo hidden (non-gun)", ammo_info.visible, false)
 
-	var test_offenders: Array[String] = []
-	for path in tests.keys():
-		var text := str(tests[path])
-		for token in [OLD_SEED_INFO_NAME, OLD_SEED_INFO_API, OLD_M1_TEXT, OLD_TAB_HINT]:
-			if text.contains(token):
-				test_offenders.append("%s -> %s" % [str(path), str(token)])
-	_expect_bool("test scripts have no old HUD API/node/text references " + ",".join(test_offenders), test_offenders.is_empty(), true)
-	for offender in test_offenders:
-		print("[m5_hud_test]   offender: " + offender)
+	# ---- 买胡萝卜种子（20）：槽 3 / 买种自动选中 / 角标可见；前一个选中非空槽 2
+	inv_before = _inv_signal_count
+	_press_shop_button("carrot_seed")
+	_expect_int("pause[carrot_seed]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[carrot_seed]: shop message", shop_message.text, "已购买：胡萝卜种子")
+	_expect_int("pause[carrot_seed]: gold 4940", RunState.gold, 4940)
+	_expect_str("pause[carrot_seed]: HUD gold 4940", gold_label.text, "金币 4940")
+	_expect_str("pause[carrot_seed]: shop gold 4940", shop_gold.text, "金币：4940")
+	_expect_int("pause[carrot_seed]: seed auto-selected into slot 3", RunState.get_selected_slot(), 2)
+	var c3 := _state(3)
+	_expect_str("pause[carrot_seed]: slot3 item", str(c3.get("item_id", "")), "carrot_seed")
+	_expect_bool("pause[carrot_seed]: slot3 selected", bool(c3.get("selected", false)), true)
+	_expect_str("pause[carrot_seed]: slot3 style selected", str(c3.get("style", "")), "selected")
+	_expect_bool("pause[carrot_seed]: slot3 is_seed true", bool(c3.get("is_seed", false)), true)
+	_expect_bool("pause[carrot_seed]: slot3 seed_badge_visible true", bool(c3.get("seed_badge_visible", false)), true)
+	_expect_str("pause[carrot_seed]: slot3 icon_item", str(c3.get("icon_item", "")), "carrot_seed")
+	_expect_bool("pause[carrot_seed]: slot3 icon not fallback", bool(c3.get("icon_is_fallback", true)), false)
+	_expect_bool("pause[carrot_seed]: slot3 SeedBadge label visible", (_slot_node(3, "SeedBadge") as Label) != null and (_slot_node(3, "SeedBadge") as Label).visible, true)
+	_expect_str("pause[carrot_seed]: slot2 style normal", str(_state(2).get("style", "")), "normal")
+	_expect_str("pause[carrot_seed]: ItemInfo carrot_seed", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["carrot_seed"])
+	_expect_int("pause[carrot_seed]: 3 icons", _count_icons(_hud), 3)
+	_expect_int("pause[carrot_seed]: 3 subviewports", _count_subviewports(_hud), 3)
 
-	# 3) HUD 脚本/场景本身：新结构在位、无旧节点/旧文案；旧种子信息 API 不再被 HUD 调用
-	var hud_script_text := FileAccess.get_file_as_string("res://Scripts/ui/HUD.gd")
-	var hud_scene_text := FileAccess.get_file_as_string("res://Scenes/UI/HUD.tscn")
-	_expect_bool("HUD.gd file readable", hud_script_text != "", true)
-	_expect_bool("HUD.tscn file readable", hud_scene_text != "", true)
-	_expect_bool("HUD.gd has no old seed info node path", not hud_script_text.contains(OLD_SEED_INFO_NODE), true)
-	_expect_bool("HUD.gd calls no old seed info API", not hud_script_text.contains(OLD_SEED_INFO_API + "("), true)
-	_expect_bool("HUD.gd has no old M1 text", not hud_script_text.contains(OLD_M1_TEXT), true)
-	_expect_bool("HUD.gd has no old bracketed Tab hint", not hud_script_text.contains(OLD_TAB_HINT), true)
-	_expect_bool("HUD.tscn has no old seed info node", not hud_scene_text.contains(OLD_SEED_INFO_NAME), true)
-	_expect_bool("HUD.tscn has no old M1 text", not hud_scene_text.contains(OLD_M1_TEXT), true)
-	_expect_bool("HUD.tscn has no old bracketed Tab hint", not hud_scene_text.contains(OLD_TAB_HINT), true)
-	_expect_bool("HUD.tscn keeps layer 10", hud_scene_text.contains("layer = 10"), true)
-	_expect_bool("HUD.tscn declares ToolBar/ToolSlot1..4", hud_scene_text.contains("ToolBar") and hud_scene_text.contains("ToolSlot1") and hud_scene_text.contains("ToolSlot4"), true)
-	_expect_bool("HUD.tscn declares Controls with new exact text", hud_scene_text.contains("Tab 物品栏") and hud_scene_text.contains("WASD 移动"), true)
-	_expect_bool("HUD.tscn declares SeedBar/SeedSlot/SeedHint", hud_scene_text.contains("SeedBar") and hud_scene_text.contains("SeedSlot") and hud_scene_text.contains("SeedHint"), true)
-	_expect_bool("RunState source has no old seed info API definition", not FileAccess.get_file_as_string("res://Scripts/autoload/RunState.gd").contains("func " + OLD_SEED_INFO_API), true)
+	# ---- 买肥料（10）：槽 4 / 选中
+	inv_before = _inv_signal_count
+	_press_shop_button("fertilizer")
+	_expect_int("pause[fertilizer]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[fertilizer]: shop message", shop_message.text, "已购买：肥料")
+	_expect_int("pause[fertilizer]: gold 4930", RunState.gold, 4930)
+	_expect_str("pause[fertilizer]: HUD gold 4930", gold_label.text, "金币 4930")
+	_expect_str("pause[fertilizer]: shop gold 4930", shop_gold.text, "金币：4930")
+	var c4 := _state(4)
+	_expect_str("pause[fertilizer]: slot4 item", str(c4.get("item_id", "")), "fertilizer")
+	_expect_bool("pause[fertilizer]: slot4 selected", bool(c4.get("selected", false)), true)
+	_expect_str("pause[fertilizer]: slot4 style selected", str(c4.get("style", "")), "selected")
+	_expect_bool("pause[fertilizer]: slot4 badge hidden", bool(c4.get("seed_badge_visible", true)), false)
+	_expect_str("pause[fertilizer]: slot3 style normal", str(_state(3).get("style", "")), "normal")
+	_expect_str("pause[fertilizer]: ItemInfo fertilizer", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["fertilizer"])
+	_expect_int("pause[fertilizer]: 4 icons", _count_icons(_hud), 4)
+	_expect_int("pause[fertilizer]: 4 subviewports", _count_subviewports(_hud), 4)
 
-	# 4) 运行时 HUD 标签：无旧 M1 文案 / 旧方括号 Tab 提示；种子栏/工具栏无占位/霸主文字
+	# ---- 暂停中放入基础核心到槽 5（满 5 格）：供步枪消耗
+	inv_before = _inv_signal_count
+	_expect_int("pause[base_core]: add base_core to slot 5", RunState.add_item("base_core", 150), 4)
+	_expect_int("pause[base_core]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_int("pause[base_core]: selected stays slot 4", RunState.get_selected_slot(), 3)
+	var c5 := _state(5)
+	_expect_str("pause[base_core]: slot5 item", str(c5.get("item_id", "")), "base_core")
+	_expect_str("pause[base_core]: slot5 style normal", str(c5.get("style", "")), "normal")
+	_expect_bool("pause[base_core]: slot5 has icon", bool(c5.get("has_icon", false)), true)
+	_expect_bool("pause[base_core]: slot5 icon fallback", bool(c5.get("icon_is_fallback", false)), true)
+	_expect_str("pause[base_core]: slot5 icon_item", str(c5.get("icon_item", "")), "base_core")
+	_expect_int("pause[base_core]: 5 icons", _count_icons(_hud), 5)
+	_expect_int("pause[base_core]: 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_str("pause[base_core]: ItemInfo stays fertilizer", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["fertilizer"])
+	var core_icon := _icon_node(5)
+	_expect_bool("pause[base_core]: slot5 Icon exists", core_icon != null, true)
+	_expect_str("pause[base_core]: slot5 fallback symbol 核", (core_icon.get_node("Fallback/Label") as Label).text if core_icon != null and core_icon.get_node_or_null("Fallback/Label") != null else "", "核")
+	var core_icon_id := core_icon.get_instance_id() if core_icon != null else 0
+	_expect_str("pause[base_core]: HUD gold still 4930", gold_label.text, "金币 4930")
+	_expect_bool("pause[base_core]: still paused", get_tree().paused, true)
+
+	# ---- 满格（5/5）买医疗包失败：消息逐字、金币/槽位/图标/选中/说明均不变
+	var icon_ids_before_full := _icon_instance_ids(_hud)
+	var sv_ids_before_full := _subviewport_ids(_hud)
+	inv_before = _inv_signal_count
+	_press_shop_button("medkit")
+	_expect_int("pause[full]: failed purchase emits no inventory_changed", _inv_signal_count - inv_before, 0)
+	_expect_str("pause[full]: shop message exact", shop_message.text, "物品栏已满（5/5），无法购买（先丢弃或交付一件物品）")
+	_expect_int("pause[full]: gold unchanged 4930", RunState.gold, 4930)
+	_expect_str("pause[full]: HUD gold unchanged 4930", gold_label.text, "金币 4930")
+	_expect_str("pause[full]: shop gold unchanged 4930", shop_gold.text, "金币：4930")
+	_expect_bool("pause[full]: selected stays slot 4", RunState.get_selected_slot() == 3, true)
+	var expected_full := ["pitchfork", "watering_can", "carrot_seed", "fertilizer", "base_core"]
+	for slot in range(1, 6):
+		var st := _state(slot)
+		_expect_str("pause[full]: slot%d item unchanged" % slot, str(st.get("item_id", "")), str(expected_full[slot - 1]))
+		_expect_bool("pause[full]: slot%d keeps icon" % slot, bool(st.get("has_icon", false)), true)
+		_expect_str("pause[full]: slot%d keeps icon_item" % slot, str(st.get("icon_item", "")), str(expected_full[slot - 1]))
+		_expect_str("pause[full]: slot%d keeps style" % slot, str(st.get("style", "")), "selected" if slot == 4 else "normal")
+	_expect_bool("pause[full]: icon instances unchanged", _icon_instance_ids(_hud) == icon_ids_before_full, true)
+	_expect_bool("pause[full]: subviewport instances unchanged", _subviewport_ids(_hud) == sv_ids_before_full, true)
+	_expect_int("pause[full]: 5 icons", _count_icons(_hud), 5)
+	_expect_int("pause[full]: 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_str("pause[full]: ItemInfo unchanged", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["fertilizer"])
+	_expect_bool("pause[full]: still paused", get_tree().paused, true)
+
+	# ---- 满格买步枪成功：消耗槽 5 基础核心，步枪放入同槽并自动选中；图标同槽复用；暂停中 AmmoInfo 立即显示
+	inv_before = _inv_signal_count
+	_press_shop_button("rifle")
+	_expect_int("pause[rifle]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[rifle]: shop message", shop_message.text, "已购买：步枪")
+	_expect_int("pause[rifle]: gold 4630", RunState.gold, 4630)
+	_expect_str("pause[rifle]: HUD gold 4630", gold_label.text, "金币 4630")
+	_expect_str("pause[rifle]: shop gold 4630", shop_gold.text, "金币：4630")
+	_expect_int("pause[rifle]: base core consumed from inventory", RunState.get_item_count("base_core"), 0)
+	_expect_int("pause[rifle]: rifle auto-selected in slot 5", RunState.get_selected_slot(), 4)
+	var expected_after_rifle := ["pitchfork", "watering_can", "carrot_seed", "fertilizer", "rifle"]
+	for slot in range(1, 6):
+		var st := _state(slot)
+		_expect_str("pause[rifle]: slot%d item" % slot, str(st.get("item_id", "")), str(expected_after_rifle[slot - 1]))
+		_expect_bool("pause[rifle]: slot%d has icon" % slot, bool(st.get("has_icon", false)), true)
+		_expect_str("pause[rifle]: slot%d icon_item" % slot, str(st.get("icon_item", "")), str(expected_after_rifle[slot - 1]))
+		_expect_str("pause[rifle]: slot%d style" % slot, str(st.get("style", "")), "selected" if slot == 5 else "normal")
+		_expect_bool("pause[rifle]: slot%d selected flag" % slot, bool(st.get("selected", false)), slot == 5)
+		_expect_bool("pause[rifle]: slot%d icon not fallback" % slot, bool(st.get("icon_is_fallback", true)), false)
+	_expect_int("pause[rifle]: 5 icons", _count_icons(_hud), 5)
+	_expect_int("pause[rifle]: 5 subviewports", _count_subviewports(_hud), 5)
+	var rifle_icon := _icon_node(5)
+	_expect_bool("pause[rifle]: slot5 Icon reused from base_core placeholder", rifle_icon != null and core_icon_id != 0 and rifle_icon.get_instance_id() == core_icon_id, true)
+	_expect_bool("pause[rifle]: slot5 Icon now shows rifle", rifle_icon != null and str(rifle_icon.call("get_item_id")) == "rifle", true)
+	_expect_str("pause[rifle]: ItemInfo rifle", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["rifle"])
+	_expect_bool("pause[rifle]: AmmoInfo visible immediately after rifle purchase", ammo_info.visible, true)
+	_expect_str("pause[rifle]: AmmoInfo text 步枪 30/30 while paused", ammo_info.text, "步枪 30/30")
+	_expect_bool("pause[rifle]: still paused", get_tree().paused, true)
+
+	# ---- 腾出槽 4（移除肥料）后买手枪：槽 4 自动选中；AmmoInfo 立即切到手枪 6/6
+	inv_before = _inv_signal_count
+	var removed_fert := RunState.remove_item_at(3)
+	_expect_int("pause[free slot 4]: remove fertilizer emits once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[free slot 4]: removed fertilizer", str(removed_fert.get("item_id", "")), "fertilizer")
+	_expect_int("pause[free slot 4]: selected stays rifle slot 5", RunState.get_selected_slot(), 4)
+	var s4_empty := _state(4)
+	_expect_bool("pause[free slot 4]: slot4 empty", bool(s4_empty.get("empty", false)), true)
+	_expect_bool("pause[free slot 4]: slot4 icon released", bool(s4_empty.get("has_icon", true)), false)
+	_expect_bool("pause[free slot 4]: slot4 Icon node removed", _icon_node(4) == null, true)
+	_expect_int("pause[free slot 4]: 4 icons", _count_icons(_hud), 4)
+	_expect_int("pause[free slot 4]: 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_bool("pause[free slot 4]: AmmoInfo still visible", ammo_info.visible, true)
+	_expect_str("pause[free slot 4]: AmmoInfo stays 步枪 30/30", ammo_info.text, "步枪 30/30")
+
+	inv_before = _inv_signal_count
+	_press_shop_button("pistol")
+	_expect_int("pause[pistol]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[pistol]: shop message", shop_message.text, "已购买：手枪")
+	_expect_int("pause[pistol]: gold 4480", RunState.gold, 4480)
+	_expect_str("pause[pistol]: HUD gold 4480", gold_label.text, "金币 4480")
+	_expect_str("pause[pistol]: shop gold 4480", shop_gold.text, "金币：4480")
+	_expect_int("pause[pistol]: pistol auto-selected in freed slot 4", RunState.get_selected_slot(), 3)
+	var p4 := _state(4)
+	_expect_str("pause[pistol]: slot4 item", str(p4.get("item_id", "")), "pistol")
+	_expect_bool("pause[pistol]: slot4 selected", bool(p4.get("selected", false)), true)
+	_expect_str("pause[pistol]: slot4 style selected", str(p4.get("style", "")), "selected")
+	_expect_bool("pause[pistol]: slot4 has icon", bool(p4.get("has_icon", false)), true)
+	_expect_str("pause[pistol]: slot4 icon_item", str(p4.get("icon_item", "")), "pistol")
+	_expect_bool("pause[pistol]: slot4 icon not fallback", bool(p4.get("icon_is_fallback", true)), false)
+	_expect_str("pause[pistol]: slot5 style normal", str(_state(5).get("style", "")), "normal")
+	_expect_bool("pause[pistol]: slot5 not selected", bool(_state(5).get("selected", true)), false)
+	_expect_int("pause[pistol]: 5 icons", _count_icons(_hud), 5)
+	_expect_int("pause[pistol]: 5 subviewports", _count_subviewports(_hud), 5)
+	_expect_str("pause[pistol]: ItemInfo pistol", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["pistol"])
+	_expect_bool("pause[pistol]: AmmoInfo visible", ammo_info.visible, true)
+	_expect_str("pause[pistol]: AmmoInfo text 手枪 6/6 while paused", ammo_info.text, "手枪 6/6")
+	_expect_bool("pause[pistol]: still paused", get_tree().paused, true)
+
+	# ---- 腾出槽 3（移除胡萝卜种子）后买医疗包：角标消失/槽 3 选中；AmmoInfo 因选中非枪械立即隐藏
+	inv_before = _inv_signal_count
+	var removed_seed := RunState.remove_item_at(2)
+	_expect_int("pause[free slot 3]: remove carrot_seed emits once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[free slot 3]: removed carrot_seed", str(removed_seed.get("item_id", "")), "carrot_seed")
+	_expect_int("pause[free slot 3]: selected stays pistol slot 4", RunState.get_selected_slot(), 3)
+	var s3_empty := _state(3)
+	_expect_bool("pause[free slot 3]: slot3 empty", bool(s3_empty.get("empty", false)), true)
+	_expect_bool("pause[free slot 3]: slot3 badge hidden", bool(s3_empty.get("seed_badge_visible", true)), false)
+	_expect_bool("pause[free slot 3]: slot3 icon released", bool(s3_empty.get("has_icon", true)), false)
+	_expect_bool("pause[free slot 3]: slot3 Icon node removed", _icon_node(3) == null, true)
+	_expect_int("pause[free slot 3]: 4 icons", _count_icons(_hud), 4)
+	_expect_int("pause[free slot 3]: 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_str("pause[free slot 3]: AmmoInfo stays 手枪 6/6", ammo_info.text, "手枪 6/6")
+
+	inv_before = _inv_signal_count
+	_press_shop_button("medkit")
+	_expect_int("pause[medkit]: inventory_changed emitted once", _inv_signal_count - inv_before, 1)
+	_expect_str("pause[medkit]: shop message", shop_message.text, "已购买：医疗包")
+	_expect_int("pause[medkit]: gold 4450", RunState.gold, 4450)
+	_expect_str("pause[medkit]: HUD gold 4450", gold_label.text, "金币 4450")
+	_expect_str("pause[medkit]: shop gold 4450", shop_gold.text, "金币：4450")
+	_expect_int("pause[medkit]: medkit auto-selected in freed slot 3", RunState.get_selected_slot(), 2)
+	var m3 := _state(3)
+	_expect_str("pause[medkit]: slot3 item", str(m3.get("item_id", "")), "medkit")
+	_expect_bool("pause[medkit]: slot3 selected", bool(m3.get("selected", false)), true)
+	_expect_str("pause[medkit]: slot3 style selected", str(m3.get("style", "")), "selected")
+	_expect_bool("pause[medkit]: slot3 has icon", bool(m3.get("has_icon", false)), true)
+	_expect_str("pause[medkit]: slot3 icon_item", str(m3.get("icon_item", "")), "medkit")
+	_expect_bool("pause[medkit]: slot3 is_seed false", bool(m3.get("is_seed", true)), false)
+	_expect_bool("pause[medkit]: slot3 badge hidden", bool(m3.get("seed_badge_visible", true)), false)
+	_expect_bool("pause[medkit]: slot3 icon not fallback", bool(m3.get("icon_is_fallback", true)), false)
+	_expect_str("pause[medkit]: slot4 style normal", str(_state(4).get("style", "")), "normal")
+	_expect_str("pause[medkit]: slot5 style normal", str(_state(5).get("style", "")), "normal")
+	_expect_int("pause[medkit]: 5 icons", _count_icons(_hud), 5)
+	_expect_int("pause[medkit]: 5 subviewports", _count_subviewports(_hud), 5)
+	_expect_str("pause[medkit]: ItemInfo medkit", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["medkit"])
+	_expect_bool("pause[medkit]: AmmoInfo hidden immediately on non-gun selection", ammo_info.visible, false)
+	_expect_str("pause[medkit]: AmmoInfo text cleared", ammo_info.text, "")
+	_expect_bool("pause[medkit]: still paused", get_tree().paused, true)
+	_expect_bool("pause[medkit]: shop still visible", _shop.visible, true)
+
+	# ---- 关闭商店：取消暂停；暂停中手工 emit inventory_changed 也能刷新
+	_shop.call("close")
+	_expect_bool("pause: close() hides shop", _shop.visible, false)
+	_expect_bool("pause: close() unpauses tree", get_tree().paused, false)
+	await get_tree().process_frame
+
+	RunState.add_gold(100)
+	get_tree().paused = true
+	_expect_bool("manual emit: HUD paused again", not _hud.can_process(), true)
+	_expect_str("manual emit: gold label stale while paused (no _process)", gold_label.text, "金币 4450")
+	RunState.inventory_changed.emit()
+	_expect_str("manual emit: inventory_changed refreshes gold immediately", gold_label.text, "金币 4550")
+	_expect_str("manual emit: inventory_changed refreshes ItemInfo", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["medkit"])
+	_expect_bool("manual emit: tree still paused", get_tree().paused, true)
+	get_tree().paused = false
+	await get_tree().process_frame
+
+	# 订阅关系：仅 inventory_changed + health_changed
+	_expect_bool("refresh: HUD connected to inventory_changed", RunState.inventory_changed.is_connected(Callable(_hud, "_on_inventory_changed")), true)
+	_expect_bool("refresh: HUD connected to health_changed", RunState.health_changed.is_connected(Callable(_hud, "_on_health_changed")), true)
 	RunState.reset_run()
-	var all_text := _collect_label_text(_hud)
-	_expect_bool("HUD runtime labels have no old M1 text", not all_text.contains(OLD_M1_TEXT), true)
-	_expect_bool("HUD runtime labels have no old bracketed Tab hint", not all_text.contains(OLD_TAB_HINT), true)
-	_expect_bool("HUD runtime labels have no old seed info marker", not all_text.contains(OLD_SEED_INFO_NAME), true)
-	var bars_text := _collect_label_text(_hud.get_node("Root/ToolBar")) + "\n" + _collect_label_text(_hud.get_node("Root/SeedBar"))
-	_expect_bool("tool/seed bars show no 未购买/空/霸主 text", not bars_text.contains("未购买") and not bars_text.contains("空") and not bars_text.contains("霸主"), true)
-	_expect_bool("HUD still has ToolBar/Controls/SeedBar runtime nodes", _hud.get_node_or_null("Root/ToolBar") != null and _hud.get_node_or_null("Root/Controls") != null and _hud.get_node_or_null("Root/SeedBar") != null, true)
-	_expect_bool("HUD still has no old seed info node at runtime", _hud.get_node_or_null(OLD_SEED_INFO_NODE) == null, true)
+	_expect_int("pause cleanup: reset clears icons", _count_icons(_hud), 0)
+	_expect_int("pause cleanup: reset clears subviewports", _count_subviewports(_hud), 0)
+	_expect_str("pause cleanup: reset clears ItemInfo", str(_hud.call("get_item_info_text")), EMPTY_INFO_TEXT)
+	_expect_str("pause cleanup: reset clears HUD gold", gold_label.text, "金币 0")
+	_expect_bool("pause cleanup: reset selects slot 1", RunState.get_selected_slot() == 0, true)
+	await get_tree().process_frame
 
 
-# ================================================================ 工具
+# ================================================================ G) AmmoInfo（PlayerTool 驱动）
 
-func _tool_slot_style(slot_name: String) -> StyleBoxFlat:
-	var slot := _hud.get_node_or_null("Root/ToolBar/" + slot_name) as Panel
-	if slot == null:
+func _test_ammo_info() -> void:
+	get_tree().paused = false
+	RunState.reset_run()
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var ammo_info := _hud.get_node("Root/AmmoInfo") as Label
+	_expect_bool("ammo: hidden on empty inventory", ammo_info.visible, false)
+	_expect_str("ammo: empty text on empty inventory", ammo_info.text, "")
+
+	# 非枪械 12 类物品：选中时 AmmoInfo 均隐藏（立即 + 物理帧后）
+	for item_id in NON_GUN_ITEMS:
+		RunState.reset_run()
+		_expect_int("ammo[%s]: add returns slot 0" % item_id, RunState.add_item(item_id), 0)
+		_expect_bool("ammo[%s]: hidden immediately on selection" % item_id, ammo_info.visible, false)
+		_expect_str("ammo[%s]: empty text immediately" % item_id, ammo_info.text, "")
+		await get_tree().physics_frame
+		_expect_bool("ammo[%s]: hidden after physics frame" % item_id, ammo_info.visible, false)
+
+	# 手枪：选中即显示「手枪 6/6」（先由信号立即刷新，再经物理帧保持）
+	RunState.reset_run()
+	RunState.add_gold(150)
+	_expect_str("ammo[pistol]: buy ok", RunState.buy_item("pistol"), "")
+	_expect_bool("ammo[pistol]: visible immediately on purchase", ammo_info.visible, true)
+	_expect_str("ammo[pistol]: text 手枪 6/6 immediately", ammo_info.text, "手枪 6/6")
+	await get_tree().physics_frame
+	_expect_bool("ammo[pistol]: visible after physics frame", ammo_info.visible, true)
+	_expect_str("ammo[pistol]: text 手枪 6/6 after physics frame", ammo_info.text, "手枪 6/6")
+
+	# 步枪：选中即显示「步枪 30/30」
+	RunState.reset_run()
+	RunState.add_gold(300)
+	_expect_int("ammo[rifle]: base_core to slot 0", RunState.add_item("base_core", 150), 0)
+	_expect_str("ammo[rifle]: buy ok", RunState.buy_item("rifle"), "")
+	_expect_bool("ammo[rifle]: visible immediately on purchase", ammo_info.visible, true)
+	_expect_str("ammo[rifle]: text 步枪 30/30 immediately", ammo_info.text, "步枪 30/30")
+	await get_tree().physics_frame
+	_expect_bool("ammo[rifle]: visible after physics frame", ammo_info.visible, true)
+	_expect_str("ammo[rifle]: text 步枪 30/30 after physics frame", ammo_info.text, "步枪 30/30")
+
+	# 切格：手枪 ↔ 步枪 ↔ 肥料 ↔ 空槽；AmmoInfo 跟随选中物品即时/逐帧切换
+	RunState.reset_run()
+	_expect_int("ammo[switch]: pistol to slot 0", RunState.add_item("pistol"), 0)
+	_expect_int("ammo[switch]: rifle to slot 1", RunState.add_item("rifle"), 1)
+	_expect_int("ammo[switch]: fertilizer to slot 2", RunState.add_item("fertilizer"), 2)
+	await get_tree().physics_frame
+	_expect_bool("ammo[switch]: slot1 pistol selected by default shows", ammo_info.visible, true)
+	_expect_str("ammo[switch]: default slot1 pistol text", ammo_info.text, "手枪 6/6")
+	RunState.select_slot(1)
+	_expect_bool("ammo[switch]: rifle visible immediately on select", ammo_info.visible, true)
+	_expect_str("ammo[switch]: rifle text immediately on select", ammo_info.text, "步枪 30/30")
+	await get_tree().physics_frame
+	_expect_str("ammo[switch]: rifle text stays after physics frame", ammo_info.text, "步枪 30/30")
+	RunState.select_slot(2)
+	_expect_bool("ammo[switch]: hidden immediately on fertilizer select", ammo_info.visible, false)
+	_expect_str("ammo[switch]: empty text on fertilizer select", ammo_info.text, "")
+	await get_tree().physics_frame
+	_expect_bool("ammo[switch]: hidden after frame on fertilizer", ammo_info.visible, false)
+	RunState.select_slot(3)
+	_expect_bool("ammo[switch]: hidden on empty selected slot", ammo_info.visible, false)
+	await get_tree().physics_frame
+	_expect_bool("ammo[switch]: hidden after frame on empty slot", ammo_info.visible, false)
+	RunState.select_slot(0)
+	_expect_bool("ammo[switch]: visible again on pistol", ammo_info.visible, true)
+	_expect_str("ammo[switch]: pistol text again 6/6", ammo_info.text, "手枪 6/6")
+	await get_tree().physics_frame
+
+	# 逐帧同步：静默改弹药后，下一物理帧显示 手枪 0/6
+	RunState.reset_run()
+	_expect_int("ammo[reload]: pistol to slot 0", RunState.add_item("pistol"), 0)
+	await get_tree().physics_frame
+	_expect_str("ammo[reload]: setup text 手枪 6/6", ammo_info.text, "手枪 6/6")
+	_expect_bool("ammo[reload]: set ammo 0 accepted", RunState.set_slot_ammo(0, 0), true)
+	await get_tree().physics_frame
+	_expect_str("ammo[reload]: per-frame sync shows 手枪 0/6", ammo_info.text, "手枪 0/6")
+	_expect_bool("ammo[reload]: still visible at 0 ammo", ammo_info.visible, true)
+
+	# 空弹仓按左键：进入换弹 → 文案「手枪 换弹中…」；1.2s 后回满 6/6；再开火 → 5/6
+	_expect_bool("ammo[reload]: debug_use_tool triggers reload on empty magazine", bool(_player_tool.call("debug_use_tool")), true)
+	await get_tree().physics_frame
+	_expect_bool("ammo[reload]: AmmoInfo visible during reload", ammo_info.visible, true)
+	_expect_str("ammo[reload]: reload text 手枪 换弹中…", ammo_info.text, "手枪 换弹中…")
+	var reloaded := false
+	for _frame in range(100):
+		await get_tree().physics_frame
+		if ammo_info.text == "手枪 6/6":
+			reloaded = true
+			break
+	_expect_bool("ammo[reload]: reload completes to 6/6", reloaded, true)
+	_expect_int("ammo[reload]: slot ammo restored to 6", int(RunState.get_slot(0).get("ammo", -1)), 6)
+	_expect_bool("ammo[reload]: debug_use_tool fires after reload", bool(_player_tool.call("debug_use_tool")), true)
+	await get_tree().physics_frame
+	_expect_str("ammo[reload]: ammo decrements to 5/6", ammo_info.text, "手枪 5/6")
+	_expect_int("ammo[reload]: slot ammo now 5", int(RunState.get_slot(0).get("ammo", -1)), 5)
+	_expect_bool("ammo[reload]: visible after firing", ammo_info.visible, true)
+
+	# 收起：reset 后隐藏
+	RunState.reset_run()
+	await get_tree().physics_frame
+	_expect_bool("ammo: hidden after reset", ammo_info.visible, false)
+	_expect_str("ammo: empty text after reset", ammo_info.text, "")
+	await get_tree().process_frame
+
+
+# ================================================================ H) 旧 HUD 清理 / InputMap / 静态扫描
+
+func _test_cleanup_and_inputmap() -> void:
+	RunState.reset_run()
+	await get_tree().process_frame
+
+	# 1) 运行时旧节点/旧 API 不存在；新 API 在位
+	_expect_bool("runtime: no old toolbar node", _hud.get_node_or_null("Root/" + OLD_TOOLBAR) == null and _hud.find_child(OLD_TOOLBAR, true, false) == null, true)
+	_expect_bool("runtime: no old seed bar node", _hud.get_node_or_null("Root/" + OLD_SEEDBAR) == null and _hud.find_child(OLD_SEEDBAR, true, false) == null, true)
+	_expect_bool("runtime: no old seed slot node", _hud.find_child(OLD_SEEDSLOT, true, false) == null, true)
+	_expect_bool("runtime: no old seed hint node", _hud.find_child(OLD_SEEDHINT, true, false) == null, true)
+	_expect_bool("runtime: old HUD read-only APIs removed", not _hud.has_method(OLD_TOOL_SLOT_STATE) and not _hud.has_method(OLD_SEED_SLOT_STATE) and not _hud.has_method(OLD_SEED_INFO_TEXT), true)
+	_expect_bool("runtime: new HUD read-only APIs present", _hud.has_method("get_item_slot_state") and _hud.has_method("get_item_info_text") and _hud.has_method("get_controls_text"), true)
+	_expect_bool("runtime: ItemBar/ItemInfo/Controls nodes present", _hud.get_node_or_null("Root/ItemBar") != null and _hud.get_node_or_null("Root/ItemInfo") != null and _hud.get_node_or_null("Root/Controls") != null, true)
+
+	# 2) HUD 运行时标签：无旧操作行/旧物品栏键位/占位文案
+	var labels := _collect_label_text(_hud)
+	var old_runtime_fragments: Array[String] = [OLD_TAB, OLD_TEXT_TOOL_SWITCH, OLD_TEXT_SEED_CYCLE, OLD_TEXT_FERTILIZE, OLD_TEXT_SEED_HINT, OLD_TEXT_TAB, OLD_TEXT_M1]
+	for fragment_index in range(old_runtime_fragments.size()):
+		_expect_bool("runtime labels have no old fragment #%d" % (fragment_index + 1), not labels.contains(old_runtime_fragments[fragment_index]), true)
+	_expect_bool("runtime labels have no old seed bar hint", not labels.contains("按Q") and not labels.contains("×"), true)
+	var bar_text := _collect_label_text(_hud.get_node("Root/ItemBar"))
+	_expect_bool("ItemBar labels have no placeholder text (未购买/空/霸主)", not bar_text.contains("未购买") and not bar_text.contains("空") and not bar_text.contains("霸主"), true)
+	_expect_bool("Controls runtime text is new exact text", (_hud.get_node("Root/Controls") as Label).text == CONTROLS_TEXT, true)
+	_expect_bool("HUD runtime has no old seed hint label", _hud.find_child(OLD_SEEDHINT, true, false) == null, true)
+
+	# 3) 静态扫描：HUD.gd / HUD.tscn / ItemIcon3D.gd / ShopPanel.gd 无旧标识符与旧文案
+	var hud_script := FileAccess.get_file_as_string("res://Scripts/ui/HUD.gd")
+	var hud_scene := FileAccess.get_file_as_string("res://Scenes/UI/HUD.tscn")
+	var icon_script := FileAccess.get_file_as_string("res://Scripts/ui/ItemIcon3D.gd")
+	var shop_script := FileAccess.get_file_as_string("res://Scripts/ui/ShopPanel.gd")
+	_expect_bool("HUD.gd readable", hud_script != "", true)
+	_expect_bool("HUD.tscn readable", hud_scene != "", true)
+	_expect_bool("ItemIcon3D.gd readable", icon_script != "", true)
+	_expect_bool("ShopPanel.gd readable", shop_script != "", true)
+	for entry in [["HUD.gd", hud_script], ["HUD.tscn", hud_scene], ["ItemIcon3D.gd", icon_script], ["ShopPanel.gd", shop_script]]:
+		var file_label := str(entry[0])
+		var offenders := _scan_offenders(str(entry[1]), OLD_SCAN_TOKENS)
+		_expect_bool("%s has no old HUD identifiers/text %s" % [file_label, ",".join(offenders)], offenders.is_empty(), true)
+		for offender in offenders:
+			print("[m5_hud_test]   offender: %s -> %s" % [file_label, offender])
+
+	# 4) 新结构/新 API 在源码中确实存在
+	_expect_bool("HUD.gd uses ItemBar", hud_script.contains("ItemBar"), true)
+	_expect_bool("HUD.gd uses ItemInfo", hud_script.contains("ItemInfo"), true)
+	_expect_bool("HUD.gd uses SeedBadge", hud_script.contains("SeedBadge"), true)
+	_expect_bool("HUD.gd defines get_item_slot_state", hud_script.contains("func get_item_slot_state"), true)
+	_expect_bool("HUD.gd defines get_item_info_text", hud_script.contains("func get_item_info_text"), true)
+	_expect_bool("HUD.gd defines get_controls_text", hud_script.contains("func get_controls_text"), true)
+	_expect_bool("HUD.gd subscribes inventory_changed", hud_script.contains("RunState.inventory_changed.connect"), true)
+	_expect_bool("HUD.gd subscribes health_changed", hud_script.contains("RunState.health_changed.connect"), true)
+	_expect_bool("HUD.gd uses RunState.get_item_use_hint", hud_script.contains("get_item_use_hint"), true)
+	_expect_bool("HUD.gd defines empty ItemInfo text", hud_script.contains(EMPTY_INFO_TEXT), true)
+	_expect_bool("HUD.gd defines badge text 种", hud_script.contains("SEED_BADGE_TEXT"), true)
+	_expect_bool("HUD.gd does not handle mouse GUI input", not hud_script.contains("_gui_input") and not hud_script.contains("InputEventMouse"), true)
+	_expect_bool("HUD.gd defines new controls text", hud_script.contains(CONTROLS_TEXT), true)
+	_expect_bool("HUD.tscn declares ItemBar", hud_scene.contains("ItemBar"), true)
+	for index in range(1, 6):
+		_expect_bool("HUD.tscn declares ItemSlot%d" % index, hud_scene.contains("ItemSlot%d" % index), true)
+	_expect_bool("HUD.tscn declares ItemInfo", hud_scene.contains("ItemInfo"), true)
+	_expect_bool("HUD.tscn declares Controls", hud_scene.contains("Controls"), true)
+	_expect_bool("HUD.tscn declares Controls new exact text", hud_scene.contains(CONTROLS_TEXT), true)
+	_expect_bool("HUD.tscn declares SeedBadge", hud_scene.contains("SeedBadge"), true)
+	_expect_bool("HUD.tscn declares badge text 种", hud_scene.contains("text = \"种\""), true)
+	_expect_bool("HUD.tscn keeps layer 10", hud_scene.contains("layer = 10"), true)
+	_expect_bool("HUD.tscn declares slot 92x92 minimum size", hud_scene.contains("custom_minimum_size = Vector2(92, 92)"), true)
+	_expect_bool("HUD.tscn declares ItemBar separation 10", hud_scene.contains("theme_override_constants/separation = 10"), true)
+	_expect_bool("ItemIcon3D.gd declares ITEM_CONFIGS", icon_script.contains("ITEM_CONFIGS"), true)
+	_expect_bool("ShopPanel.gd exposes read-only APIs", shop_script.contains("func get_item_button") and shop_script.contains("func get_item_state") and shop_script.contains("func get_item_text"), true)
+	_expect_bool("ShopPanel.gd has no old inventory-panel mutex method", shop_script.contains(OLD_INVENTORY_PANEL_SNAKE) == false, true)
+
+	# 5) 旧物品栏面板文件已删除（脚本/场景/目录内均无）
+	_expect_bool("old inventory panel script file removed", not FileAccess.file_exists("res://Scripts/ui/" + OLD_INVENTORY_PANEL_CAMEL + ".gd"), true)
+	_expect_bool("old inventory panel scene file removed", not FileAccess.file_exists("res://Scenes/UI/" + OLD_INVENTORY_PANEL_CAMEL + ".tscn"), true)
+	for dir_path in ["res://Scripts/ui", "res://Scenes/UI"]:
+		var dir := DirAccess.open(dir_path)
+		var name_hits: Array[String] = []
+		if dir != null:
+			for file_name in dir.get_files():
+				if file_name.contains(OLD_INVENTORY_PANEL_CAMEL):
+					name_hits.append(file_name)
+		_expect_bool("no old inventory panel file in " + dir_path, name_hits.is_empty(), true)
+
+	# 6) InputMap：新动作/键位存在；旧动作删除
+	var required_actions: Array[String] = [
+		"move_forward", "move_backward", "move_left", "move_right", "sprint", "jump",
+		"interact", "tool_use", "restart",
+		"hotbar_1", "hotbar_2", "hotbar_3", "hotbar_4", "hotbar_5",
+		"drop_item", "deliver",
+	]
+	for action in required_actions:
+		_expect_bool("InputMap has action " + action, InputMap.has_action(action), true)
+	_expect_bool("InputMap removed old seed-cycle action", InputMap.has_action(OLD_ACTION_SEED_CYCLE), false)
+	_expect_bool("InputMap removed old fertilizer action", InputMap.has_action(OLD_ACTION_FERTILIZE), false)
+	_expect_bool("InputMap removed old inventory action", InputMap.has_action(OLD_ACTION_INVENTORY), false)
+	_expect_bool("drop_item bound to Q (physical 81)", _action_has_physical_key("drop_item", KEY_Q), true)
+	_expect_bool("deliver bound to F (physical 70)", _action_has_physical_key("deliver", KEY_F), true)
+	_expect_bool("interact bound to E (physical 69)", _action_has_physical_key("interact", KEY_E), true)
+	_expect_bool("restart bound to R (physical 82)", _action_has_physical_key("restart", KEY_R), true)
+	for slot in range(1, 6):
+		_expect_bool("hotbar_%d bound to key %d" % [slot, 48 + slot], _action_has_physical_key("hotbar_%d" % slot, KEY_0 + slot), true)
+
+	# 7) project.godot：新动作存在、旧动作与旧物品栏键位绑定不存在
+	var project_text := FileAccess.get_file_as_string("res://project.godot")
+	_expect_bool("project.godot readable", project_text != "", true)
+	_expect_bool("project.godot declares drop_item", project_text.contains("drop_item={"), true)
+	_expect_bool("project.godot declares deliver", project_text.contains("deliver={"), true)
+	_expect_bool("project.godot declares hotbar_5", project_text.contains("hotbar_5={"), true)
+	_expect_bool("project.godot drops old seed-cycle action", not project_text.contains(OLD_ACTION_SEED_CYCLE + "="), true)
+	_expect_bool("project.godot drops old fertilizer action", not project_text.contains(OLD_ACTION_FERTILIZE + "="), true)
+	_expect_bool("project.godot drops old inventory action", not project_text.contains(OLD_ACTION_INVENTORY + "="), true)
+	_expect_bool("project.godot binds no key to Tab", not project_text.contains(str(KEY_TAB)), true)
+
+	await get_tree().process_frame
+
+
+# ================================================================ 工具函数
+
+func _slot_node(slot: int, child: String) -> Node:
+	return _hud.get_node_or_null("Root/ItemBar/ItemSlot%d/%s" % [slot, child])
+
+
+func _hud_slot(slot: int) -> Panel:
+	return _hud.get_node_or_null("Root/ItemBar/ItemSlot%d" % slot) as Panel
+
+
+func _icon_node(slot: int) -> Control:
+	return _hud.get_node_or_null("Root/ItemBar/ItemSlot%d/Icon" % slot) as Control
+
+
+func _state(slot: int) -> Dictionary:
+	return _hud.call("get_item_slot_state", slot) as Dictionary
+
+
+func _slot_style(slot: int) -> StyleBoxFlat:
+	var slot_node := _hud_slot(slot)
+	if slot_node == null:
 		return null
-	return slot.get_theme_stylebox("panel") as StyleBoxFlat
+	return slot_node.get_theme_stylebox("panel") as StyleBoxFlat
 
 
-func _seed_slot_style() -> StyleBoxFlat:
-	var slot := _hud.get_node_or_null("Root/SeedBar/SeedSlot") as Panel
-	if slot == null:
-		return null
-	return slot.get_theme_stylebox("panel") as StyleBoxFlat
+func _config_path(item_id: String) -> String:
+	var configs: Dictionary = ICON_SCRIPT.ITEM_CONFIGS
+	return str((configs.get(item_id, {}) as Dictionary).get("path", ""))
 
 
 func _model_expected(item_id: String) -> bool:
-	var configs: Dictionary = ICON_SCRIPT.ITEM_CONFIGS
-	if not configs.has(item_id):
+	var path := _config_path(item_id)
+	if path.is_empty():
 		return false
-	return ResourceLoader.exists(str((configs[item_id] as Dictionary).get("path", "")))
+	return ResourceLoader.exists(path)
 
 
-## 预期 SubViewport 数：按模型存在性（fallback 不建 SubViewport）；本机 Assets 齐全时即道具数
-func _expected_viewports(item_ids: Array) -> int:
-	var count := 0
-	for item_id in item_ids:
-		if _model_expected(str(item_id)):
-			count += 1
-	return count
+func _press_shop_button(item_id: String) -> void:
+	var button := _shop.call("get_item_button", item_id) as Button
+	_expect_bool("shop button exists for " + item_id, button != null, true)
+	if button != null:
+		button.pressed.emit()
 
 
-## 当前 HUD 下已创建的 ItemIcon3D 节点数（懒加载进度；不依赖模型是否存在）
+func _action_has_physical_key(action: String, keycode: int) -> bool:
+	if not InputMap.has_action(action):
+		return false
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			var key_event := event as InputEventKey
+			if key_event.physical_keycode == keycode or key_event.keycode == keycode:
+				return true
+	return false
+
+
+func _has_playing_animation(root: Node) -> bool:
+	for node in root.find_children("*", "AnimationPlayer", true, false):
+		if (node as AnimationPlayer).is_playing():
+			return true
+	return false
+
+
 func _count_icons(root: Node) -> int:
 	var count := 0
 	for node in root.find_children("*", "Control", true, false):
 		if node.get_script() == ICON_SCRIPT:
 			count += 1
 	return count
-
-
-## HUD 内图标通用属性：ItemIcon3D 脚本；has_model/is_fallback/SubViewport/Fallback 可见性与模型存在性一致；
-## 正常模型的 SubViewport 透明/独立世界/非每帧更新（fallback 无 SubViewport——干净 clone 无 Assets 也通过）
-func _expect_icon_node(icon: Control, label: String) -> void:
-	_expect_bool(label + ": is ItemIcon3D script", icon.get_script() == ICON_SCRIPT, true)
-	var item_id := str(icon.call("get_item_id"))
-	var expect_model := _model_expected(item_id)
-	_expect_bool(label + ": has_model matches model presence", bool(icon.call("has_model")), expect_model)
-	_expect_bool(label + ": is_fallback matches model presence", bool(icon.call("is_fallback")), not expect_model)
-	var viewport = icon.call("get_subviewport")
-	_expect_bool(label + ": SubViewport presence matches model presence", (viewport != null), expect_model)
-	if viewport is SubViewport:
-		_expect_bool(label + ": transparent_bg", (viewport as SubViewport).transparent_bg, true)
-		_expect_bool(label + ": own_world_3d", (viewport as SubViewport).own_world_3d, true)
-		_expect_bool(label + ": render_target not UPDATE_ALWAYS", (viewport as SubViewport).render_target_update_mode != SubViewport.UPDATE_ALWAYS, true)
-	var fallback := icon.get_node_or_null("Fallback") as Control
-	_expect_bool(label + ": Fallback node exists", fallback != null, true)
-	if fallback != null:
-		_expect_bool(label + ": Fallback visibility matches fallback state", fallback.visible == (not expect_model), true)
-
-
-func _collect_label_text(root: Node) -> String:
-	var parts: Array[String] = []
-	if root is Label:
-		parts.append((root as Label).text)
-	for node in root.find_children("*", "Label", true, false):
-		parts.append((node as Label).text)
-	return "\n".join(parts)
 
 
 func _count_subviewports(root: Node) -> int:
@@ -1313,7 +1824,7 @@ func _subviewport_ids(root: Node) -> Array:
 	return ids
 
 
-func _hud_icon_instance_ids(root: Node) -> Array:
+func _icon_instance_ids(root: Node) -> Array:
 	var ids: Array = []
 	for node in root.find_children("*", "Control", true, false):
 		if node.get_script() == ICON_SCRIPT:
@@ -1322,27 +1833,47 @@ func _hud_icon_instance_ids(root: Node) -> Array:
 	return ids
 
 
-func _collect_files(root_dir: String, ext: String, skip_dirs: Array = []) -> Dictionary:
-	var out: Dictionary = {}
-	_walk_dir(root_dir, ext, skip_dirs, out)
-	return out
+func _collect_label_text(root: Node) -> String:
+	var parts: Array[String] = []
+	if root is Label:
+		parts.append((root as Label).text)
+	for node in root.find_children("*", "Label", true, false):
+		parts.append((node as Label).text)
+	return "\n".join(parts)
 
 
-func _walk_dir(dir_path: String, ext: String, skip_dirs: Array, out: Dictionary) -> void:
-	var dir := DirAccess.open(dir_path)
-	if dir == null:
-		return
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		if dir.current_is_dir():
-			if not skip_dirs.has(entry) and not entry.begins_with("."):
-				_walk_dir(dir_path.path_join(entry), ext, skip_dirs, out)
-		elif entry.ends_with(ext):
-			var path := dir_path.path_join(entry)
-			out[path] = FileAccess.get_file_as_string(path)
-		entry = dir.get_next()
-	dir.list_dir_end()
+func _scan_offenders(text: String, tokens: Array) -> Array[String]:
+	var offenders: Array[String] = []
+	for token in tokens:
+		if text.contains(str(token)):
+			offenders.append(str(token))
+	return offenders
+
+
+func _expect_mouse_ignore(label: String, root: Node = null) -> void:
+	var host: Node = root if root != null else _hud
+	var bad: Array[String] = []
+	for node in host.find_children("*", "Control", true, false):
+		if (node as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			bad.append(str(host.get_path_to(node)))
+	_expect_bool(label + " " + ",".join(bad), bad.is_empty(), true)
+
+
+func _expect_config(label: String, cfg: Dictionary, expected: Dictionary) -> void:
+	_expect_str(label + " path", str(cfg.get("path", "")), str(expected["path"]))
+	_expect_float(label + " yaw", float(cfg.get("yaw", 0.0)), float(expected["yaw"]), 0.0001)
+	_expect_float(label + " pitch", float(cfg.get("pitch", 0.0)), float(expected["pitch"]), 0.0001)
+	_expect_float(label + " roll", float(cfg.get("roll", 0.0)), float(expected["roll"]), 0.0001)
+	_expect_float(label + " fill", float(cfg.get("fill", 0.0)), float(expected["fill"]), 0.0001)
+	_expect_float(label + " exposure", float(cfg.get("exposure", 0.0)), float(expected["exposure"]), 0.0001)
+	_expect_str(label + " symbol", str(cfg.get("symbol", "")), str(expected["symbol"]))
+
+
+func _expect_rect(label: String, actual: Rect2, expected: Rect2, tolerance: float = 0.6) -> void:
+	var ok := absf(actual.position.x - expected.position.x) <= tolerance and absf(actual.position.y - expected.position.y) <= tolerance and absf(actual.size.x - expected.size.x) <= tolerance and absf(actual.size.y - expected.size.y) <= tolerance
+	if not ok:
+		_failed = true
+	print("[m5_hud_test] %s %s: %s (expected %s)" % ["OK  " if ok else "FAIL", label, str(actual), str(expected)])
 
 
 func _expect_bool(label: String, actual: bool, expected: bool) -> void:
@@ -1366,15 +1897,8 @@ func _expect_str(label: String, actual: String, expected: String) -> void:
 	print("[m5_hud_test] %s %s: %s (expected %s)" % ["OK  " if ok else "FAIL", label, actual, expected])
 
 
-func _expect_contains(label: String, actual: String, expected_part: String) -> void:
-	var ok := actual.contains(expected_part)
-	if not ok:
-		_failed = true
-	print("[m5_hud_test] %s %s: \"%s\" contains \"%s\"" % ["OK  " if ok else "FAIL", label, actual, expected_part])
-
-
-func _expect(label: String, actual: float, expected: float, tolerance: float) -> void:
+func _expect_float(label: String, actual: float, expected: float, tolerance: float) -> void:
 	var ok := absf(actual - expected) <= tolerance
 	if not ok:
 		_failed = true
-	print("[m5_hud_test] %s %s: %.3f (expected %.3f +- %.3f)" % ["OK  " if ok else "FAIL", label, actual, expected, tolerance])
+	print("[m5_hud_test] %s %s: %.4f (expected %.4f +- %.4f)" % ["OK  " if ok else "FAIL", label, actual, expected, tolerance])

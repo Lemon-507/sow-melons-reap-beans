@@ -1,44 +1,64 @@
 extends Node
-## D-019 南瓜 / 套种 / 强化萝卜怪 / 强化核心 专项回归测试（D-023 适配解锁/术语；D-024 适配 HUD 旧种子信息断言；数值断言不变）
+## D-025 南瓜 / 套种 / 强化萝卜怪 / 强化核心 专项回归测试（M3）
 ##
-## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
-##          -Scene res://Tests/m3_coplant_test.tscn -Frames 900 -NoImport
+## 运行（唯一日志）：
+##   cmd /c "set APPDATA=%CD%\.engine_data&& tools\engine\godot.exe --headless --path . --quit-after 1200 --scene res://Tests/m3_coplant_test.tscn --log-file logs\owner_m3_coplant_test.log"
 ##
-## 覆盖：
-## 1) 胡萝卜 10s 成熟 / 15s 预警 / 20s 萝卜怪；缺水 12.5s。
-## 2) 南瓜 15s 成熟后长期保持 MATURE、永不变异；E 收获按品质结算（care 80→82、100→90）；收获后清空。
-## 3) 南瓜地 / 胡萝卜地选错种子的拒绝文案与不消耗种子。
-## 4) 南瓜未成熟时套种胡萝卜：消耗 1 胡萝卜种子、进度保留；15s 直接预警（无成熟期）；
-##    预警期 E 无效（不可采收）；20s 生成强化萝卜怪（HP 200）；两株一起消失；击杀掉强化核心并清空。
-## 5) 强化怪数值：HP 200 / 伤害 20 / 移速 2.6 / 攻击距离 1.5 / 冷却 1.0 / 击退 0（红线，不改）。
-## 6) 击杀：强化怪掉强化核心（基础 300 按品质 450@care100）；普通怪掉基础核心（基础 100 → 136@care80）；地块清空。
-## 7) 基础核心 / 强化核心库存分开（add/count/total/consume/recycle）；步枪只认基础核心；
-##    仪式只消耗强化核心、基础核心不能顶替；获得/消耗核心不清解锁。
-## 8) 混种体水/肥/虫/品质共享；套种不重置已有进度与照料；害虫只算一份。
-## 9) 预警期不可采收只限混种体：普通胡萝卜预警期仍可按 E 早收 45。
-## 10) 套种时机不影响总时长（立即套种 vs 8s 套种，均 20s 出强化怪）。
-## 11) 关键提示/自动售货机/阿豆交付/HUD 文案含 套种/混种/强化萝卜怪/强化核心/基础核心/胡萝卜/南瓜；
-##     D-024：HUD 操作行含「Tab 物品栏」、无旧 M1 占位文案与旧核心术语（旧种子信息文本已删除，工具栏/种子栏结构见 m5_hud_test）；
-##     无旧术语“普通核心 / 商店”；F 是唯一交付入口（无 DialoguePanel）。
-## 12) 自动售货机/经济（D-023）：胡萝卜种子 20、南瓜种子 30、肥料 10；南瓜种子←基础核心、霸主种子←强化核心解锁；
-##     开局锁定；卖核心仍解锁；重置重锁并清空三类种子与两类核心。
+## D-025 新口径（对照 Tests/_tmp/D025_TEST_PLAN.md §4）：
+## - 种植/套种 = 先选中种子再按左键（PlayerTool 左键入口或直接 Plot.use_seed）；E 只收获（成熟/预警胡萝卜、成熟南瓜），
+##   其余状态只提示；失败/拒绝不消耗种子。
+## - 作物收获变物品（胡萝卜 45；南瓜按品质 80→82、100→90）入 5 格物品栏；金币经 F 交付（PlayerTool.debug_deliver，
+##   阿豆在 2.8m 内；或直接 deliver_selected_item）才增加；只卖作物不置蘑菇标记、不触组 1。
+## - 套种全流程数值断言全部保留：混种不可收获；15s 预警；20s 强化萝卜怪（HP 200 / 伤 20 / 速 2.6 / 距 1.5 / 冷却 1.0 /
+##   击退 0）；掉强化核心（300 基价，care 100→450）；普通怪掉基础核心（100 基价，care 80→136）；核心改为 E 拾取。
+## - 核心用途：步枪购买消耗物品栏内最低价值基础核心（不消耗强化核心）；霸主仪式只认强化核心（选中后左键投喂），
+##   基础核心不能顶替、E 绝不推进；阶段顺序错误/未选中对应物时不消耗。
+## - 提示/商店/阿豆/HUD 关键词适配 D-025；删除旧 Tab / 旧种子库存 / 旧核心库存 / 旧面板相关断言。
 ## 随机性控制：涉及精确 care/价值的用例先清除虫害（或怪物出现时地块自动清虫）后再断言，避免 flaky。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const BOSS_PLOT_SCENE := preload("res://Scenes/Props/BossPlot.tscn")
 const GUIDE_NPC_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
-const INVENTORY_SCENE := preload("res://Scenes/UI/InventoryPanel.tscn")
+const PLAYER_SCENE := preload("res://Scenes/Player/Player.tscn")
 const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
 const CARROT: CropData = preload("res://Resources/Crops/carrot.tres")
 const PUMPKIN: CropData = preload("res://Resources/Crops/pumpkin.tres")
 
+## 玩家站在地面高度（胶囊中心 y≈0.9，与 Level01 一致）；左键近场地块 1.2m、远场 4.0m
+const PLAYER_HOME := Vector3(0.0, 0.9, 0.0)
+const GUIDE_POS := Vector3(0.0, 0.0, 0.6)
+const NEAR_POS := Vector3(0.0, 0.0, 1.2)
+const FAR_POS := Vector3(0.0, 0.0, 4.0)
+const EMPTY_PROMPT := "空地：选中种子后按左键种植"
+const CARROT_PLANT_TOAST := "种下 胡萝卜（10 秒成熟；5 秒窗口内可早收 45 金，否则变异）"
+const PUMPKIN_PLANT_TOAST := "种下 南瓜（15 秒成熟；未成熟时选中胡萝卜种子按左键可套种）"
+const CO_PLANT_TOAST := "套种胡萝卜成功：混种后不可收获，成熟将直接异变为强化萝卜怪"
+const CARROT_HARVEST_TOAST := "提前收割 胡萝卜：价值 45 金（已放入物品栏）"
+const PUMPKIN_HARVEST_TOAST_CARE80 := "收获 南瓜：价值 82 金 · 品质 80（已放入物品栏）"
+const PUMPKIN_HARVEST_TOAST_CARE100 := "收获 南瓜：价值 90 金 · 品质 100（已放入物品栏）"
+const CONTROLS_TEXT := "WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付"
+
 var _failed: bool = false
 var _hud: Node = null
+var _player: Node3D = null
+var _player_tool: Node = null
+var _guide: Node3D = null
+var _plots: Array[Node] = []
+var _boss_plots: Array[Node] = []
 
 
 func _ready() -> void:
 	_hud = HUD_SCENE.instantiate()
 	add_child(_hud)
+	_player = PLAYER_SCENE.instantiate() as Node3D
+	add_child(_player)
+	_player.global_position = PLAYER_HOME
+	_player.set_physics_process(false)
+	_player_tool = _player.get_node("PlayerTool")
+	_guide = GUIDE_NPC_SCENE.instantiate() as Node3D
+	add_child(_guide)
+	_guide.global_position = GUIDE_POS
+
 	_test_carrot_timeline()
 	_test_pumpkin_logic()
 	_test_plant_rejections()
@@ -49,11 +69,13 @@ func _ready() -> void:
 	_test_core_inventory_and_usage()
 	_test_shop_and_reset()
 	await _test_prompt_keywords()
+
+	_cleanup()
 	print("[m3_coplant_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
 
-# ================================================================ 1) 胡萝卜时间线
+# ================================================================ 1) 胡萝卜时间线（纯逻辑，不变）
 
 func _test_carrot_timeline() -> void:
 	var g := CropGrowth.new()
@@ -91,7 +113,7 @@ func _test_carrot_timeline() -> void:
 	_expect_bool("dry carrot watered_ok false", dry.watered_ok, false)
 
 
-# ================================================================ 2) 南瓜纯逻辑
+# ================================================================ 2) 南瓜纯逻辑（不变）
 
 func _test_pumpkin_logic() -> void:
 	_expect_str("pumpkin id", PUMPKIN.id, "pumpkin")
@@ -140,64 +162,98 @@ func _test_pumpkin_logic() -> void:
 	_expect_state("pumpkin empty after care100 harvest", g2, CropGrowth.State.EMPTY)
 
 
-# ================================================================ 3) 种植 / 套种拒绝
+# ================================================================ 3) 种植 / 套种拒绝（选中种子 + 左键 / use_seed；失败不消耗）
 
 func _test_plant_rejections() -> void:
-	_fresh_run(2, 2, 5)
-	# 南瓜地：先种南瓜
-	RunState.selected_seed_id = "pumpkin"
-	var pumpkin_plot := _new_plot()
-	pumpkin_plot.interact(null)
-	_expect_int("pumpkin seed consumed", RunState.seed_count("pumpkin"), 1)
-	_expect_contains("pumpkin prompt", pumpkin_plot.get_prompt(null), "南瓜")
-
-	# 南瓜 + 选中南瓜 → 拒绝
-	RunState.selected_seed_id = "pumpkin"
-	pumpkin_plot.interact(null)
-	_expect_contains("pumpkin on pumpkin rejected", _toast_text(), "南瓜不能叠种南瓜")
-	_expect_int("pumpkin stock unchanged", RunState.seed_count("pumpkin"), 1)
+	# ---- 南瓜地：直接 use_seed 种南瓜；南瓜+南瓜拒绝、参数不一致拒绝（均不消耗） ----
+	_fresh_run(["pumpkin_seed", "pumpkin_seed", "carrot_seed"])
+	var pumpkin_plot := _new_plot(FAR_POS)
+	RunState.select_slot(0)
+	_expect_str("use_seed plants pumpkin", str(pumpkin_plot.use_seed("pumpkin_seed")), PUMPKIN_PLANT_TOAST)
+	_expect_int("pumpkin seed consumed", RunState.get_item_count("pumpkin_seed"), 1)
+	_expect_int("selected after pumpkin plant", RunState.get_selected_slot(), 1)
+	_expect_contains("pumpkin prompt", str(pumpkin_plot.get_prompt(null)), "南瓜")
+	_expect_contains("pumpkin prompt without carrot selected", str(pumpkin_plot.get_prompt(null)), "选中胡萝卜种子按左键可套种")
+	# 南瓜 + 选中南瓜 → 拒绝（不消耗）
+	_expect_str("pumpkin on pumpkin rejected", str(pumpkin_plot.use_seed("pumpkin_seed")), "南瓜不能叠种南瓜（选中胡萝卜种子按左键可套种）")
+	_expect_int("pumpkin seed unchanged after reject", RunState.get_item_count("pumpkin_seed"), 1)
 	_expect_bool("pumpkin plot not mixed", bool(pumpkin_plot.get_visual_state()["mixed"]), false)
+	# 选中物与参数不一致 → 拒绝（不消耗）
+	_expect_str("mismatched seed rejected", str(pumpkin_plot.use_seed("carrot_seed")), "现在不能种植")
+	_expect_int("carrot seed unchanged after mismatch", RunState.get_item_count("carrot_seed"), 1)
 
-	# 南瓜 + 选中胡萝卜但无种子 → 提示买胡萝卜种子
-	RunState.seed_stock["carrot"] = 0
-	RunState.selected_seed_id = "carrot"
-	pumpkin_plot.interact(null)
-	_expect_contains("co-plant needs carrot seed", _toast_text(), "胡萝卜种子")
-	_expect_bool("pumpkin plot still not mixed", bool(pumpkin_plot.get_visual_state()["mixed"]), false)
+	# ---- 胡萝卜地：左键路径（PlayerTool）种植；胡萝卜+胡萝卜 / 胡萝卜+南瓜拒绝（均不消耗）；E 不种植 ----
+	_fresh_run(["carrot_seed", "carrot_seed", "pumpkin_seed"])
+	var carrot_plot := _new_plot(NEAR_POS)
+	RunState.select_slot(0)
+	_clear_toast()
+	var used: bool = bool(_player_tool.call("debug_use_tool"))
+	_expect_bool("left click plants carrot", used, true)
+	_expect_str("left click carrot toast", _toast(), CARROT_PLANT_TOAST)
+	_expect_int("carrot seed consumed by left click", RunState.get_item_count("carrot_seed"), 1)
+	_expect_int("selected after carrot left click", RunState.get_selected_slot(), 1)
+	_expect_contains("carrot prompt after left click", str(carrot_plot.get_prompt(null)), "胡萝卜")
 
-	# 胡萝卜地：先种胡萝卜
-	RunState.seed_stock["carrot"] = 2
-	RunState.selected_seed_id = "carrot"
-	var carrot_plot := _new_plot()
-	carrot_plot.interact(null)
-	_expect_int("carrot seed consumed", RunState.seed_count("carrot"), 1)
-	_expect_contains("carrot prompt", carrot_plot.get_prompt(null), "胡萝卜")
+	# 胡萝卜地 + 选中胡萝卜（左键）→ 拒绝（不消耗）
+	_clear_toast()
+	_player_tool.call("debug_use_tool")
+	_expect_str("carrot on carrot rejected", _toast(), "胡萝卜不能叠种胡萝卜")
+	_expect_int("carrot seed unchanged after double reject", RunState.get_item_count("carrot_seed"), 1)
 
-	# 胡萝卜地 + 选中南瓜 → 拒绝（不消耗种子）
-	RunState.selected_seed_id = "pumpkin"
-	carrot_plot.interact(null)
-	_expect_contains("pumpkin on carrot rejected", _toast_text(), "只能先种南瓜，再在南瓜未成熟时套种胡萝卜")
-	_expect_int("pumpkin stock unchanged", RunState.seed_count("pumpkin"), 1)
-	_expect_int("carrot stock unchanged after reject", RunState.seed_count("carrot"), 1)
-
-	# 胡萝卜地 + 选中胡萝卜 → 拒绝（不消耗种子）
-	RunState.selected_seed_id = "carrot"
-	carrot_plot.interact(null)
-	_expect_contains("carrot on carrot rejected", _toast_text(), "胡萝卜不能叠种胡萝卜")
-	_expect_int("carrot stock unchanged after double reject", RunState.seed_count("carrot"), 1)
+	# 胡萝卜地 + 选中南瓜（左键）→ 拒绝（不消耗）
+	RunState.select_slot(2)
+	_clear_toast()
+	_player_tool.call("debug_use_tool")
+	_expect_str("pumpkin on carrot rejected", _toast(), "只能先种南瓜，再在南瓜未成熟时套种胡萝卜")
+	_expect_int("pumpkin seed unchanged after reject", RunState.get_item_count("pumpkin_seed"), 1)
+	_expect_int("carrot seed unchanged after pumpkin reject", RunState.get_item_count("carrot_seed"), 1)
 	_expect_bool("carrot plot not mixed", bool(carrot_plot.get_visual_state()["mixed"]), false)
 
+	# 成长中胡萝卜按 E：只提示，不种植/不套种/不消耗/不收获
+	var carrot_crop := carrot_plot.get("_crop") as CropGrowth
+	var growth_prompt: String = str(carrot_plot.get_prompt(null))
+	_clear_toast()
+	carrot_plot.interact(null)
+	_expect_str("E on growing carrot toasts prompt only", _toast(), growth_prompt)
+	_expect_state("E on growing carrot keeps state", carrot_crop, CropGrowth.State.GERMINATING)
+	_expect_int("E on growing carrot consumes no carrot seed", RunState.get_item_count("carrot_seed"), 1)
+	_expect_int("E on growing carrot consumes no pumpkin seed", RunState.get_item_count("pumpkin_seed"), 1)
+	_expect_int("E on growing carrot harvests nothing", RunState.get_item_count("carrot"), 0)
+	_expect_int("E on growing carrot adds no gold", RunState.gold, 0)
 
-# ================================================================ 4) 套种全流程
+
+# ================================================================ 4) 套种全流程（选中/左键 → 混种 → 强化怪 → 强化核心 E 拾取）
 
 func _test_co_plant_flow() -> void:
-	_fresh_run(2, 2, 5)
-	RunState.selected_seed_id = "pumpkin"
-	var plot := _new_plot()
-	plot.interact(null)  # 0s 种南瓜
-	_expect_bool("water pumpkin", plot.water_crop().contains("1/1"), true)
-	_expect_bool("fert pumpkin 1", plot.fertilize_crop().begins_with("施肥 +15"), true)
-	_expect_bool("fert pumpkin 2", plot.fertilize_crop().begins_with("施肥 +15"), true)
+	# ============ A) 混种体全流程（care 100 → 强化核心 450） ============
+	_fresh_run(["pumpkin_seed", "carrot_seed", "pumpkin_seed", "carrot_seed", "fertilizer"])
+	var plot := _new_plot(NEAR_POS)
+	RunState.select_slot(0)
+
+	# 左键种南瓜：消耗 slot0 南瓜种子，自动选中 slot1 胡萝卜种子；提示“左键套种胡萝卜”
+	_clear_toast()
+	var used: bool = bool(_player_tool.call("debug_use_tool"))
+	_expect_bool("left click plants pumpkin", used, true)
+	_expect_str("pumpkin plant toast via left click", _toast(), PUMPKIN_PLANT_TOAST)
+	_expect_int("pumpkin seed consumed", RunState.get_item_count("pumpkin_seed"), 1)
+	_expect_int("selected after pumpkin plant (carrot seed)", RunState.get_selected_slot(), 1)
+	_expect_contains("growing pumpkin prompt with carrot selected", str(plot.get_prompt(null)), "左键套种胡萝卜")
+
+	# 补 1 个肥料到空槽 slot0；浇水 + 两次左键施肥（成功消耗选中肥料；自动选槽回绕）
+	_expect_int("extra fertilizer into slot0", RunState.add_item("fertilizer"), 0)
+	_expect_str("water pumpkin", plot.water_crop(), "浇水 +1 格（1/1）")
+	RunState.select_slot(4)
+	_clear_toast()
+	_player_tool.call("debug_use_tool")
+	_expect_str("fert pumpkin 1 via left click", _toast(), "施肥 +15 品质（1/2）")
+	_expect_int("fert 1 consumed one fertilizer", RunState.get_item_count("fertilizer"), 1)
+	_expect_int("fert 1 auto selects wrapped slot0", RunState.get_selected_slot(), 0)
+	_clear_toast()
+	_player_tool.call("debug_use_tool")
+	_expect_str("fert pumpkin 2 via left click", _toast(), "施肥 +15 品质（2/2）")
+	_expect_int("fert 2 consumed last fertilizer", RunState.get_item_count("fertilizer"), 0)
+	_expect_int("fert 2 auto selects next non-empty carrot seed", RunState.get_selected_slot(), 1)
+
 	var visual := plot.get_node("Visual")
 	var carrot_root := visual.get_node("CarrotRoot") as Node3D
 	var pumpkin_root := visual.get_node("PumpkinRoot") as Node3D
@@ -211,24 +267,28 @@ func _test_co_plant_flow() -> void:
 	var before: Dictionary = plot.get_visual_state()
 	_expect_str("before co-plant crop id", str(before["crop_id"]), "pumpkin")
 	_expect_bool("before co-plant not mixed", bool(before["mixed"]), false)
-	var progress_before := float(before["progress"])
+	var progress_before: float = float(before["progress"])
 	_expect_bool("progress advanced before co-plant", progress_before > 0.3, true)
 
-	# 套种（选中胡萝卜，消耗 1 个）
-	var carrot_before := RunState.seed_count("carrot")
-	var pumpkin_before := RunState.seed_count("pumpkin")
-	RunState.selected_seed_id = "carrot"
-	plot.interact(null)
-	_expect_int("co-plant consumes 1 carrot seed", RunState.seed_count("carrot"), carrot_before - 1)
-	_expect_int("co-plant keeps pumpkin stock", RunState.seed_count("pumpkin"), pumpkin_before)
+	# 左键套种：选中胡萝卜种子（slot1）→ PlayerTool 左键 → Plot.use_seed → 消耗 1 个胡萝卜种子
+	_expect_int("selected carrot seed before co-plant", RunState.get_selected_slot(), 1)
+	_expect_contains("prompt advertises left click co-plant", str(plot.get_prompt(null)), "左键套种胡萝卜")
+	var carrot_before: int = RunState.get_item_count("carrot_seed")
+	var pumpkin_before: int = RunState.get_item_count("pumpkin_seed")
+	_clear_toast()
+	used = bool(_player_tool.call("debug_use_tool"))
+	_expect_bool("left click co-plant handled", used, true)
+	_expect_int("co-plant consumes 1 carrot seed", RunState.get_item_count("carrot_seed"), carrot_before - 1)
+	_expect_int("co-plant keeps pumpkin stock", RunState.get_item_count("pumpkin_seed"), pumpkin_before)
+	_expect_str("co-plant toast (D-025)", _toast(), CO_PLANT_TOAST)
+	_expect_contains("co-plant toast not harvestable", _toast(), "不可收获")
+	_expect_contains("co-plant toast elite", _toast(), "强化萝卜怪")
+	_expect_int("co-plant auto selects next non-empty (pumpkin seed)", RunState.get_selected_slot(), 2)
 	var after: Dictionary = plot.get_visual_state()
 	_expect_bool("after co-plant mixed", bool(after["mixed"]), true)
 	_expect_str("crop id stays pumpkin", str(after["crop_id"]), "pumpkin")
 	_expect_bool("co-plant keeps progress", is_equal_approx(float(after["progress"]), progress_before), true)
-	_expect_contains("co-plant toast", _toast_text(), "混种")
-	_expect_contains("co-plant toast not harvestable", _toast_text(), "不可收获")
-	_expect_contains("co-plant toast elite", _toast_text(), "强化萝卜怪")
-	# 混种后两株都显示（等两帧让视觉层 _process 读到 mixed 状态）
+	# 混种后两株都显示（等两帧让视觉层读到 mixed 状态）
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_expect_bool("mixed shows both roots", carrot_root.visible and pumpkin_root.visible, true)
@@ -240,19 +300,27 @@ func _test_co_plant_flow() -> void:
 	_expect_contains("mixed status pumpkin", status, "南瓜")
 	_expect_contains("mixed status water", status, "水 1/1")
 	_expect_contains("mixed status fert", status, "肥 2/2")
-	_expect_bool("mixed second water rejected", plot.water_crop().contains("水量已够"), true)
-	_expect_bool("mixed third fert rejected", plot.fertilize_crop().begins_with("施肥已达上限"), true)
+	_expect_str("mixed second water rejected", plot.water_crop(), "水量已够（1/1）")
+	_expect_str("mixed third fert rejected", plot.fertilize_crop(), "施肥已达上限（2/2）")
 	var mixed_prompt: String = str(plot.get_prompt(null))
 	_expect_contains("mixed prompt", mixed_prompt, "混种")
 	_expect_contains("mixed prompt elite", mixed_prompt, "强化萝卜怪")
 	_expect_contains("mixed prompt no harvest", mixed_prompt, "不可采收")
 
-	# 成长中混种体 E 无效
-	var gold_before := RunState.gold
+	# 成长中混种体 E 无效（只提示）；不种植/不收获/不加金币
+	var gold_before: int = RunState.gold
+	_clear_toast()
 	plot.interact(null)
-	_expect_contains("mixed E during growing rejected", _toast_text(), "混种中")
-	_expect_int("mixed E growing no gold", RunState.gold, gold_before)
-	_expect_state("mixed still growing", crop, CropGrowth.State.GROWING)
+	_expect_contains("mixed E during growing only toasts", _toast(), "混种")
+	_expect_contains("mixed E growing toast no harvest", _toast(), "不可采收")
+	_expect_int("mixed E growing adds no gold", RunState.gold, gold_before)
+	_expect_int("mixed E growing adds no item", RunState.get_item_count("carrot") + RunState.get_item_count("pumpkin"), 0)
+	_expect_state("mixed still growing after E", crop, CropGrowth.State.GROWING)
+
+	# 混种体上再次 use_seed（选中胡萝卜种子 slot3）→ 拒绝且不消耗
+	RunState.select_slot(3)
+	_expect_str("mixed use_seed rejected", str(plot.use_seed("carrot_seed")), "现在不能种植")
+	_expect_int("mixed use_seed keeps carrot seed", RunState.get_item_count("carrot_seed"), 1)
 
 	# 到 15.2s：跳过成熟直接进入 5s 异变预警
 	plot.debug_advance(7.2)
@@ -262,14 +330,15 @@ func _test_co_plant_flow() -> void:
 	_expect_contains("mixed warning prompt", warning_prompt, "异变预警")
 	_expect_contains("mixed warning prompt elite", warning_prompt, "强化萝卜怪")
 	_expect_contains("mixed warning prompt no harvest", warning_prompt, "不可采收")
-	var warning_status: String = str(plot.get_crop_status_text())
-	_expect_contains("mixed warning status no harvest", warning_status, "不可采收")
+	_expect_contains("mixed warning status no harvest", str(plot.get_crop_status_text()), "不可采收")
 
-	# 预警期 E / 收获都不可用
+	# 预警期 E 不可用（只提示）；harvest_early 返回 0 且不改状态
 	gold_before = RunState.gold
+	_clear_toast()
 	plot.interact(null)
-	_expect_contains("mixed E during warning rejected", _toast_text(), "无法采收")
-	_expect_int("mixed E warning no gold", RunState.gold, gold_before)
+	_expect_contains("mixed E during warning only toasts", _toast(), "异变预警")
+	_expect_contains("mixed E warning toast no harvest", _toast(), "不可采收")
+	_expect_int("mixed E warning adds no gold", RunState.gold, gold_before)
 	_expect_state("mixed still warning after E", crop, CropGrowth.State.MUTATING)
 	_expect_int("mixed harvest_early during warning = 0", crop.harvest_early(), 0)
 	_expect_state("mixed still warning after harvest_early", crop, CropGrowth.State.MUTATING)
@@ -284,9 +353,8 @@ func _test_co_plant_flow() -> void:
 		_expect_str("elite monster kind", str(elite.get("kind")), "carrot_monster_elite")
 		_expect_int("elite monster hp", int(elite.call("get_hp")), 200)
 		_expect_int("elite monster max hp", int(elite.call("get_max_hp")), 200)
-		_expect_contains("elite spawn toast", _toast_text(), "强化萝卜怪")
-		_expect_contains("elite spawn toast core", _toast_text(), "强化核心")
-		# 强化怪数值表（只读脚本常量）
+		_expect_contains("elite spawn toast", _toast(), "强化萝卜怪")
+		_expect_contains("elite spawn toast core", _toast(), "强化核心")
 		var stats := _monster_stats()
 		var elite_stats: Dictionary = stats.get("carrot_monster_elite", {})
 		_expect_int("elite stats damage 20", int(elite_stats.get("damage", -1)), 20)
@@ -295,29 +363,44 @@ func _test_co_plant_flow() -> void:
 		_expect("elite stats cooldown 1.0", float(elite_stats.get("attack_cooldown", -1.0)), 1.0, 0.001)
 		_expect("elite stats knockback 0", float(elite_stats.get("knockback", -1.0)), 0.0, 0.001)
 
-		# 击杀：掉强化核心（基础 300，care 100 → 450），地块清空并清除混种标记
+		# 击杀：掉强化核心（基础 300，care 100 → 450），地块清空并清除混种标记；不直接加金币、不自动入包
 		var cores_before := get_tree().get_nodes_in_group("cores").size()
 		gold_before = RunState.gold
 		elite.call("take_damage", 9999)
-		_expect_contains("mixed plot cleared after kill", plot.get_prompt(null), "按 E 种下")
+		_expect_str("mixed plot cleared after kill", str(plot.get_prompt(null)), EMPTY_PROMPT)
 		var dead_state: Dictionary = plot.get_visual_state()
 		_expect_str("crop id cleared after kill", str(dead_state["crop_id"]), "")
 		_expect_bool("mixed cleared after kill", bool(dead_state["mixed"]), false)
 		var cores := get_tree().get_nodes_in_group("cores")
 		_expect_int("elite core dropped", cores.size(), cores_before + 1)
+		_expect_int("kill adds no gold directly", RunState.gold, gold_before)
+		_expect_int("core not auto added to inventory", RunState.get_item_count("elite_core"), 0)
 		if cores.size() > cores_before:
 			var core: Node = cores[cores.size() - 1]
 			_expect_str("dropped core kind elite", str(core.get("kind")), "elite")
 			_expect_int("elite core value care100 = 450", int(core.get("value")), 450)
-			_expect_contains("elite kill toast core", _toast_text(), "强化核心")
-		_expect_int("kill adds no gold directly", RunState.gold, gold_before)
+			_expect_contains("elite kill toast core", _toast(), "强化核心")
+			_expect_str("elite core prompt (E pickup)", str(core.call("get_prompt", _player)), "按 E 拾取 强化核心（价值 450 金）")
+			# E 拾取（核心不再自动入包）：进物品栏第一个空槽 slot0、保留价值、置强化核心标记/组 3
+			_clear_toast()
+			core.call("interact", _player)
+			_expect_int("elite core picked via E", RunState.get_item_count("elite_core"), 1)
+			_expect_str("elite core item id in slot0", str(RunState.get_slot(0).get("item_id", "")), "elite_core")
+			_expect_int("elite core kept value 450", int(RunState.get_slot(0).get("value", -1)), 450)
+			_expect_str("elite core pickup toast", _toast(), "拾取 强化核心（价值 450 金）")
+			_expect_bool("elite core sets guide flag", RunState.guide_elite_core_obtained, true)
+			_expect_int("guide group 3 after elite core", RunState.get_guide_group(), 3)
+			_expect_int("pickup keeps selected slot", RunState.get_selected_slot(), 3)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_expect_int("cores group empty after pickup", get_tree().get_nodes_in_group("cores").size(), 0)
 
-	# 普通胡萝卜 → 基础核心（基础 100；水达标 + 无虫 care 80 → 136）
-	_fresh_run(2, 1, 5)
-	RunState.selected_seed_id = "carrot"
-	var normal_plot := _new_plot()
-	normal_plot.interact(null)
-	normal_plot.water_crop()
+	# ============ B) 普通胡萝卜 → 基础核心（基础 100；水达标 + 无虫 care 80 → 136） ============
+	_fresh_run(["carrot_seed"])
+	var normal_plot := _new_plot(FAR_POS)
+	RunState.select_slot(0)
+	_expect_str("use_seed plants carrot", str(normal_plot.use_seed("carrot_seed")), CARROT_PLANT_TOAST)
+	_expect_str("water normal carrot", normal_plot.water_crop(), "浇水 +1 格（1/1）")
 	normal_plot.debug_advance(20.5)
 	var normal: Node = _find_monster(normal_plot)
 	_expect_bool("normal monster spawned", normal != null, true)
@@ -328,13 +411,24 @@ func _test_co_plant_flow() -> void:
 		normal.call("take_damage", 9999)
 		var cores2 := get_tree().get_nodes_in_group("cores")
 		_expect_int("normal core dropped", cores2.size(), cores_before2 + 1)
+		_expect_str("normal plot cleared after kill", str(normal_plot.get_prompt(null)), EMPTY_PROMPT)
 		if cores2.size() > cores_before2:
 			var core2: Node = cores2[cores2.size() - 1]
 			_expect_str("dropped core kind normal", str(core2.get("kind")), "normal")
 			_expect_int("normal core value care80 = 136", int(core2.get("value")), 136)
+			_expect_str("normal core prompt (E pickup)", str(core2.call("get_prompt", _player)), "按 E 拾取 基础核心（价值 136 金）")
+			core2.call("interact", _player)
+			_expect_int("base core picked via E", RunState.get_item_count("base_core"), 1)
+			_expect_int("base core kept value 136", int(RunState.get_slot(0).get("value", -1)), 136)
+			_expect_str("base core pickup toast", _toast(), "拾取 基础核心（价值 136 金）")
+			_expect_bool("base core sets guide flag", RunState.guide_base_core_obtained, true)
+			_expect_int("guide group 2 after base core", RunState.get_guide_group(), 2)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_expect_int("cores group empty after base pickup", get_tree().get_nodes_in_group("cores").size(), 0)
 
 
-# ================================================================ 5) 套种时机不影响总时长
+# ================================================================ 5) 套种时机不影响总时长（纯逻辑，不变）
 
 func _test_co_plant_timing() -> void:
 	# 立即套种（发芽期）
@@ -369,7 +463,7 @@ func _test_co_plant_timing() -> void:
 	_expect_str("delayed mixed monster kind", delayed.get_monster_kind(), "carrot_monster_elite")
 
 
-# ================================================================ 6) 共享照料（纯逻辑）
+# ================================================================ 6) 共享照料（纯逻辑，不变）
 
 func _test_shared_care() -> void:
 	var g := CropGrowth.new()
@@ -383,204 +477,329 @@ func _test_shared_care() -> void:
 	_expect_bool("co-plant ok", g.co_plant(CARROT), true)
 	_expect_int("mixed care preserved", g.compute_care_score(), 95)
 	_expect_bool("mixed progress preserved", is_equal_approx(g.get_progress(), progress_before), true)
-	# 肥 +15 且两株等效（同一 care）；上限 2 次
 	g.fertilize()
 	_expect_int("mixed care +15", g.compute_care_score(), 100)
 	_expect_bool("mixed third fertilize rejected", g.fertilize(), false)
-	# 虫害共享一份：-20（40+20+30+0 = 90）
 	g.add_pests(1)
 	_expect_int("mixed pest -20 once", g.compute_care_score(), 90)
 	g.remove_pest()
 	_expect_int("mixed pest cleared", g.compute_care_score(), 100)
-	# 水只加一份（第二份被拒）
 	_expect_bool("mixed second water rejected", g.water(), false)
 	_expect_int("mixed water units single", g.water_units, 1)
 
 
-# ================================================================ 7) 收获规则
+# ================================================================ 7) 收获规则：E 收获入物品栏、不加金币；F 交付才加金币
 
 func _test_harvest_rules() -> void:
-	# 普通胡萝卜单作：MUTATING 预警期仍可按 E 早收 45
-	_fresh_run(2, 2, 5)
-	RunState.selected_seed_id = "carrot"
-	var carrot_plot := _new_plot()
-	carrot_plot.interact(null)
-	carrot_plot.water_crop()
+	# ---- 普通胡萝卜单作：MUTATING 预警期仍可按 E 早收 45 → 入栏 → F 交付加金 ----
+	_fresh_run(["carrot_seed"])
+	var carrot_plot := _new_plot(FAR_POS)
+	RunState.select_slot(0)
+	_expect_str("use_seed plants carrot", str(carrot_plot.use_seed("carrot_seed")), CARROT_PLANT_TOAST)
+	_expect_str("water carrot", carrot_plot.water_crop(), "浇水 +1 格（1/1）")
 	carrot_plot.debug_advance(16.0)
 	var carrot_crop := carrot_plot.get("_crop") as CropGrowth
 	_expect_state("carrot in warning at 16s", carrot_crop, CropGrowth.State.MUTATING)
-	_expect_contains("carrot warning prompt has early harvest", carrot_plot.get_prompt(null), "提前收割")
-	var gold_before := RunState.gold
+	var carrot_prompt: String = str(carrot_plot.get_prompt(null))
+	_expect_contains("carrot warning prompt", carrot_prompt, "异变预警")
+	_expect_contains("carrot warning prompt E harvest", carrot_prompt, "按 E 收获")
+	_expect_contains("carrot warning prompt value", carrot_prompt, "价值 45 金")
+	_expect_bool("carrot warning prompt drops old E plant", not carrot_prompt.contains("按 E 种下"), true)
+	var gold_before: int = RunState.gold
+	_clear_toast()
 	carrot_plot.interact(null)
-	_expect_int("carrot warning early harvest +45", RunState.gold - gold_before, 45)
-	_expect_contains("carrot plot cleared after warning harvest", carrot_plot.get_prompt(null), "按 E 种下")
+	_expect_int("carrot warning early harvest adds no direct gold", RunState.gold, gold_before)
+	_expect_int("carrot warning early harvest into inventory", RunState.get_item_count("carrot"), 1)
+	_expect_int("carrot item value 45", int(RunState.get_slot(0).get("value", -1)), 45)
+	_expect_str("carrot harvest toast (D-025)", _toast(), CARROT_HARVEST_TOAST)
+	_expect_str("carrot plot cleared after warning harvest", str(carrot_plot.get_prompt(null)), EMPTY_PROMPT)
+	# F 交付（阿豆在 2.8m 内；选中槽 0 胡萝卜）→ 加 45 金；只卖作物不置蘑菇标记、不触组 1
+	_expect_int("carrot still selected slot 0", RunState.get_selected_slot(), 0)
+	_clear_toast()
+	var delivered: bool = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F deliver carrot handled", delivered, true)
+	_expect_int("F delivery adds carrot 45 gold", RunState.gold, 45)
+	_expect_str("F carrot delivery toast", _toast(), "交付 胡萝卜：+45 金（当前金币 45）")
+	_expect_bool("carrot slot cleared after F delivery", RunState.get_slot(0).is_empty(), true)
+	_expect_bool("selling carrot keeps mushroom flag false", RunState.guide_mushroom_delivered, false)
+	_expect_int("selling carrot keeps guide group 0", RunState.get_guide_group(), 0)
+	_expect_bool("F delivery does not pause", get_tree().paused, false)
 
-	# 南瓜单作 care 80：水达标 + 无虫（清虫）→ 82 金
-	_fresh_run(2, 2, 5)
-	RunState.selected_seed_id = "pumpkin"
-	var p80 := _new_plot()
-	p80.interact(null)
-	p80.water_crop()
+	# ---- 南瓜单作 care 80：水达标 + 无虫（清虫）→ 82 金 → 入栏 → F 交付 ----
+	_fresh_run(["pumpkin_seed"])
+	var p80 := _new_plot(FAR_POS)
+	RunState.select_slot(0)
+	_expect_str("use_seed plants pumpkin", str(p80.use_seed("pumpkin_seed")), PUMPKIN_PLANT_TOAST)
+	_expect_str("water p80", p80.water_crop(), "浇水 +1 格（1/1）")
 	p80.debug_advance(15.2)
 	p80.call("_clear_pests")
 	var p80_crop := p80.get("_crop") as CropGrowth
 	_expect_state("pumpkin mature at 15.2s", p80_crop, CropGrowth.State.MATURE)
 	_expect_int("pumpkin care 80 on plot", p80_crop.compute_care_score(), 80)
 	var mature_prompt: String = str(p80.get_prompt(null))
-	_expect_contains("mature pumpkin prompt harvest", mature_prompt, "按 E 收获")
-	_expect_contains("mature pumpkin prompt quality", mature_prompt, "品质 80")
+	_expect_str("mature pumpkin prompt (D-025)", mature_prompt, "南瓜：成熟可收获 100%  按 E 收获（品质 80，价值 82 金）")
 	_expect_bool("mature pumpkin prompt no co-plant", not mature_prompt.contains("套种"), true)
-	_expect_contains("mature pumpkin status", p80.get_crop_status_text(), "可收获")
+	_expect_bool("mature pumpkin prompt drops old E plant", not mature_prompt.contains("按 E 种下"), true)
+	var mature_status: String = str(p80.get_crop_status_text())
+	_expect_contains("mature pumpkin status harvest", mature_status, "可收获（品质 80，价值 82 金）")
+	_expect_bool("mature pumpkin status drops old wording", not mature_status.contains("按品质结算"), true)
 	gold_before = RunState.gold
+	_clear_toast()
 	p80.interact(null)
-	_expect_int("pumpkin E harvest care80 = 82", RunState.gold - gold_before, 82)
-	_expect_contains("pumpkin plot cleared after harvest", p80.get_prompt(null), "按 E 种下")
-	_expect_bool("pumpkin status cleared", p80.get_crop_status_text().is_empty(), true)
+	_expect_int("pumpkin E harvest adds no direct gold", RunState.gold, gold_before)
+	_expect_int("pumpkin E harvest into inventory", RunState.get_item_count("pumpkin"), 1)
+	_expect_int("pumpkin care80 value 82 in inventory", int(RunState.get_slot(0).get("value", -1)), 82)
+	_expect_str("pumpkin care80 harvest toast", _toast(), PUMPKIN_HARVEST_TOAST_CARE80)
+	_expect_str("pumpkin plot cleared after harvest", str(p80.get_prompt(null)), EMPTY_PROMPT)
+	_expect_bool("pumpkin status cleared", str(p80.get_crop_status_text()).is_empty(), true)
+	_clear_toast()
+	delivered = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F deliver pumpkin handled", delivered, true)
+	_expect_int("F delivery adds pumpkin 82 gold", RunState.gold, 82)
+	_expect_str("F pumpkin delivery toast", _toast(), "交付 南瓜：+82 金（当前金币 82）")
+	_expect_bool("selling pumpkin keeps mushroom flag false", RunState.guide_mushroom_delivered, false)
+	_expect_int("selling pumpkin keeps guide group 0", RunState.get_guide_group(), 0)
 
-	# 南瓜单作 care 100：水 + 2 肥 + 无虫 → 90 金
-	_fresh_run(2, 2, 5)
-	RunState.selected_seed_id = "pumpkin"
-	var p100 := _new_plot()
-	p100.interact(null)
-	p100.water_crop()
-	_expect_bool("fert pumpkin 1", p100.fertilize_crop().begins_with("施肥 +15"), true)
-	_expect_bool("fert pumpkin 2", p100.fertilize_crop().begins_with("施肥 +15"), true)
+	# ---- 南瓜单作 care 100：水 + 2 肥 + 无虫 → 90 金 → 入栏 → F 交付 ----
+	_fresh_run(["pumpkin_seed", "fertilizer", "fertilizer"])
+	var p100 := _new_plot(FAR_POS)
+	RunState.select_slot(0)
+	_expect_str("use_seed plants pumpkin (care100)", str(p100.use_seed("pumpkin_seed")), PUMPKIN_PLANT_TOAST)
+	_expect_int("selected auto goes to fertilizer slot1", RunState.get_selected_slot(), 1)
+	_expect_str("water p100", p100.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("fert pumpkin 1", p100.fertilize_crop(), "施肥 +15 品质（1/2）")
+	_expect_int("fert 1 auto selects slot2", RunState.get_selected_slot(), 2)
+	_expect_str("fert pumpkin 2", p100.fertilize_crop(), "施肥 +15 品质（2/2）")
+	_expect_int("fertilizers all consumed", RunState.get_item_count("fertilizer"), 0)
 	p100.debug_advance(15.2)
 	p100.call("_clear_pests")
 	var p100_crop := p100.get("_crop") as CropGrowth
+	_expect_state("pumpkin mature care100", p100_crop, CropGrowth.State.MATURE)
 	_expect_int("pumpkin care 100 on plot", p100_crop.compute_care_score(), 100)
+	_expect_contains("mature pumpkin care100 prompt", str(p100.get_prompt(null)), "品质 100，价值 90 金")
 	gold_before = RunState.gold
+	_clear_toast()
 	p100.interact(null)
-	_expect_int("pumpkin E harvest care100 = 90", RunState.gold - gold_before, 90)
+	_expect_int("pumpkin care100 E harvest adds no gold", RunState.gold, gold_before)
+	_expect_str("pumpkin care100 in slot0", str(RunState.get_slot(0).get("item_id", "")), "pumpkin")
+	_expect_int("pumpkin care100 value 90", int(RunState.get_slot(0).get("value", -1)), 90)
+	_expect_str("pumpkin care100 harvest toast", _toast(), PUMPKIN_HARVEST_TOAST_CARE100)
+	RunState.select_slot(0)
+	_clear_toast()
+	delivered = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F deliver care100 pumpkin handled", delivered, true)
+	_expect_int("F delivery adds pumpkin 90 gold", RunState.gold, 90)
+	_expect_str("F care100 pumpkin delivery toast", _toast(), "交付 南瓜：+90 金（当前金币 90）")
+	_expect_bool("care100 pumpkin slot cleared", RunState.get_slot(0).is_empty(), true)
 
 
-# ================================================================ 8) 核心库存与用途
+# ================================================================ 8) 核心用途：物品栏/步枪/霸主仪式（选中 + 左键；E 不推进）
 
 func _test_core_inventory_and_usage() -> void:
-	RunState.reset_run()
-	# D-023：开局两种种子锁定；获得基础核心→南瓜种子，获得强化核心→霸主种子
+	# ---- 解锁规则 + 物品栏核心价值 + 交付（E 拾取后 F/选中交付） ----
+	_fresh_run([])
 	_expect_bool("pumpkin seed locked before base core", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
 	_expect_bool("boss seed locked before elite core", RunState.is_shop_item_unlocked("boss_seed"), false)
-	RunState.add_core(108)
+	_expect_int("base core slot0", RunState.add_item("base_core", 108), 0)
 	_expect_bool("pumpkin seed unlocked by base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
 	_expect_bool("boss seed still locked with base core only", RunState.is_shop_item_unlocked("boss_seed"), false)
-	RunState.add_elite_core(450)
-	RunState.add_elite_core(324)
+	_expect_int("elite core slot1", RunState.add_item("elite_core", 450), 1)
+	_expect_int("elite core slot2", RunState.add_item("elite_core", 324), 2)
 	_expect_bool("boss seed unlocked by elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
 	_expect_int("guide group 3 after base+elite cores", RunState.get_guide_group(), 3)
-	_expect_int("base core count", RunState.core_count(), 1)
-	_expect_int("elite core count", RunState.elite_core_count(), 2)
-	_expect_int("base core total", RunState.core_total_gold(), 108)
-	_expect_int("elite core total", RunState.elite_core_total_gold(), 774)
-	_expect_bool("consume base core", RunState.consume_core(), true)
-	_expect_int("base core count after consume", RunState.core_count(), 0)
-	_expect_int("elite cores unaffected by consume_core", RunState.elite_core_count(), 2)
-	_expect_bool("consume base core again false", RunState.consume_core(), false)
-	_expect_bool("consume elite core", RunState.consume_elite_core(), true)
-	_expect_int("elite core count after consume", RunState.elite_core_count(), 1)
-	_expect_bool("consume base core still false", RunState.consume_core(), false)
-	# 消耗基础核心不清解锁/阶段
-	_expect_bool("pumpkin seed stays unlocked after consuming base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
-	_expect_bool("base core flag kept after consume", RunState.guide_base_core_obtained, true)
-	_expect_int("guide group stays 3 after consume", RunState.get_guide_group(), 3)
-	var recycled := RunState.recycle_elite_cores()
-	_expect_int("recycle remaining elite count", int(recycled["count"]), 1)
-	_expect_int("recycle remaining elite gold", int(recycled["gold"]), 450)
-	_expect_int("gold after elite recycle", RunState.gold, 450)
-	_expect_int("elite cleared after recycle", RunState.elite_core_count(), 0)
-	# 卖掉强化核心：解锁不撤销、阶段不倒退
-	_expect_bool("boss seed stays unlocked after selling elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
-	_expect_int("guide group stays 3 after selling elite core", RunState.get_guide_group(), 3)
+	_expect_int("base core count", RunState.get_item_count("base_core"), 1)
+	_expect_int("elite core count", RunState.get_item_count("elite_core"), 2)
+	_expect_int("base core value 108 stored", int(RunState.get_slot(0).get("value", -1)), 108)
+	_expect_int("elite core value 450 stored", int(RunState.get_slot(1).get("value", -1)), 450)
+	_expect_int("elite core value 324 stored", int(RunState.get_slot(2).get("value", -1)), 324)
+	# 交付两枚强化核心：逐枚按 value 加金、自动选槽（不置蘑菇标记/组不倒退）
+	RunState.select_slot(1)
+	var d1: Dictionary = RunState.deliver_selected_item()
+	_expect_bool("deliver elite 450 ok", bool(d1.get("ok", false)), true)
+	_expect_int("gold after elite 450", RunState.gold, 450)
+	_expect_int("auto-select after elite slot1 -> slot2", RunState.get_selected_slot(), 2)
+	var d2: Dictionary = RunState.deliver_selected_item()
+	_expect_bool("deliver elite 324 ok", bool(d2.get("ok", false)), true)
+	_expect_int("gold after elite 324", RunState.gold, 774)
+	_expect_int("auto-select after elite slot2 -> base core slot0", RunState.get_selected_slot(), 0)
+	_expect_int("elite cores cleared after delivery", RunState.get_item_count("elite_core"), 0)
+	_expect_int("base core kept after elite deliveries", RunState.get_item_count("base_core"), 1)
+	# 交付基础核心
+	_expect_bool("deliver base core ok", bool(RunState.deliver_selected_item().get("ok", false)), true)
+	_expect_int("gold after base core delivery", RunState.gold, 882)
+	_expect_int("base core count 0 after delivery", RunState.get_item_count("base_core"), 0)
+	_expect_bool("boss seed stays unlocked after selling elite cores", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_bool("pumpkin seed stays unlocked after selling base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_bool("base core guide flag kept", RunState.guide_base_core_obtained, true)
+	_expect_bool("elite core guide flag kept", RunState.guide_elite_core_obtained, true)
+	_expect_int("guide group stays 3 after selling cores", RunState.get_guide_group(), 3)
+	_expect_bool("selling cores keeps mushroom flag false", RunState.guide_mushroom_delivered, false)
 
-	# 步枪只认基础核心：只有强化核心时被拒
-	RunState.reset_run()
+	# ---- 步枪只认基础核心（物品栏内）；只有强化核心时被拒；不消耗强化核心 ----
+	_fresh_run([])
 	RunState.add_gold(1000)
-	RunState.add_elite_core(450)
+	RunState.add_item("elite_core", 450)
 	_expect_contains("rifle rejects elite-only", RunState.buy_item("rifle"), "基础核心")
 	_expect_bool("rifle rejection drops old term", not RunState.buy_item("rifle").contains("普通核心"), true)
-	_expect_bool("rifle not owned with elite-only", RunState.owned_tools.has("rifle"), false)
+	_expect_bool("rifle not owned with elite-only", RunState.get_item_count("rifle") == 0, true)
 	_expect_int("gold unchanged with elite-only", RunState.gold, 1000)
-	_expect_int("elite core untouched", RunState.elite_core_count(), 1)
-	RunState.add_core(108)
-	_expect_bool("rifle buys with base core", RunState.buy_item("rifle").is_empty(), true)
+	_expect_int("elite core untouched", RunState.get_item_count("elite_core"), 1)
+	_expect_int("base core added slot1", RunState.add_item("base_core", 108), 1)
+	_expect_str("rifle buys with base core", RunState.buy_item("rifle"), "")
 	_expect_int("gold after rifle", RunState.gold, 700)
-	_expect_int("base core consumed by rifle", RunState.core_count(), 0)
-	_expect_int("elite core kept after rifle", RunState.elite_core_count(), 1)
-	# 步枪消耗基础核心后：南瓜种子仍解锁（曾获得过即可）
+	_expect_int("base core consumed by rifle", RunState.get_item_count("base_core"), 0)
+	_expect_int("elite core kept after rifle", RunState.get_item_count("elite_core"), 1)
+	_expect_int("rifle count after buy", RunState.get_item_count("rifle"), 1)
+	_expect_str("rifle placed in freed base core slot", str(RunState.get_slot(1).get("item_id", "")), "rifle")
+	_expect_int("rifle auto selected", RunState.get_selected_slot(), 1)
+	_expect_int("rifle full ammo", int(RunState.get_slot(1).get("ammo", -1)), 30)
 	_expect_bool("pumpkin seed stays unlocked after rifle consumes base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	_expect_int("guide group stays 3 after rifle", RunState.get_guide_group(), 3)
 
-	# 仪式只认强化核心：基础核心不能顶替
-	RunState.reset_run()
-	RunState.seed_stock["boss"] = 1
-	RunState.add_core(150)
-	RunState.add_gold(150)
-	var boss_plot := BOSS_PLOT_SCENE.instantiate()
-	add_child(boss_plot)
-	boss_plot.interact(null)  # 种霸主种子
-	boss_plot.water_crop()
-	boss_plot.fertilize_crop()
-	boss_plot.interact(null)  # 无强化核心 → 拒绝
-	_expect_contains("ritual rejects without elite core", _toast_text(), "强化核心")
-	_expect_int("normal core not consumed by ritual", RunState.core_count(), 1)
-	_expect_contains("ritual prompt still feed", boss_plot.get_prompt(null), "投喂")
-	RunState.add_elite_core(450)
-	boss_plot.interact(null)  # 投喂强化核心
-	_expect_int("ritual consumed elite core", RunState.elite_core_count(), 0)
-	_expect_int("normal core kept after ritual", RunState.core_count(), 1)
-	_expect_contains("ritual waiting prompt", boss_plot.get_prompt(null), "破土")
+	# ---- 霸主仪式：选中霸主种子/肥料/强化核心 + 左键方法；E 绝不推进；基础核心不能顶替 ----
+	_fresh_run(["boss_seed", "base_core", "fertilizer", "elite_core"])
+	var boss_plot := _new_boss_plot()
+	RunState.select_slot(0)
+	_expect_bool("boss seed in slot0", str(RunState.get_slot(0).get("item_id", "")) == "boss_seed", true)
+	_expect_int("base core in slot1", int(RunState.get_slot(1).get("value", -1)), 150)
+	_expect_str("boss plot empty prompt", str(boss_plot.get_prompt(null)), "霸主南瓜地：选中霸主种子按左键种下")
+	# E 在空仪式：只提示，不推进、不消耗
+	_clear_toast()
+	boss_plot.interact(null)
+	_expect_str("boss E on empty only toasts prompt", _toast(), "霸主南瓜地：选中霸主种子按左键种下")
+	_expect_int("boss E on empty keeps boss seed", RunState.get_item_count("boss_seed"), 1)
+
+	# 阶段不对时投喂：顺序提示、不消耗（选精英核）
+	RunState.select_slot(3)
+	_expect_str("boss feed wrong order rejected", str(boss_plot.feed_elite_core()), "现在不需要投喂强化核心（仪式顺序：霸主种子 → 浇水 → 施肥 → 强化核心）")
+	_expect_int("wrong-order feed keeps elite core", RunState.get_item_count("elite_core"), 1)
+
+	# 种霸主种子（选中 slot0）→ 消耗、自动选下一非空 slot1 基础核心；仪式 1/3
+	RunState.select_slot(0)
+	_expect_str("plant boss seed", str(boss_plot.plant_boss_seed()), "种下霸主种子（仪式 1/3：浇水）")
+	_expect_int("boss seed consumed", RunState.get_item_count("boss_seed"), 0)
+	_expect_int("auto-select lands on base core slot1", RunState.get_selected_slot(), 1)
+	_expect_str("boss plot step1 prompt", str(boss_plot.get_prompt(null)), "养育仪式 1/3：选中喷壶按左键浇水")
+	# E 在 PLANTED：只提示，不推进、不消耗
+	_clear_toast()
+	boss_plot.interact(null)
+	_expect_str("boss E on planted only toasts step1", _toast(), "养育仪式 1/3：选中喷壶按左键浇水")
+	_expect_str("boss E on planted keeps step1", str(boss_plot.get_prompt(null)), "养育仪式 1/3：选中喷壶按左键浇水")
+
+	# 浇水（选中喷壶的左键入口；不消耗物品）→ 仪式 2/3
+	_expect_str("boss water", str(boss_plot.water_crop()), "仪式 1/3 完成：已浇水")
+	_expect_str("boss plot step2 prompt", str(boss_plot.get_prompt(null)), "养育仪式 2/3：选中肥料按左键施肥")
+
+	# 未选中肥料（当前选中基础核心）→ 失败不消耗、不推进
+	_expect_str("boss fertilize without fertilizer selected", str(boss_plot.fertilize_crop()), "现在不能施肥")
+	_expect_int("failed boss fertilize keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
+	_expect_str("boss still step2 after failed fertilize", str(boss_plot.get_prompt(null)), "养育仪式 2/3：选中肥料按左键施肥")
+
+	# 选肥料 slot2 → 施肥成功，消耗选中的 1 个肥料；自动选下一非空 slot3 强化核心；仪式 3/3
+	RunState.select_slot(2)
+	_expect_str("boss fertilize", str(boss_plot.fertilize_crop()), "仪式 2/3 完成：已施肥")
+	_expect_int("boss fertilize consumed fertilizer", RunState.get_item_count("fertilizer"), 0)
+	_expect_int("auto-select lands on elite core slot3", RunState.get_selected_slot(), 3)
+	_expect_str("boss plot step3 prompt", str(boss_plot.get_prompt(null)), "养育仪式 3/3：选中强化核心按左键投喂")
+	_expect_contains("boss step3 status elite core", str(boss_plot.get_crop_status_text()), "强化核心")
+
+	# 基础核心不能顶替强化核心：选基础核心 slot1 → 投喂失败、不消耗；左键只提示用途
+	RunState.select_slot(1)
+	_expect_str("boss feed with base core selected", str(boss_plot.feed_elite_core()), "先选中强化核心按左键投喂")
+	_expect_int("base core not consumed by feed attempt", RunState.get_item_count("base_core"), 1)
+	_expect_int("elite core not consumed by failed feed", RunState.get_item_count("elite_core"), 1)
+	_expect_str("boss still step3 after wrong feed", str(boss_plot.get_prompt(null)), "养育仪式 3/3：选中强化核心按左键投喂")
+	_clear_toast()
+	_player_tool.call("debug_use_tool")
+	_expect_str("base core left click only hints usage", _toast(), "基础核心：可购买步枪 / 交给阿豆（F）；霸主仪式需要强化核心")
+	_expect_int("base core not consumed by left click", RunState.get_item_count("base_core"), 1)
+	_expect_int("elite core not consumed by left click", RunState.get_item_count("elite_core"), 1)
+
+	# 选强化核心 slot3 → 投喂成功：只消耗选中的那一枚；自动选槽跨回绕到基础核心 slot1
+	RunState.select_slot(3)
+	_expect_str("boss feed elite core", str(boss_plot.feed_elite_core()), "强化核心投喂完成！霸主南瓜将在 5 秒后破土")
+	_expect_int("boss feed consumed elite core", RunState.get_item_count("elite_core"), 0)
+	_expect_int("base core kept after feed", RunState.get_item_count("base_core"), 1)
+	_expect_int("auto-select after feed wraps to base core slot1", RunState.get_selected_slot(), 1)
+	_expect_contains("boss waiting prompt", str(boss_plot.get_prompt(null)), "仪式完成！霸主南瓜")
+	_expect_contains("boss waiting status", str(boss_plot.get_crop_status_text()), "等待破土")
+	# E 在 WAITING 只提示，不推进
+	_clear_toast()
+	boss_plot.interact(null)
+	_expect_contains("boss E on waiting only toasts", _toast(), "仪式完成！霸主南瓜")
+	# 快进破土：霸主南瓜 HP 3000 出现
 	boss_plot.debug_advance_ritual(5.1)
 	_expect_int("boss spawned after elite ritual", get_tree().get_nodes_in_group("boss").size(), 1)
-	boss_plot.queue_free()
-	for boss in get_tree().get_nodes_in_group("boss"):
-		boss.queue_free()
+	var boss_prompt: String = str(boss_plot.get_prompt(null))
+	_expect_contains("boss prompt during fight", boss_prompt, "霸主南瓜战进行中")
+	_expect_contains("boss prompt hp 3000", boss_prompt, "HP 3000/3000")
+	_clear_world()
 
 
-# ================================================================ 9) 自动售货机 / 重置
+# ================================================================ 9) 自动售货机 / 重置（D-025：9 项、物品栏）
 
 func _test_shop_and_reset() -> void:
-	RunState.reset_run()
+	_fresh_run([])
 	_expect_int("carrot seed price 20", int(RunState.SHOP_ITEMS["carrot_seed"]["price"]), 20)
 	_expect_int("pumpkin seed price 30", int(RunState.SHOP_ITEMS["pumpkin_seed"]["price"]), 30)
 	_expect_int("fertilizer price 10", int(RunState.SHOP_ITEMS["fertilizer"]["price"]), 10)
+	_expect_int("pitchfork price 20 (D-025)", int(RunState.SHOP_ITEMS["pitchfork"]["price"]), 20)
+	_expect_int("watering can price 20 (D-025)", int(RunState.SHOP_ITEMS["watering_can"]["price"]), 20)
+	_expect_int("shop has 9 items", RunState.SHOP_ITEMS.size(), 9)
 	_expect_bool("no bean_seed in shop", not RunState.SHOP_ITEMS.has("bean_seed"), true)
 	_expect_bool("no melon_seed in shop", not RunState.SHOP_ITEMS.has("melon_seed"), true)
 
-	# D-023：开局两种种子锁定（提示原文）；其它商品始终可买；锁定购买不扣钱
+	# D-023/D-025：开局两种种子锁定；其它 7 项始终可买；锁定购买不扣钱、不入栏
 	_expect_bool("pumpkin seed locked after reset", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
 	_expect_bool("boss seed locked after reset", RunState.is_shop_item_unlocked("boss_seed"), false)
-	_expect_bool("carrot/fertilizer/rifle always unlocked", RunState.is_shop_item_unlocked("carrot_seed") and RunState.is_shop_item_unlocked("fertilizer") and RunState.is_shop_item_unlocked("rifle"), true)
+	_expect_bool("carrot/fertilizer/rifle/pitchfork/watering_can always unlocked", RunState.is_shop_item_unlocked("carrot_seed") and RunState.is_shop_item_unlocked("fertilizer") and RunState.is_shop_item_unlocked("rifle") and RunState.is_shop_item_unlocked("pitchfork") and RunState.is_shop_item_unlocked("watering_can"), true)
 	_expect_str("pumpkin lock hint base core", RunState.get_shop_item_lock_hint("pumpkin_seed"), "未解锁：获得基础核心后解锁")
 	_expect_str("boss lock hint elite core", RunState.get_shop_item_lock_hint("boss_seed"), "未解锁：获得强化核心后解锁")
 	_expect_str("locked pumpkin buy rejected after reset", RunState.buy_item("pumpkin_seed"), "未解锁：获得基础核心后解锁")
 	_expect_str("locked boss buy rejected after reset", RunState.buy_item("boss_seed"), "未解锁：获得强化核心后解锁")
 	_expect_int("locked buys keep gold 0", RunState.gold, 0)
-	_expect_int("locked buys keep pumpkin stock 0", RunState.seed_count("pumpkin"), 0)
-	_expect_int("locked buys keep boss stock 0", RunState.seed_count("boss"), 0)
+	_expect_int("locked buys keep inventory empty", RunState.get_item_count("pumpkin_seed") + RunState.get_item_count("boss_seed"), 0)
+	_expect_bool("initial inventory empty/selected 0", RunState.has_free_slot() and RunState.get_selected_slot() == 0 and RunState.get_selected_item().is_empty(), true)
 
-	# 获得基础核心 → 南瓜种子解锁；获得强化核心 → 霸主种子解锁
-	RunState.add_core(108)
+	# 获得基础核心 → 南瓜种子解锁；获得强化核心 → 霸主种子解锁；组 3
+	RunState.add_item("base_core", 108)
 	_expect_bool("pumpkin seed unlocked by base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
 	_expect_bool("boss seed still locked with base core only", RunState.is_shop_item_unlocked("boss_seed"), false)
-	RunState.add_elite_core(450)
+	RunState.add_item("elite_core", 450)
 	_expect_bool("boss seed unlocked by elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
 	_expect_int("guide group 3 with both cores", RunState.get_guide_group(), 3)
-	# 卖掉两类核心：解锁不撤销、阶段不倒退
-	RunState.recycle_cores()
-	RunState.recycle_elite_cores()
+	# 卖掉两类核心（选中后交付）：解锁不撤销、阶段不倒退
+	RunState.select_slot(RunState.find_item_slot("base_core"))
+	_expect_bool("deliver base core in shop test", bool(RunState.deliver_selected_item().get("ok", false)), true)
+	_expect_int("auto-select after base core -> elite core", RunState.get_selected_slot(), 1)
+	_expect_bool("deliver elite core in shop test", bool(RunState.deliver_selected_item().get("ok", false)), true)
+	_expect_int("gold after both core deliveries", RunState.gold, 558)
 	_expect_bool("pumpkin seed stays unlocked after selling base core", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
 	_expect_bool("boss seed stays unlocked after selling elite core", RunState.is_shop_item_unlocked("boss_seed"), true)
 	_expect_int("guide group stays 3 after selling cores", RunState.get_guide_group(), 3)
 
-	RunState.seed_stock = {"carrot": 1, "pumpkin": 2, "boss": 1}
-	RunState.selected_seed_id = "pumpkin"
+	# 放入种子/核心后 reset_run：物品栏清空、选中归 0、金币 0、解锁重锁、阶段标记清空
+	RunState.add_item("carrot_seed")
+	RunState.add_item("pumpkin_seed")
+	RunState.add_item("boss_seed")
+	RunState.add_item("base_core", 150)
+	RunState.add_item("elite_core", 450)
+	_expect_bool("inventory full before reset", RunState.has_free_slot(), false)
+	RunState.select_slot(2)
 	RunState.reset_run()
-	_expect_int("reset clears base cores", RunState.core_count(), 0)
-	_expect_int("reset clears elite cores", RunState.elite_core_count(), 0)
-	_expect_int("reset carrot stock", RunState.seed_count("carrot"), 0)
-	_expect_int("reset pumpkin stock", RunState.seed_count("pumpkin"), 0)
-	_expect_int("reset boss stock", RunState.seed_count("boss"), 0)
-	_expect_str("reset selected seed carrot", RunState.selected_seed_id, "carrot")
-	# D-023：reset 重锁解锁、清阶段标记（重开新一局需重新获得核心解锁）
+	var empty_slots := 0
+	for index in range(RunState.INVENTORY_SIZE):
+		if RunState.get_slot(index).is_empty():
+			empty_slots += 1
+	_expect_int("reset clears all 5 slots", empty_slots, 5)
+	_expect_int("reset selected slot 0", RunState.get_selected_slot(), 0)
+	_expect_int("reset gold 0", RunState.gold, 0)
+	_expect_int("reset hp 100", RunState.hp, 100)
+	_expect_int("reset carrot stock (inventory)", RunState.get_item_count("carrot_seed"), 0)
+	_expect_int("reset pumpkin stock (inventory)", RunState.get_item_count("pumpkin_seed"), 0)
+	_expect_int("reset boss stock (inventory)", RunState.get_item_count("boss_seed"), 0)
+	_expect_int("reset base cores (inventory)", RunState.get_item_count("base_core"), 0)
+	_expect_int("reset elite cores (inventory)", RunState.get_item_count("elite_core"), 0)
 	_expect_bool("reset relocks pumpkin seed", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
 	_expect_bool("reset relocks boss seed", RunState.is_shop_item_unlocked("boss_seed"), false)
 	_expect_bool("reset clears base core flag", RunState.guide_base_core_obtained, false)
@@ -588,124 +807,200 @@ func _test_shop_and_reset() -> void:
 	_expect_int("reset guide group 0", RunState.get_guide_group(), 0)
 
 
-# ================================================================ 10) 提示 / 文案关键词
+# ================================================================ 10) 提示 / 商店 / 阿豆 / HUD 关键词（D-025 口径）
 
 func _test_prompt_keywords() -> void:
-	# 自动售货机 / HUD / 阿豆交付文案（D-023：术语“基础核心 / 自动售货机”；F 是唯一交付入口）
+	# 自动售货机文案（D-025：新工具 + 术语；无旧“普通核心 / 商店”）
+	_expect_str("pitchfork desc verbatim", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "近战 10 伤害 / 2.2m / 0.6s；选中后按左键使用")
+	_expect_str("watering can desc verbatim", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "给 2m 内作物浇水；选中后按左键使用")
 	_expect_contains("boss seed desc elite core", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "强化核心")
 	_expect_contains("rifle desc base core", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "基础核心")
 	_expect_bool("rifle desc drops old term", not str(RunState.SHOP_ITEMS["rifle"]["desc"]).contains("普通核心"), true)
 	_expect_str("pumpkin seed lock hint base core", RunState.get_shop_item_lock_hint("pumpkin_seed"), "未解锁：获得基础核心后解锁")
 	_expect_str("boss seed lock hint elite core", RunState.get_shop_item_lock_hint("boss_seed"), "未解锁：获得强化核心后解锁")
-	# D-024：旧 RunState 种子信息文本与 HUD 种子信息标签已删除；HUD 操作行含「Tab 物品栏」，
-	# 不再出现旧 M1 占位文案 / 旧核心术语；工具栏与种子栏结构由 m5_hud_test 专项覆盖
-	var controls_text := str(_hud.get_node("Root/Controls").text)
-	_expect_contains("HUD controls keep Tab inventory hint", controls_text, "Tab 物品栏")
-	_expect_bool("HUD controls drop old M1 placeholder text", not controls_text.contains("M1 " + "灰盒"), true)
-	_expect_bool("HUD controls drop old core term", not controls_text.contains("普通核心"), true)
+	_expect_contains("pitchfork desc says left click", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "选中后按左键使用")
+	_expect_contains("watering can desc says left click", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "选中后按左键使用")
 
-	_fresh_run(2, 2, 5)
-	# D-023：开局两种种子锁定；获得基础/强化核心后解锁
-	_expect_bool("pumpkin locked before F delivery setup", RunState.is_shop_item_unlocked("pumpkin_seed"), false)
-	_expect_bool("boss locked before F delivery setup", RunState.is_shop_item_unlocked("boss_seed"), false)
-	RunState.add_core(108)
-	RunState.add_elite_core(324)
-	RunState.add_mushroom(2)
+	# HUD 基础操作行：D-025 逐字；无 Tab / 旧术语 / 旧占位
+	var controls_text: String = str(_hud.call("get_controls_text"))
+	_expect_str("HUD controls text (D-025)", controls_text, CONTROLS_TEXT)
+	_expect_bool("HUD controls drop Tab", not controls_text.contains("Tab"), true)
+	_expect_bool("HUD controls drop old Tab inventory hint", not controls_text.contains("Tab 物品栏"), true)
+	_expect_bool("HUD controls drop old M1 placeholder", not controls_text.contains("M1 " + "灰盒"), true)
+	_expect_bool("HUD controls drop old core term", not controls_text.contains("普通核心"), true)
+	_expect_contains("HUD controls mention F deliver", controls_text, "F 交付")
+	_expect_contains("HUD controls mention Q drop", controls_text, "Q 丢弃")
+	_expect_contains("HUD controls mention 1-5 hotbar", controls_text, "1-5 选择物品栏")
+
+	# HUD 左下当前物品说明（ItemInfo）：空槽 / 蘑菇 / 基础核心（D-025 逐字）
+	RunState.reset_run()
+	RunState.select_slot(4)
+	_expect_str("HUD item info empty slot", str(_hud.call("get_item_info_text")), "当前物品：空")
+	RunState.add_item("mushroom", 20)
+	RunState.select_slot(0)
+	_expect_str("HUD item info mushroom", str(_hud.call("get_item_info_text")), "当前物品：蘑菇\n价值 20 金 · 交给阿豆（F）")
+	RunState.add_item("base_core", 150)
+	RunState.select_slot(1)
+	_expect_str("HUD item info base core", str(_hud.call("get_item_info_text")), "当前物品：基础核心\n价值 150 金 · 可买步枪 / 交给阿豆（F）")
+	RunState.select_slot(4)
+	_expect_str("HUD item info back to empty", str(_hud.call("get_item_info_text")), "当前物品：空")
+
+	# 阿豆提示（D-025：F 直接交付当前选中物）与 F 交付（PlayerTool.debug_deliver → 阿豆 secondary_interact）
+	_fresh_run([])
+	RunState.add_item("base_core", 108)   # slot0
+	RunState.add_item("elite_core", 324)  # slot1
+	RunState.add_item("mushroom", 20)     # slot2
+	RunState.add_item("mushroom", 20)     # slot3
 	_expect_bool("pumpkin unlocked before F delivery", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
 	_expect_bool("boss unlocked before F delivery", RunState.is_shop_item_unlocked("boss_seed"), true)
 	_expect_int("guide group 3 before F delivery", RunState.get_guide_group(), 3)
 	_expect_bool("mushroom flag false before F delivery", RunState.guide_mushroom_delivered, false)
+	var guide_prompt: String = str(_guide.call("get_prompt", _player))
+	_expect_str("guide prompt (D-025)", guide_prompt, "按 E 与阿豆对话 · 按 F 交付选中物品")
+	_expect_contains("guide prompt mentions F deliver", guide_prompt, "按 F 交付选中物品")
 
-	# D-023：DialoguePanel 已删除、dialogue_panel 组不再存在；阿豆 F（secondary_interact）打开交付面板（F 是唯一交付入口）；
-	# 全选 → 确认后三类一次结算（D-022 逻辑不变）
-	_expect_bool("DialoguePanel scene removed", ResourceLoader.exists("res://Scenes/UI/DialoguePanel.tscn"), false)
-	_expect_bool("DialoguePanel script removed", ResourceLoader.exists("res://Scripts/ui/DialoguePanel.gd"), false)
-	_expect_bool("no dialogue_panel group node", get_tree().get_first_node_in_group("dialogue_panel") == null, true)
-	var guide := GUIDE_NPC_SCENE.instantiate()
-	add_child(guide)
-	var inventory := INVENTORY_SCENE.instantiate()
-	add_child(inventory)
-	_expect_bool("guide secondary_interact handled", bool(guide.call("secondary_interact", null)), true)
-	_expect_bool("guide F opens delivery panel", bool(inventory.get("visible")), true)
-	_expect_str("guide F opens delivery mode", str(inventory.call("get_mode")), "deliver")
-	_expect_int("guide F does not sell before confirm", RunState.gold, 0)
-	inventory.call("select_all")
-	_expect_bool("guide F confirm", bool(inventory.call("confirm")), true)
-	var deliver_toast := _toast_text()
-	_expect_contains("guide deliver toast base core", deliver_toast, "基础核心")
-	_expect_contains("guide deliver toast elite core", deliver_toast, "强化核心")
-	_expect_contains("guide deliver toast mushroom", deliver_toast, "蘑菇")
-	_expect_bool("guide deliver toast drops old term", not deliver_toast.contains("普通核心"), true)
-	_expect_int("guide deliver combined gold", RunState.gold, 108 + 324 + 40)
-	_expect_bool("guide deliver panel closed", bool(inventory.get("visible")), false)
-	# 交付确认：卖出蘑菇 → 蘑菇标记；已获得基础/强化核心 → 组保持 3（不倒退）；解锁保持
-	_expect_bool("guide deliver marks mushroom delivered", RunState.guide_mushroom_delivered, true)
-	_expect_int("guide deliver group stays 3", RunState.get_guide_group(), 3)
-	_expect_bool("guide deliver keeps pumpkin unlocked", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
-	_expect_bool("guide deliver keeps boss unlocked", RunState.is_shop_item_unlocked("boss_seed"), true)
-	_expect_bool("guide deliver clears cores and mushrooms", RunState.core_count() + RunState.elite_core_count() + RunState.mushroom_count == 0, true)
+	# F：逐件交付选中物、按 value 加金、自动选槽；不暂停、不改鼠标、不开面板
+	var delivered: bool = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F deliver base core handled", delivered, true)
+	_expect_int("gold after F base core", RunState.gold, 108)
+	_expect_str("F base core toast", _toast(), "交付 基础核心：+108 金（当前金币 108）")
+	_expect_int("auto-select after F base core", RunState.get_selected_slot(), 1)
+	_expect_bool("selling base core via F keeps mushroom flag false", RunState.guide_mushroom_delivered, false)
+	delivered = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F deliver elite core handled", delivered, true)
+	_expect_int("gold after F elite core", RunState.gold, 432)
+	_expect_str("F elite core toast", _toast(), "交付 强化核心：+324 金（当前金币 432）")
+	_expect_int("auto-select after F elite core", RunState.get_selected_slot(), 2)
+	_expect_bool("selling elite core via F keeps mushroom flag false", RunState.guide_mushroom_delivered, false)
+	_expect_int("guide group stays 3 before mushrooms", RunState.get_guide_group(), 3)
+	delivered = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F deliver mushroom 1 handled", delivered, true)
+	_expect_int("gold after F mushroom 1", RunState.gold, 452)
+	_expect_str("F mushroom toast", _toast(), "交付 蘑菇：+20 金（当前金币 452）")
+	_expect_int("auto-select after F mushroom 1", RunState.get_selected_slot(), 3)
+	_expect_bool("selling mushroom sets delivered flag", RunState.guide_mushroom_delivered, true)
+	_expect_int("guide group stays 3 after mushrooms", RunState.get_guide_group(), 3)
+	delivered = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F deliver mushroom 2 handled", delivered, true)
+	_expect_int("gold after F mushroom 2", RunState.gold, 472)
+	_expect_str("F second mushroom toast", _toast(), "交付 蘑菇：+20 金（当前金币 472）")
+	_expect_bool("all delivered slots cleared", RunState.get_slot(0).is_empty() and RunState.get_slot(1).is_empty() and RunState.get_slot(2).is_empty() and RunState.get_slot(3).is_empty(), true)
+	_expect_int("empty delivery auto-select stays", RunState.get_selected_slot(), 3)
+	_expect_bool("F delivery keeps game unpaused", get_tree().paused, false)
+	_expect_bool("F delivery keeps boss seed unlocked", RunState.is_shop_item_unlocked("boss_seed"), true)
+	_expect_bool("F delivery keeps pumpkin seed unlocked", RunState.is_shop_item_unlocked("pumpkin_seed"), true)
+	# 空槽 F：无动作、无提示、不加金（清空 toast 后调用，保持空）
+	_clear_toast()
+	delivered = bool(_player_tool.call("debug_deliver"))
+	_expect_bool("F on empty slot does nothing", delivered, true)
+	_expect_int("F on empty slot keeps gold", RunState.gold, 472)
+	_expect_contains("F on empty slot toasts select hint", _toast(), "请先选中要交付的物品")
 	await get_tree().process_frame
-	inventory.queue_free()
-	guide.queue_free()
-	await get_tree().process_frame
+	_clear_toast()
 
-	# 术语“自动售货机”：缺种时地块提示 / toast 不再出现“商店”
-	_fresh_run(0, 0, 5)
-	var empty_plot := _new_plot()
-	var no_seed_prompt := str(empty_plot.get_prompt(null))
-	_expect_contains("empty plot prompt vending machine", no_seed_prompt, "自动售货机")
+	# 空地提示新口径（不再出现旧 E 种植/商店文案）
+	_fresh_run([])
+	var empty_plot := _new_plot(FAR_POS)
+	var no_seed_prompt: String = str(empty_plot.get_prompt(null))
+	_expect_str("empty plot prompt (D-025)", no_seed_prompt, EMPTY_PROMPT)
+	_expect_bool("empty plot prompt drops old E plant", not no_seed_prompt.contains("按 E 种下"), true)
 	_expect_bool("empty plot prompt drops old shop term", not no_seed_prompt.contains("商店"), true)
+	_clear_toast()
 	empty_plot.interact(null)
-	_expect_contains("empty plot toast vending machine", _toast_text(), "自动售货机")
-	_expect_bool("empty plot toast drops old shop term", not _toast_text().contains("商店"), true)
-	empty_plot.queue_free()
+	_expect_str("empty plot toast (D-025)", _toast(), EMPTY_PROMPT)
+	_expect_bool("empty plot toast drops old shop term", not _toast().contains("商店"), true)
 
-	# 南瓜生长提示（选中胡萝卜且有余种）与混种提示关键词
-	_fresh_run(2, 2, 5)
-	RunState.selected_seed_id = "pumpkin"
-	var plot := _new_plot()
-	plot.interact(null)
-	RunState.selected_seed_id = "carrot"
+	# 南瓜生长提示（选中/未选中胡萝卜种子时后缀不同）与混种提示关键词
+	_fresh_run(["pumpkin_seed", "carrot_seed", "fertilizer"])
+	var plot := _new_plot(FAR_POS)
+	RunState.select_slot(0)
+	_expect_str("use_seed plants pumpkin", str(plot.use_seed("pumpkin_seed")), PUMPKIN_PLANT_TOAST)
+	# 自动选中 slot1 胡萝卜种子 → 提示“左键套种胡萝卜”
+	_expect_int("selected carrot seed slot1", RunState.get_selected_slot(), 1)
 	var grow_prompt: String = str(plot.get_prompt(null))
 	_expect_contains("growing pumpkin prompt pumpkin", grow_prompt, "南瓜")
 	_expect_contains("growing pumpkin prompt carrot", grow_prompt, "胡萝卜")
 	_expect_contains("growing pumpkin prompt co-plant", grow_prompt, "套种")
-	_expect_contains("growing pumpkin prompt mixed", grow_prompt, "混种")
-	_expect_contains("growing pumpkin prompt elite", grow_prompt, "强化萝卜怪")
-	plot.interact(null)  # 套种
+	_expect_contains("growing pumpkin prompt left click co-plant", grow_prompt, "左键套种胡萝卜")
+	# 选中非胡萝卜种子（肥料）→ 提示“选中胡萝卜种子按左键可套种”
+	RunState.select_slot(2)
+	var grow_prompt_other: String = str(plot.get_prompt(null))
+	_expect_contains("growing pumpkin prompt other selection suffix", grow_prompt_other, "选中胡萝卜种子按左键可套种")
+	_expect_bool("growing pumpkin prompt other selection drops click hint", not grow_prompt_other.contains("左键套种胡萝卜"), true)
+	# 套种后混种提示关键词
+	RunState.select_slot(1)
+	_expect_str("co-plant via use_seed", str(plot.use_seed("carrot_seed")), CO_PLANT_TOAST)
 	var mixed_prompt: String = str(plot.get_prompt(null))
 	_expect_contains("mixed prompt mixed", mixed_prompt, "混种")
 	_expect_contains("mixed prompt carrot", mixed_prompt, "胡萝卜")
 	_expect_contains("mixed prompt pumpkin", mixed_prompt, "南瓜")
 	_expect_contains("mixed prompt elite", mixed_prompt, "强化萝卜怪")
+	_expect_contains("mixed prompt no harvest", mixed_prompt, "不可采收")
 
-	# 仪式第 3 步提示含“强化核心”
-	RunState.reset_run()
-	RunState.seed_stock["boss"] = 1
-	var boss_plot := BOSS_PLOT_SCENE.instantiate()
-	add_child(boss_plot)
-	boss_plot.interact(null)
+	# 仪式第 3 步提示含“强化核心”；E 不推进
+	_fresh_run(["boss_seed", "fertilizer"])
+	var boss_plot := _new_boss_plot()
+	RunState.select_slot(0)
+	_expect_str("plant boss seed", str(boss_plot.plant_boss_seed()), "种下霸主种子（仪式 1/3：浇水）")
+	_expect_int("auto selected fertilizer slot1", RunState.get_selected_slot(), 1)
 	boss_plot.water_crop()
-	boss_plot.fertilize_crop()
-	_expect_contains("ritual step3 prompt elite core", boss_plot.get_prompt(null), "强化核心")
-	_expect_contains("ritual step3 status elite core", boss_plot.get_crop_status_text(), "强化核心")
-	boss_plot.queue_free()
+	_expect_str("boss fertilize", str(boss_plot.fertilize_crop()), "仪式 2/3 完成：已施肥")
+	_expect_str("ritual step3 prompt elite core", str(boss_plot.get_prompt(null)), "养育仪式 3/3：选中强化核心按左键投喂")
+	_expect_contains("ritual step3 prompt keyword elite core", str(boss_plot.get_prompt(null)), "强化核心")
+	_expect_contains("ritual step3 status elite core", str(boss_plot.get_crop_status_text()), "强化核心")
+	_clear_toast()
+	boss_plot.interact(null)
+	_expect_str("boss E step3 only toasts prompt", _toast(), "养育仪式 3/3：选中强化核心按左键投喂")
+	_expect_str("boss E step3 keeps prompt", str(boss_plot.get_prompt(null)), "养育仪式 3/3：选中强化核心按左键投喂")
 
 
-# ================================================================ 工具
+# ================================================================ 辅助
 
-func _fresh_run(carrot_seeds: int = 3, pumpkin_seeds: int = 3, fertilizer: int = 5) -> void:
+func _fresh_run(item_ids: Array) -> void:
 	RunState.reset_run()
-	RunState.seed_stock["carrot"] = carrot_seeds
-	RunState.seed_stock["pumpkin"] = pumpkin_seeds
-	RunState.fertilizer_count = fertilizer
-	RunState.selected_seed_id = "carrot"
+	_clear_world()
+	_player.global_position = PLAYER_HOME
+	for item_id in item_ids:
+		RunState.add_item(str(item_id))
+	RunState.select_slot(0)
 
 
-func _new_plot() -> Node:
+func _new_plot(pos: Vector3 = FAR_POS) -> Node:
 	var plot := PLOT_SCENE.instantiate()
 	add_child(plot)
+	plot.global_position = pos
+	_plots.append(plot)
 	return plot
+
+
+func _new_boss_plot() -> Node:
+	var boss_plot := BOSS_PLOT_SCENE.instantiate()
+	add_child(boss_plot)
+	boss_plot.global_position = FAR_POS
+	_boss_plots.append(boss_plot)
+	return boss_plot
+
+
+func _clear_world() -> void:
+	for plot in _plots:
+		_free_node(plot)
+	_plots.clear()
+	for plot in _boss_plots:
+		_free_node(plot)
+	_boss_plots.clear()
+	for group_name in ["monsters", "cores", "boss"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			_free_node(node)
+
+
+func _free_node(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node.is_queued_for_deletion():
+		return
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	node.free()
 
 
 func _find_monster(plot: Node) -> Node:
@@ -715,8 +1010,12 @@ func _find_monster(plot: Node) -> Node:
 	return null
 
 
-func _toast_text() -> String:
+func _toast() -> String:
 	return str(_hud.get_node("Root/Toast").text)
+
+
+func _clear_toast() -> void:
+	_hud.get_node("Root/Toast").text = ""
 
 
 func _monster_stats() -> Dictionary:
@@ -726,6 +1025,17 @@ func _monster_stats() -> Dictionary:
 	var constants: Dictionary = script.get_script_constant_map()
 	return constants.get("STATS", {})
 
+
+func _cleanup() -> void:
+	_clear_world()
+	RunState.reset_run()
+	get_tree().paused = false
+	_free_node(_guide)
+	_free_node(_player)
+	_free_node(_hud)
+
+
+# ================================================================ 断言
 
 func _expect_state(label: String, growth: CropGrowth, expected: int) -> void:
 	var ok := growth.state == expected

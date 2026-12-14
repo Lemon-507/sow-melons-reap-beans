@@ -11,6 +11,8 @@ extends Node
 ##   - 由 BossPlot 拥有（setup(plot)）：BossPlot.on_boss_defeated() → boss_defeated=true、run_active=false、
 ##     boss_result_shown 仍 false、不打开 ResultPanel（不暂停）、toast 提示回阿豆、地块复位。
 ## 第二次按 E 打开结算的交互留给 m5_tutorial_test / m4_result_test。
+## D-025：武器改为物品栏里的选中物品；本测试只驱动 Boss 状态机（伤害用 take_damage 直接注入），
+## 额外验证初始 5 格空/无武器、击败不清空物品栏（Boss/数值/击败归属逻辑不变）。
 
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
 const BOSS_PLOT_SCENE := preload("res://Scenes/Props/BossPlot.tscn")
@@ -27,6 +29,11 @@ var _hud: Node = null
 
 func _ready() -> void:
 	RunState.reset_run()
+	# D-025：初始 5 格空、选第 1 格、无草叉/喷壶/手枪/步枪等任何工具（Boss 战不依赖初始装备）
+	_expect_int("initial 5 empty slots (no weapons)", _empty_slot_count(), 5)
+	_expect_int("initial selected slot 0", RunState.get_selected_slot(), 0)
+	for weapon_id in ["pistol", "rifle", "pitchfork", "watering_can"]:
+		_expect_int("initial no " + weapon_id, RunState.get_item_count(weapon_id), 0)
 	# D-023：已聊过、组 3 已读；击败后「!」由阶段 4 条件点亮
 	RunState.guide_met = true
 	RunState.guide_group_seen = 3
@@ -46,6 +53,12 @@ func _ready() -> void:
 	_test_phase_one()
 	_test_phase_two()
 	_test_defeat_with_plot()
+	# 清理：恢复暂停/鼠标并移除本测试创建的节点
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for node in [_boss, _panel, _hud]:
+		if node != null and is_instance_valid(node):
+			node.queue_free()
 	print("[m4_boss_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -116,6 +129,11 @@ func _test_defeat_with_plot() -> void:
 	RunState.guide_group_seen = 3
 	RunState.run_time = 77.0
 	RunState.run_active = true
+	# D-025：武器来自物品栏（选中槽 0 的手枪；本测试直接注入伤害，不实际开火）
+	_expect_int("pistol placed in slot 0", RunState.add_item("pistol"), 0)
+	RunState.select_slot(0)
+	_expect_int("before defeat: inventory keeps pistol", RunState.get_item_count("pistol"), 1)
+	_expect_str("before defeat: selected item is pistol", RunState.get_selected_item_id(), "pistol")
 	var plot := BOSS_PLOT_SCENE.instantiate()
 	add_child(plot)
 	_expect_int("before defeat: guide group 0", RunState.get_guide_group(), 0)
@@ -139,12 +157,31 @@ func _test_defeat_with_plot() -> void:
 	_expect_contains("defeat toast mentions 阿豆", defeat_toast, "阿豆")
 	_expect_contains("defeat toast mentions E to settle", defeat_toast, "按 E")
 	_expect_contains("plot reset after defeat", str(plot.get_prompt(null)), "霸主种子")
+	# D-025：击败不清空物品栏/不换选格（武器仍是物品栏里的选中物品）
+	_expect_int("defeat: pistol kept in inventory", RunState.get_item_count("pistol"), 1)
+	_expect_int("defeat: selected slot kept", RunState.get_selected_slot(), 0)
+	_expect_str("defeat: selected item still pistol", RunState.get_selected_item_id(), "pistol")
+
+
+func _empty_slot_count() -> int:
+	var count := 0
+	for index in range(RunState.INVENTORY_SIZE):
+		if RunState.get_slot(index).is_empty():
+			count += 1
+	return count
 
 
 func _toast_text() -> String:
 	if _hud == null:
 		return ""
 	return str(_hud.get_node("Root/Toast").text)
+
+
+func _expect_str(label: String, actual: String, expected: String) -> void:
+	var ok := actual == expected
+	if not ok:
+		_failed = true
+	print("[m4_boss_test] %s %s: %s (expected %s)" % ["OK  " if ok else "FAIL", label, actual, expected])
 
 
 func _expect_int(label: String, actual: int, expected: int) -> void:

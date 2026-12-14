@@ -7,14 +7,19 @@ extends Node
 ## 迁移新的实体场景后，把它加进对应检查即可自动纳入回归（M2 覆盖 Plot/Monster，M3 扩 Boss/Pest）。
 ## D-023：阿豆改为 2D 头顶气泡（SpeechBubble）；气泡是非实体 UI（CanvasLayer），不参与三层实体契约，
 ## 单独用「非实体 UI 守卫」检查（CanvasLayer / 纯 Label 无按钮 / mouse_filter=IGNORE / 无 dialogue_panel 组）。
+## D-025：Tab 物品栏/InventoryPanel 全删；阿豆 F 改为直接交付（secondary_interact；旧 deliver() 已删）；
+## 核心/蘑菇/掉落物统一为 E 拾取。本测试只做结构/静态契约（拾取行为在 m5_inventory/m3_economy 等覆盖）。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
+const BOSS_PLOT_SCENE := preload("res://Scenes/Props/BossPlot.tscn")
 const MUSHROOM_SCENE := preload("res://Scenes/Props/Mushroom.tscn")
 const PEST_SCENE := preload("res://Scenes/Props/Pest.tscn")
 const GUIDE_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
 const SPEECH_BUBBLE_SCENE := preload("res://Scenes/UI/SpeechBubble.tscn")
+const COREPICKUP_SCENE := preload("res://Scenes/Props/CorePickup.tscn")
+const ITEMPICKUP_SCENE := preload("res://Scenes/Props/ItemPickup.tscn")
 
 var _failed: bool = false
 
@@ -26,11 +31,15 @@ func _ready() -> void:
 	_check_monster_contract(MONSTER_SCENE)
 	_check_common(BOSS_SCENE, "Boss.tscn")
 	_check_boss_contract(BOSS_SCENE)
+	_check_boss_plot_contract(BOSS_PLOT_SCENE)
 	_check_pest_contract(PEST_SCENE)
 	_check_mushroom_contract(MUSHROOM_SCENE)
+	_check_core_pickup_contract(COREPICKUP_SCENE)
+	_check_item_pickup_contract(ITEMPICKUP_SCENE)
 	_check_common(GUIDE_SCENE, "GuideNPC.tscn")
 	_check_guide_contract(GUIDE_SCENE)
 	_check_speech_bubble_contract(SPEECH_BUBBLE_SCENE)
+	_check_inventory_panel_removed()
 	_check_visual_orientation()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
@@ -109,6 +118,32 @@ func _check_boss_contract(scene: PackedScene) -> void:
 	boss.queue_free()
 
 
+## 霸主南瓜地（D-025：仪式改「选中物品 + 左键」，E 只提示不推进；5s 破土数值不变）
+func _check_boss_plot_contract(scene: PackedScene) -> void:
+	var plot: Node = scene.instantiate()
+	add_child(plot)
+	_expect(plot.is_in_group("plots") and plot.is_in_group("boss_plots"), "BossPlot.tscn 加入 plots 与 boss_plots 组")
+	var plot_script := plot.get_script() as GDScript
+	var constants: Dictionary = plot_script.get_script_constant_map() if plot_script != null else {}
+	_expect(is_equal_approx(float(constants.get("EMERGE_DELAY", 0.0)), 5.0), "BossPlot EMERGE_DELAY=5.0s（破土等待数值不变）")
+	for method_name in ["plant_boss_seed", "feed_elite_core", "water_crop", "fertilize_crop", "get_prompt", "interact", "on_boss_defeated", "debug_advance_ritual"]:
+		_expect(plot.has_method(method_name), "BossPlot 提供方法 " + method_name + "()")
+	_expect(str(plot.call("get_prompt", null)) == "霸主南瓜地：选中霸主种子按左键种下", "BossPlot 空地提示逐字（左键种下，不再按 E）")
+	# 静态守卫：旧库存/核心/工具 API 不再被引用；E 的 interact() 只提示、不改仪式/不消耗
+	var source := FileAccess.get_file_as_string("res://Scripts/world/BossPlot.gd")
+	var old_refs: Array[String] = []
+	for token in ["seed_stock", "elite_core_values", "core_values", "consume_elite_core", "consume_seed", "add_elite_core", "select_tool", "select_tool_by_id", "deliver_selected"]:
+		if source.contains(token):
+			old_refs.append(token)
+	_expect(old_refs.is_empty(), "BossPlot.gd 不引用旧 RunState 库存/核心/工具/交付 API（命中：%s）" % str(old_refs))
+	var interact_body := _function_body(source, "interact")
+	_expect(
+		not interact_body.contains("_ritual") and not interact_body.contains("remove_item_at") and not interact_body.contains("add_item"),
+		"BossPlot.interact(E) 只提示，不改 _ritual、不消耗物品"
+	)
+	plot.queue_free()
+
+
 ## 害虫是轻量实体：逻辑根 Area3D + Visual 子场景，不需要 VisualController/锚点
 func _check_pest_contract(scene: PackedScene) -> void:
 	var pest: Node = scene.instantiate()
@@ -124,8 +159,8 @@ func _check_pest_contract(scene: PackedScene) -> void:
 	pest.queue_free()
 
 
-## 小蘑菇：轻量采集物（Area3D 逻辑根 + Visual，碰撞层 2，属于 mushrooms 组）
-## D-018：继承 Interactable 接入 E 键交互（加入 interactables 组，提示含"按 E"）
+## 小蘑菇：轻量拾取物（Area3D 逻辑根 + Visual，碰撞层 2，属于 mushrooms 组）
+## D-018：继承 Interactable 接入 E 键交互（加入 interactables 组）；D-025：E 拾取进 5 格物品栏，提示逐字。
 func _check_mushroom_contract(scene: PackedScene) -> void:
 	var mushroom: Node = scene.instantiate()
 	add_child(mushroom)
@@ -136,12 +171,109 @@ func _check_mushroom_contract(scene: PackedScene) -> void:
 		_expect(not _has_collision(visual), "Mushroom.tscn Visual 层不含碰撞体")
 	_expect(mushroom.collision_layer == 2, "Mushroom.tscn 碰撞在 layer 2（实际 %d）" % mushroom.collision_layer)
 	_expect(mushroom.is_in_group("mushrooms"), "Mushroom.tscn 加入 mushrooms 组")
-	_expect(mushroom is Interactable, "Mushroom.tscn 继承 Interactable（E 交互）")
+	_expect(mushroom is Interactable, "Mushroom.tscn 继承 Interactable（E 拾取）")
 	_expect(mushroom.is_in_group("interactables"), "Mushroom.tscn 加入 interactables 组")
-	_expect(str(mushroom.call("get_prompt", null)).contains("按 E"), "Mushroom.tscn 交互提示含按 E")
+	_expect(is_equal_approx(float(mushroom.get("interaction_range")), 2.0), "Mushroom.tscn 交互距离 2.0（实际 %.2f）" % float(mushroom.get("interaction_range")))
+	_expect(not _has_blocking_body(mushroom), "Mushroom.tscn 无物理阻挡体（不阻挡移动）")
+	_expect(
+		str(mushroom.call("get_prompt", null)) == "按 E 拾取 蘑菇（价值 20 金）",
+		"Mushroom.tscn 拾取提示逐字：按 E 拾取 蘑菇（价值 20 金）（实际 \"%s\"）" % str(mushroom.call("get_prompt", null))
+	)
 	mushroom.queue_free()
 
-## NPC 阿豆（D-021；D-023 改为气泡阶段对话）：Interactable 逻辑根 + 交互组 + E 气泡对话 / F 交付 +
+
+## 核心掉落物（D-025）：E 拾取进 5 格物品栏；不再自动吸附/自动入包；根仍 Area3D（layer 2、cores 组）
+func _check_core_pickup_contract(scene: PackedScene) -> void:
+	var core: Node = scene.instantiate()
+	add_child(core)
+	_expect(core is Area3D, "CorePickup.tscn 逻辑根是 Area3D（拾取用 Area，不阻挡移动）")
+	_expect(core.get_node_or_null("CollisionShape3D") is CollisionShape3D, "CorePickup.tscn 保留碰撞形状节点")
+	_expect(core is Interactable, "CorePickup.tscn 继承 Interactable（E 拾取）")
+	_expect(core.is_in_group("cores"), "CorePickup.tscn 保留 cores 组")
+	_expect(core.is_in_group("interactables"), "CorePickup.tscn 加入 interactables 组")
+	_expect(core.collision_layer == 2, "CorePickup 碰撞在 layer 2（实际 %d）" % core.collision_layer)
+	_expect(is_equal_approx(float(core.get("interaction_range")), 2.0), "CorePickup 交互距离 2.0（实际 %.2f）" % float(core.get("interaction_range")))
+	_expect(not _has_blocking_body(core), "CorePickup 无物理阻挡体（不阻挡玩家移动）")
+	# setup(value) 语义保留 + 提示用实际价值（基础核心 150 / 强化核心 450）
+	core.call("setup", 150)
+	_expect(str(core.get("kind")) == "normal" and int(core.get("value")) == 150, "CorePickup setup(150) → 基础核心 value=150/kind=normal")
+	_expect(
+		str(core.call("get_prompt", null)) == "按 E 拾取 基础核心（价值 150 金）",
+		"CorePickup 基础核心拾取提示逐字（实际 \"%s\"）" % str(core.call("get_prompt", null))
+	)
+	var elite: Node = scene.instantiate()
+	add_child(elite)
+	elite.call("setup", 450, "elite")
+	_expect(str(elite.get("kind")) == "elite" and int(elite.get("value")) == 450, "CorePickup setup(450, \"elite\") 语义保留")
+	_expect(
+		str(elite.call("get_prompt", null)) == "按 E 拾取 强化核心（价值 450 金）",
+		"CorePickup 强化核心拾取提示逐字（实际 \"%s\"）" % str(elite.call("get_prompt", null))
+	)
+	_expect(elite.is_in_group("cores") and elite.is_in_group("interactables"), "CorePickup 强化核心同样加入 cores/interactables 组")
+	# 静态守卫：删除自动吸附/自动入包（无 ATTACT/PICKUP 半径常数；_physics_process 只旋转视觉；只有 interact 才入栏/销毁）
+	var source := FileAccess.get_file_as_string("res://Scripts/world/CorePickup.gd")
+	_expect(not source.contains("ATTRACT_RADIUS") and not source.contains("PICKUP_RADIUS"), "CorePickup.gd 已删除自动吸附常数 ATTRACT_RADIUS/PICKUP_RADIUS")
+	var physics_body := _function_body(source, "_physics_process")
+	_expect(
+		physics_body.contains("rotation.y") and not physics_body.contains("add_item") and not physics_body.contains("global_position") and not physics_body.contains("remove_from_group") and not physics_body.contains("queue_free"),
+		"CorePickup._physics_process 只保留视觉旋转（无自动吸附/自动入包/自动消失）"
+	)
+	var interact_body := _function_body(source, "interact")
+	_expect(interact_body.contains("add_item") and interact_body.contains("queue_free"), "CorePickup.interact(E) 是唯一入栏/销毁路径")
+	core.queue_free()
+	elite.queue_free()
+
+
+## 掉落物（D-025 新增）：Q 丢弃生成、E 拾回；根 Node3D 无碰撞不阻挡；ItemPickup 另有 item_pickups 组
+func _check_item_pickup_contract(scene: PackedScene) -> void:
+	_expect(ResourceLoader.exists("res://Scenes/Props/ItemPickup.tscn") and ResourceLoader.exists("res://Scripts/world/ItemPickup.gd"), "ItemPickup 场景与脚本存在")
+	var pickup: Node = scene.instantiate()
+	_expect(pickup is Node3D, "ItemPickup.tscn 根节点是 Node3D")
+	_expect(pickup.get_class() == "Node3D", "ItemPickup.tscn 根类型为 Node3D（实际 %s）" % pickup.get_class())
+	_expect(not (pickup is CollisionObject3D), "ItemPickup 场景根 Node3D 无碰撞（不是 CollisionObject3D/Area）")
+	_expect(pickup.get_node_or_null("Visual") == null and pickup.get_child_count() == 0, "ItemPickup.tscn 仅根+脚本（Visual 运行时创建）")
+	# 场景静态守卫：不预置任何碰撞体/物理体/瞄准辅助（AimArea 等 Area 不算物理阻挡，不在此误判）
+	var scene_source := FileAccess.get_file_as_string("res://Scenes/Props/ItemPickup.tscn")
+	_expect(
+		not scene_source.contains("CollisionShape") and not scene_source.contains("StaticBody") and not scene_source.contains("AimArea") and not scene_source.contains("Area3D"),
+		"ItemPickup.tscn 不含碰撞/物理/瞄准辅助节点（仅 Node3D 根+脚本）"
+	)
+	add_child(pickup)
+	_expect(pickup is Interactable, "ItemPickup 继承 Interactable（E 拾取）")
+	_expect(pickup.is_in_group("interactables"), "ItemPickup 加入 interactables 组")
+	_expect(pickup.is_in_group("item_pickups"), "ItemPickup 加入 item_pickups 组")
+	_expect(is_equal_approx(float(pickup.get("interaction_range")), 2.0), "ItemPickup 交互距离 2.0（实际 %.2f）" % float(pickup.get("interaction_range")))
+	_expect(not _has_blocking_body(pickup), "ItemPickup setup 前无物理阻挡体（不阻挡移动）")
+	# 提示用保存的 value/ammo（不是默认值）
+	pickup.call("setup", {"item_id": "mushroom", "name": "蘑菇", "value": 20, "ammo": -1})
+	_expect(pickup.get_node_or_null("Visual") != null, "ItemPickup setup 后运行时创建 Visual 子节点")
+	_expect(
+		str(pickup.call("get_prompt", null)) == "按 E 拾取 蘑菇（价值 20 金）",
+		"ItemPickup 可价值物品提示逐字（实际 \"%s\"）" % str(pickup.call("get_prompt", null))
+	)
+	_expect(not _has_blocking_body(pickup), "ItemPickup setup 后无物理阻挡体（不阻挡移动）")
+	pickup.call("setup", {"item_id": "pistol", "name": "手枪", "value": -1, "ammo": 4})
+	_expect(
+		str(pickup.call("get_prompt", null)) == "按 E 拾取 手枪",
+		"ItemPickup 非价值物品提示逐字（不含价值；实际 \"%s\"）" % str(pickup.call("get_prompt", null))
+	)
+	# 静态守卫：无自动吸附常数/逻辑；E 交互才入栏并销毁；暂停不响应；不创建碰撞/物理体
+	var source := FileAccess.get_file_as_string("res://Scripts/world/ItemPickup.gd")
+	_expect(not source.contains("ATTRACT_RADIUS") and not source.contains("PICKUP_RADIUS"), "ItemPickup.gd 无自动吸附常数")
+	_expect(source.contains("func interact(") and _function_body(source, "interact").contains("add_item") and _function_body(source, "interact").contains("queue_free"), "ItemPickup.interact(E) 才入栏并销毁")
+	_expect(_function_body(source, "interact").contains("paused"), "ItemPickup.interact 在暂停时不响应")
+	var pickup_process := _function_body(source, "_process")
+	_expect(
+		pickup_process.contains("rotation.y") and not pickup_process.contains("add_item") and not pickup_process.contains("queue_free") and not pickup_process.contains("remove_from_group"),
+		"ItemPickup._process 只旋转视觉（无自动吸附/自动拾取/自动消失）"
+	)
+	_expect(not source.contains("CollisionShape3D") and not source.contains("StaticBody3D"), "ItemPickup.gd 不创建碰撞体/物理阻挡")
+	var ready_body := _function_body(source, "_ready")
+	_expect(ready_body.contains("add_to_group(ITEM_PICKUP_GROUP)"), "ItemPickup._ready 加入 item_pickups 组")
+	pickup.queue_free()
+
+## NPC 阿豆（D-021；D-023 改为气泡阶段对话；D-025：F = 直接交付当前选中物品，旧交付面板/deliver() 全删）：
+## Interactable 逻辑根 + 交互组 + E 气泡对话 / F 直接交付（secondary_interact）+
 ## 碰撞 layer 1 + 头顶「!」+ 气泡锚点 BubbleAnchor + 视觉模型
 func _check_guide_contract(scene: PackedScene) -> void:
 	var guide: Node = scene.instantiate()
@@ -149,10 +281,30 @@ func _check_guide_contract(scene: PackedScene) -> void:
 	_expect(guide is Interactable, "GuideNPC.tscn 继承 Interactable（E 交互）")
 	_expect(guide.is_in_group("interactables"), "GuideNPC.tscn 加入 interactables 组")
 	_expect(float(guide.get("interaction_range")) >= 2.5, "GuideNPC.tscn 交互距离约 2.8m")
+	_expect(is_equal_approx(float(guide.get("interaction_range")), 2.8), "GuideNPC 交互距离 2.8m（F 交付距离口径不变）")
 	var prompt := str(guide.call("get_prompt", null))
-	_expect(prompt.contains("按 E") and prompt.contains("按 F"), "GuideNPC 提示含按 E 与按 F")
-	_expect(guide.has_method("secondary_interact"), "GuideNPC 提供 F 次级交互 secondary_interact()")
-	_expect(guide.has_method("deliver"), "GuideNPC 提供交付 API deliver()")
+	_expect(prompt.contains("按 E") and prompt.contains("按 F 交付选中物品"), "GuideNPC 提示含按 E 与「按 F 交付选中物品」")
+	_expect(prompt == "按 E 与阿豆对话 · 按 F 交付选中物品", "GuideNPC 默认提示逐字（实际 \"%s\"）" % prompt)
+	_expect(guide.has_method("secondary_interact"), "GuideNPC 提供 F 直接交付 secondary_interact()")
+	_expect(not guide.has_method("deliver"), "GuideNPC 旧交付面板入口 deliver() 已删除")
+	_expect(not guide.has_method("open_deliver"), "GuideNPC 旧 open_deliver() 已删除")
+	# D-025：提示常量逐字（F 直接交付选中物品）；不再有交付面板
+	var guide_script := guide.get_script() as GDScript
+	var guide_consts: Dictionary = guide_script.get_script_constant_map() if guide_script != null else {}
+	_expect(str(guide_consts.get("PROMPT_NORMAL", "")) == "按 E 与%s对话 · 按 F 交付选中物品", "GuideNPC.PROMPT_NORMAL 逐字：按 E 与%s对话 · 按 F 交付选中物品")
+	_expect(str(guide_consts.get("PROMPT_CONTINUE", "")) == "按 E 继续 · 按 F 交付选中物品", "GuideNPC.PROMPT_CONTINUE 逐字：按 E 继续 · 按 F 交付选中物品")
+	_expect(str(guide_consts.get("PROMPT_SETTLE", "")) == "按 E 结算 · 按 F 交付选中物品", "GuideNPC.PROMPT_SETTLE 逐字：按 E 结算 · 按 F 交付选中物品")
+	# D-025 静态守卫：无 InventoryPanel/旧交付面板引用；阻挡面板只认 shop_panel/result_panel；组 0→1 由蘑菇交付信号驱动
+	var guide_source := FileAccess.get_file_as_string("res://Scripts/world/GuideNPC.gd")
+	_expect(not guide_source.contains("InventoryPanel") and not guide_source.contains("inventory_panel"), "GuideNPC.gd 不再引用 InventoryPanel/inventory_panel")
+	_expect(not guide_source.contains("open_deliver") and not guide_source.contains("func deliver("), "GuideNPC.gd 不再有旧交付面板入口 open_deliver()/deliver()")
+	_expect(guide_source.contains("mushroom_delivered"), "GuideNPC 组 0→1 自动显示监听 RunState.mushroom_delivered")
+	var blocking_body := _function_body(guide_source, "_blocking_panel_open")
+	_expect(
+		blocking_body.contains("shop_panel") and blocking_body.contains("result_panel") and not blocking_body.contains("inventory"),
+		"GuideNPC._blocking_panel_open 只检查 shop_panel/result_panel（不再有 inventory 阻挡）"
+	)
+	_expect(FileAccess.get_file_as_string("res://Scenes/Props/GuideNPC.tscn").contains("按 F 交付选中物品"), "GuideNPC.tscn prompt_text 含「按 F 交付选中物品」")
 	_expect(guide.get_node_or_null("Marker") != null, "GuideNPC 有头顶「!」标记 Marker")
 	# D-023：气泡锚点（头顶约 2.3m）+ 气泡范围/自动首显配置 + 只读测试接口
 	var anchor := guide.get_node_or_null("BubbleAnchor")
@@ -187,7 +339,7 @@ func _check_speech_bubble_contract(scene: PackedScene) -> void:
 	_expect(not bool(bubble.visible), "SpeechBubble 默认隐藏")
 
 	# 非实体：不属任何实体组；场景内无 3D/物理/碰撞节点
-	var entity_groups := ["interactables", "plots", "monsters", "boss", "cores", "mushrooms", "pests", "guide_npc", "player"]
+	var entity_groups := ["interactables", "plots", "boss_plots", "monsters", "boss", "cores", "mushrooms", "item_pickups", "pests", "guide_npc", "player"]
 	var entity_group_hits: Array[String] = []
 	for group_name in entity_groups:
 		if bubble.is_in_group(group_name):
@@ -257,6 +409,28 @@ func _check_speech_bubble_contract(scene: PackedScene) -> void:
 	bubble.queue_free()
 
 
+## D-025：Tab 物品栏/交付面板整体删除 —— InventoryPanel 场景/脚本不存在；Level01 不再实例化它；无 autoload。
+func _check_inventory_panel_removed() -> void:
+	_expect(not FileAccess.file_exists("res://Scenes/UI/InventoryPanel.tscn"), "旧 Scenes/UI/InventoryPanel.tscn 已删除")
+	_expect(not FileAccess.file_exists("res://Scripts/ui/InventoryPanel.gd"), "旧 Scripts/ui/InventoryPanel.gd 已删除")
+	_expect(not FileAccess.file_exists("res://Scripts/ui/InventoryPanel.gd.uid"), "旧 InventoryPanel.gd.uid 已删除")
+	_expect(not ProjectSettings.has_setting("autoload/InventoryPanel"), "project.godot 无 InventoryPanel autoload")
+	var level_source := FileAccess.get_file_as_string("res://Scenes/World/Level01.tscn")
+	_expect(
+		not level_source.contains("InventoryPanel") and not level_source.contains("inventory_panel"),
+		"Level01.tscn 不再实例化/引用 InventoryPanel"
+	)
+	# 世界/玩家侧重构后不得再引用 InventoryPanel 或旧交付面板（HUD/商店由 UI owner 测试覆盖）
+	for path in ["res://Scripts/world/GuideNPC.gd", "res://Scripts/world/Plot.gd", "res://Scripts/world/BossPlot.gd", "res://Scripts/player/PlayerTool.gd", "res://Scripts/player/InteractionComponent.gd"]:
+		if not FileAccess.file_exists(path):
+			continue
+		var source := FileAccess.get_file_as_string(path)
+		_expect(
+			not source.contains("InventoryPanel") and not source.contains("inventory_panel") and not source.contains("open_deliver"),
+			path.get_file() + " 不再引用 InventoryPanel/open_deliver"
+		)
+
+
 ## D-020 视觉朝向守卫：逻辑根 -Z 为正面；各模型正面须经包装层转到 -Z（不改模型文件/逻辑）。
 ## 4 向 yaw 探针实测：Pistol 枪口=局部 +X；CarrotCharacter 脸=局部 +X；Pumpkin 脸=局部 +Z。
 func _check_visual_orientation() -> void:
@@ -295,6 +469,32 @@ func _has_collision(node: Node) -> bool:
 		if _has_collision(child):
 			return true
 	return false
+
+
+## 仅物理阻挡体（StaticBody3D/RigidBody3D/CharacterBody3D）算“阻挡移动”；
+## Area3D（拾取用 Area、瞄准辅助 AimArea 等）不算物理阻挡 —— 检查“非阻挡”时不要误判。
+func _has_blocking_body(node: Node) -> bool:
+	if node == null:
+		return false
+	if node is StaticBody3D or node is RigidBody3D or node is CharacterBody3D:
+		return true
+	for child in node.get_children():
+		if _has_blocking_body(child):
+			return true
+	return false
+
+
+## 截取 GDScript 源码中某个顶层函数的函数体（直到下一个顶层 func 之前），供静态契约守卫使用。
+func _function_body(source: String, func_name: String) -> String:
+	var body := ""
+	var inside := false
+	for line in source.split("\n"):
+		if line.begins_with("func "):
+			inside = line.begins_with("func %s(" % func_name)
+			continue
+		if inside:
+			body += line + "\n"
+	return body
 
 
 func _expect(condition: bool, label: String) -> void:

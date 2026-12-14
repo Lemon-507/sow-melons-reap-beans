@@ -9,7 +9,8 @@ extends Node
 ##   - 跳跃滞空时间约 0.64s（重力倍率 2.2 + 下落 1.15；容差 ±0.25，防止回退到"太空步"）
 ##   - 走速 4.5 m/s、冲刺 7.2 m/s（容差 ±0.25 / ±0.3）
 ## D-023：Level01 不再含 DialoguePanel（改为 SpeechBubble）；headless 下阿豆气泡不自动冒出（0.75s 阈值后仍隐藏）。
-## 失败时进程退出码为 1，dev.ps1 check 会判 FAIL。
+## D-025：Tab 物品栏/交付面板整体删除；Level01 不再实例化 InventoryPanel（节点、组与文件均不存在），
+##         其余世界布局/移动手感不变。失败时进程退出码为 1，dev.ps1 check 会判 FAIL。
 
 const LEVEL_SCENE := preload("res://Scenes/World/Level01.tscn")
 const SETTLE_FRAMES := 30
@@ -35,6 +36,11 @@ func _ready() -> void:
 	_expect_true("Level01 has no DialoguePanel", _level.get_node_or_null("DialoguePanel") == null)
 	_expect_true("Level01 has SpeechBubble", _level.get_node_or_null("SpeechBubble") != null)
 	_expect_true("Level01 keeps GuideNPC", _level.get_node_or_null("Props/GuideNPC") != null)
+	# D-025：无背包/无交付面板 —— Level01 不再有 InventoryPanel 节点/组，旧 UI 文件已删除
+	_expect_true("Level01 has no InventoryPanel node", _level.get_node_or_null("InventoryPanel") == null)
+	_expect_true("Level01 has no inventory_panel group", get_tree().get_first_node_in_group("inventory_panel") == null)
+	_expect_true("InventoryPanel.tscn removed", not FileAccess.file_exists("res://Scenes/UI/InventoryPanel.tscn"))
+	_expect_true("InventoryPanel.gd removed", not FileAccess.file_exists("res://Scripts/ui/InventoryPanel.gd"))
 
 
 func _physics_process(delta: float) -> void:
@@ -109,6 +115,9 @@ func _finish() -> void:
 			_expect_true("headless: marker visible before first E (unread)", bool(guide.call("is_marker_visible")))
 		_expect_true("headless: guide_auto_shown stays false", not RunState.guide_auto_shown)
 		_expect_true("headless: guide_met stays false", not RunState.guide_met)
+	# 清理：Level01 的 Player 在 _ready 里会捕获鼠标；结束统一恢复暂停/鼠标
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	print("[m1_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
