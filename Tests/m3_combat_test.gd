@@ -107,7 +107,8 @@ func _test_weapon_stats() -> void:
 	_expect_int("magazine rifle slot default", int(RunState.WEAPON_MAGAZINES["rifle"]), 30)
 	_expect_int("pistol shop price", int(RunState.SHOP_ITEMS["pistol"]["price"]), 150)
 	_expect_int("rifle shop price", int(RunState.SHOP_ITEMS["rifle"]["price"]), 300)
-	_expect_contains("rifle shop desc base core", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "基础核心")
+	_expect_contains("rifle shop price text base core", str(RunState.SHOP_ITEMS["rifle"].get("price_text", "")), "基础核心")
+	_expect_bool("rifle shop desc no base core wording", not str(RunState.SHOP_ITEMS["rifle"]["desc"]).contains("基础核心"), true)
 
 
 func _test_run_state_health() -> void:

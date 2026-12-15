@@ -810,16 +810,17 @@ func _test_shop_and_reset() -> void:
 # ================================================================ 10) 提示 / 商店 / 阿豆 / HUD 关键词（D-025 口径）
 
 func _test_prompt_keywords() -> void:
-	# 自动售货机文案（D-025：新工具 + 术语；无旧“普通核心 / 商店”）
-	_expect_str("pitchfork desc verbatim", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "近战 10 伤害 / 2.2m / 0.6s；选中后按左键使用")
-	_expect_str("watering can desc verbatim", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "给 2m 内作物浇水；选中后按左键使用")
-	_expect_contains("boss seed desc elite core", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "强化核心")
-	_expect_contains("rifle desc base core", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "基础核心")
-	_expect_bool("rifle desc drops old term", not str(RunState.SHOP_ITEMS["rifle"]["desc"]).contains("普通核心"), true)
+	# D-031 自动售货机文案：9 项新描述；步枪基础核心条件仅由价格展示文本承载；无旧“普通核心 / 商店”
+	_expect_str("pitchfork desc verbatim", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "反正是用来对付作物的")
+	_expect_str("watering can desc verbatim", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "给作物浇水，快快长高")
+	_expect_str("boss seed desc verbatim", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "好吧，这是不一般的南瓜")
+	_expect_str("rifle desc verbatim", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "我建议最终boss前带上这个")
+	_expect_contains("rifle price text base core", str(RunState.SHOP_ITEMS["rifle"].get("price_text", "")), "基础核心")
+	_expect_str("rifle price text verbatim", str(RunState.SHOP_ITEMS["rifle"].get("price_text", "")), "300金且物品栏内至少有一个基础核心")
+	_expect_bool("rifle desc no longer carries base core wording", not str(RunState.SHOP_ITEMS["rifle"]["desc"]).contains("基础核心"), true)
+	_expect_bool("rifle desc and price text drop old term", not (str(RunState.SHOP_ITEMS["rifle"]["desc"]) + str(RunState.SHOP_ITEMS["rifle"].get("price_text", ""))).contains("普通核心"), true)
 	_expect_str("pumpkin seed lock hint base core", RunState.get_shop_item_lock_hint("pumpkin_seed"), "未解锁：获得基础核心后解锁")
 	_expect_str("boss seed lock hint elite core", RunState.get_shop_item_lock_hint("boss_seed"), "未解锁：获得强化核心后解锁")
-	_expect_contains("pitchfork desc says left click", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "选中后按左键使用")
-	_expect_contains("watering can desc says left click", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "选中后按左键使用")
 
 	# HUD 基础操作行：D-025 逐字；无 Tab / 旧术语 / 旧占位
 	var controls_text: String = str(_hud.call("get_controls_text"))

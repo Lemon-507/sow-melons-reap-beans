@@ -4,8 +4,8 @@ extends Node
 ## 术语与清理 / DevTools 参数守卫 专项回归测试（15 个测试之一）
 ##
 ## 对应 D-025（5 格实体物品栏、无背包、Tab 与 InventoryPanel/旧 Tab/旧交付面板全删、F 直接交付选中物品）：
-## 1) 5 组数据：组数 5、组名、句数 3/3/3/3/1、越界行为、无占位符/无旧术语/无基础操作键教学；
-##    新两句逐字（组 0 第 3 句含 蘑菇/经费/自动售货机/草叉/喷壶；组 1 第 2 句含 胡萝卜种子/喷壶/浇水/施肥）；
+## 1) 5 组数据：组数 5、组名、句数 4/5/3/3/1、越界行为、无占位符/无旧术语/无基础操作键教学；
+##    D-031 新两句逐字（组 0 第 3 句含 蘑菇/钱/自动售货机/种子；组 1 第 2 句含 胡萝卜种子/喷壶/浇水/停止生长）；
 ##    旧「按 F 施肥」删除；其余按关键短语 + 少量标志性整句/首尾短语校验（不写死全部整句）。
 ## 2) 触发与 reset：交付蘑菇（deliver_selected_item 成功 + mushroom_delivered 信号）→ 组 1；获得基础/强化核心
 ##    （add_item 成功入栏）→ 组 2/3；boss_defeated → 组 4；最高组优先；只卖核心/作物不置蘑菇标记、不触发组 1；
@@ -198,8 +198,8 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://Assets/Licenses/CREDITS.md",
 ]
 ## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025~D-030 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / 历史标注 / 历史说明 / 旧称对照 之一"
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "D-031", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -211,27 +211,30 @@ const EXPECTED_GROUP_NAMES: Array = [
 ]
 
 ## 逐句关键短语（不写死全部整句）：KEY_PHRASES[组][句] = 该句必须包含的关键短语。
-## D-025：组 0 第 3 句含 蘑菇/经费/自动售货机/草叉/喷壶/种子；组 1 第 2 句含 胡萝卜种子/喷壶/浇水/施肥；
-## 删除旧「按 F 施肥」；其余关键短语沿用 D-023（全文 13 句逐字一致性由 Lead 一次性脚本核对）。
+## D-031：5 组 16 句（4/5/3/3/1）关键短语；组 0 第 3 句含 蘑菇/钱/自动售货机/种子；
+## 组 1 第 2 句含 胡萝卜种子/喷壶/浇水/停止生长；不新增全部句子的逐字锁定。
 const KEY_PHRASES: Array = [
 	[
 		["咳……船员！", "我是阿豆", "坠毁", "能源"],
-		["科研计划", "变异", "不及时收割"],
-		["蘑菇", "经费", "自动售货机", "草叉", "喷壶", "种子"],
+		["特殊的环境", "不及时收割", "变异", "收集能源"],
+		["蘑菇", "钱", "自动售货机", "种子"],
+		["防身", "草叉"],
 	],
 	[
-		["自动售货机", "胡萝卜种子", "赶紧"],
-		["胡萝卜种子", "喷壶", "浇水", "施肥"],
-		["成熟", "收获", "变异", "击败"],
+		["自动售货机", "胡萝卜种子"],
+		["胡萝卜种子", "喷壶", "浇水", "停止生长"],
+		["施肥", "品质", "卖更多钱"],
+		["害虫", "武器", "杀死", "停止生长"],
+		["胡萝卜成熟", "直接收获", "变异", "击败"],
 	],
 	[
-		["科研数据", "宝贵", "还不够"],
-		["自动售货机", "南瓜种子", "解锁", "同一块地", "胡萝卜", "意想不到"],
+		["就是这个", "基础核心", "能源", "还不够"],
+		["自动售货机", "南瓜种子", "不会变异", "同一块地", "先种南瓜", "再种胡萝卜"],
 		["核心", "升级", "武器"],
 	],
 	[
-		["基础核心", "能量", "不够"],
-		["霸主种子", "解锁", "不包含", "科研计划"],
+		["远超基础核心", "能量", "不够"],
+		["霸主种子", "解锁", "极度危险"],
 		["霸主种子", "浇水", "施肥", "强化核心", "激活"],
 	],
 	[
@@ -239,9 +242,9 @@ const KEY_PHRASES: Array = [
 	],
 ]
 
-## D-025 新改的两句（逐字）
-const D025_G0_LINE3 := "先去采点蘑菇给我，我给你经费之后，可以去自动售货机买把草叉和喷壶，再换点种子种地。"
-const D025_G1_LINE2 := "种下胡萝卜种子后，可以用喷壶给它浇水，也可以施肥。"
+## D-031 新改的两句（逐字；其余句子由关键短语/首尾断言覆盖）
+const D031_G0_LINE3 := "先去采点蘑菇给我，我给你钱之后，可以去自动售货机换种子种地。"
+const D031_G1_LINE2 := "种下胡萝卜种子后，需要用喷壶给它浇水。如果不这么做，它会停止生长。"
 ## 新 HUD 基础操作行（逐字）
 const HUD_CONTROLS_TEXT := "WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付"
 const PROMPT_NORMAL_TEXT := "按 E 与阿豆对话 · 按 F 交付选中物品"
@@ -333,7 +336,7 @@ func _test_dialogue_data() -> void:
 	_expect_int("GROUP_NAMES size 5", TutorialDialogue.GROUP_NAMES.size(), 5)
 	_expect_int("GROUP_LINES size 5", TutorialDialogue.GROUP_LINES.size(), 5)
 
-	var expected_counts := [3, 3, 3, 3, 1]
+	var expected_counts := [4, 5, 3, 3, 1]
 	var all_lines := ""
 	var seen_lines: Dictionary = {}
 	for group in range(5):
@@ -351,11 +354,11 @@ func _test_dialogue_data() -> void:
 			all_lines += line + "\n"
 		_expect_str("out-of-range sentence group %d" % group, TutorialDialogue.get_sentence(group, int(expected_counts[group])), "")
 		_expect_str("negative sentence group %d" % group, TutorialDialogue.get_sentence(group, -1), "")
-	_expect_int("13 distinct sentences", seen_lines.size(), 13)
+	_expect_int("16 distinct sentences", seen_lines.size(), 16)
 
-	# D-025 新改的两句逐字（其余 11 句按关键短语 + 少量首尾）
-	_expect_str("D-025 group 0 sentence 3 exact", TutorialDialogue.get_sentence(0, 2), D025_G0_LINE3)
-	_expect_str("D-025 group 1 sentence 2 exact", TutorialDialogue.get_sentence(1, 1), D025_G1_LINE2)
+	# D-031 新改的两句逐字（其余 14 句按关键短语 + 少量首尾）
+	_expect_str("D-031 group 0 sentence 3 exact", TutorialDialogue.get_sentence(0, 2), D031_G0_LINE3)
+	_expect_str("D-031 group 1 sentence 2 exact", TutorialDialogue.get_sentence(1, 1), D031_G1_LINE2)
 	_expect_str("iconic closing line (group 4) exact", TutorialDialogue.get_sentence(4, 0), "干得漂亮，船员！能源够了，我们可以回家了！")
 	var line_0_1 := TutorialDialogue.get_sentence(0, 0)
 	_expect_bool("group 0 opening line starts with 咳……船员！我是阿豆。", line_0_1.begins_with("咳……船员！我是阿豆。"), true)
@@ -366,8 +369,9 @@ func _test_dialogue_data() -> void:
 	_expect_bool("group 3 closing line ends with 用强化核心激活它吧！", line_3_3.ends_with("用强化核心激活它吧！"), true)
 	var line_1_2 := TutorialDialogue.get_sentence(1, 1)
 	_expect_bool("group 1 watering line starts with 种下胡萝卜种子后", line_1_2.begins_with("种下胡萝卜种子后"), true)
-	_expect_bool("group 1 watering line ends with 也可以施肥。", line_1_2.ends_with("也可以施肥。"), true)
-	_expect_bool("D-025 group 0 new line mentions 自动售货机/草叉/喷壶", D025_G0_LINE3.contains("自动售货机") and D025_G0_LINE3.contains("草叉") and D025_G0_LINE3.contains("喷壶"), true)
+	_expect_bool("group 1 watering line ends with 它会停止生长。", line_1_2.ends_with("它会停止生长。"), true)
+	var line_0_4 := TutorialDialogue.get_sentence(0, 3)
+	_expect_bool("D-031 group 0 closing line mentions 防身/草叉", line_0_4.contains("防身") and line_0_4.contains("草叉"), true)
 
 	# 越界 / 副本语义
 	_expect_str("group -1 name empty", TutorialDialogue.get_group_name(-1), "")
@@ -380,7 +384,7 @@ func _test_dialogue_data() -> void:
 	_expect_str("sentence 5,0 empty", TutorialDialogue.get_sentence(5, 0), "")
 	var copy := TutorialDialogue.get_group_sentences(0)
 	copy.append("篡改")
-	_expect_int("group sentences returns a copy", TutorialDialogue.get_sentence_count(0), 3)
+	_expect_int("group sentences returns a copy", TutorialDialogue.get_sentence_count(0), 4)
 
 	# 常量与 getter 一致
 	var constants_ok := true
@@ -413,21 +417,24 @@ func _test_dialogue_data() -> void:
 	_expect_contains("group 0 names 阿豆", g0, "阿豆")
 	_expect_contains("group 0 new setting: ship crash", g0, "坠毁")
 	_expect_contains("group 0 goal: energy", g0, "能源")
-	_expect_contains("group 0 mentions 科研计划", g0, "科研计划")
+	_expect_contains("group 0 mentions 收集能源", g0, "收集能源")
 	_expect_contains("group 0 mentions 变异", g0, "变异")
 	_expect_contains("group 0 mentions 蘑菇", g0, "蘑菇")
-	_expect_contains("group 0 mentions 经费", g0, "经费")
 	_expect_contains("group 0 mentions 自动售货机", g0, "自动售货机")
-	_expect_contains("group 0 mentions 草叉", g0, "草叉")
-	_expect_contains("group 0 mentions 喷壶", g0, "喷壶")
+	_expect_contains("group 0 final line mentions 草叉", TutorialDialogue.get_sentence(0, 3), "草叉")
 	_expect_contains("group 1 mentions 自动售货机", g1, "自动售货机")
 	_expect_contains("group 1 mentions 胡萝卜种子", g1, "胡萝卜种子")
 	_expect_contains("group 1 mentions 喷壶", g1, "喷壶")
 	_expect_contains("group 1 mentions 浇水", g1, "浇水")
+	_expect_contains("group 1 mentions 停止生长", g1, "停止生长")
 	_expect_contains("group 1 mentions 施肥", g1, "施肥")
+	_expect_contains("group 1 mentions 品质", g1, "品质")
+	_expect_contains("group 1 mentions 害虫", g1, "害虫")
+	_expect_contains("group 1 mentions 武器", g1, "武器")
 	_expect_bool("group 1 drops old F-fertilize wording", not g1.contains(OLD_FERTILIZE_HINT) and not g1.contains("按 F"), true)
 	_expect_contains("group 1 mentions 变异", g1, "变异")
-	_expect_contains("group 2 mentions 科研数据", g2, "科研数据")
+	_expect_contains("group 2 mentions 基础核心能源", g2, "基础核心")
+	_expect_contains("group 2 mentions 还不够", g2, "还不够")
 	_expect_contains("group 2 mentions 南瓜种子", g2, "南瓜种子")
 	_expect_contains("group 2 mentions 解锁", g2, "解锁")
 	_expect_contains("group 2 mentions 同一块地", g2, "同一块地")
@@ -435,7 +442,7 @@ func _test_dialogue_data() -> void:
 	_expect_contains("group 3 mentions 基础核心", g3, "基础核心")
 	_expect_contains("group 3 mentions 强化核心", g3, "强化核心")
 	_expect_contains("group 3 mentions 霸主种子解锁", g3, "霸主种子解锁")
-	_expect_contains("group 3 mentions 不在科研计划", g3, "科研计划")
+	_expect_contains("group 3 mentions 极度危险", g3, "极度危险")
 	_expect_contains("group 3 mentions 激活", g3, "激活")
 	_expect_contains("group 4 mentions 能源够了", g4, "能源够了")
 	_expect_contains("group 4 mentions 回家", g4, "回家")
@@ -1143,7 +1150,8 @@ func _test_shop_unlock() -> void:
 	_expect_bool("SHOP_ITEMS carrot has no lock_hint", RunState.SHOP_ITEMS["carrot_seed"].has("lock_hint"), false)
 	_expect_int("SHOP_ITEMS pitchfork price 20 (new D-025 item)", int(RunState.SHOP_ITEMS["pitchfork"].get("price", -1)), 20)
 	_expect_int("SHOP_ITEMS watering_can price 20 (new D-025 item)", int(RunState.SHOP_ITEMS["watering_can"].get("price", -1)), 20)
-	_expect_contains("rifle desc uses 基础核心", str(RunState.SHOP_ITEMS["rifle"].get("desc", "")), "基础核心")
+	_expect_contains("rifle price text uses 基础核心", str(RunState.SHOP_ITEMS["rifle"].get("price_text", "")), "基础核心")
+	_expect_bool("rifle desc no longer uses 基础核心", not str(RunState.SHOP_ITEMS["rifle"].get("desc", "")).contains("基础核心"), true)
 	_expect_bool("SHOP_ITEMS texts have no old core term", _shop_items_text().contains(OLD_CORE), false)
 	_expect_bool("SHOP_ITEMS texts have no old shop term", _shop_items_text().contains(OLD_SHOP), false)
 	_expect_bool("SHOP_ITEMS texts have no old tab/delivery-panel wording", _shop_items_text().contains(OLD_TAB) == false and _shop_items_text().contains(OLD_DELIVERY_PANEL) == false and _shop_items_text().contains(OLD_FERTILIZE_HINT) == false, true)
@@ -1229,6 +1237,12 @@ func _test_shop_unlock() -> void:
 	_expect_int("rifle not granted on rejection", RunState.get_item_count("rifle"), 0)
 	RunState.add_item("base_core", 108)
 	_expect_int("add base core yields group 2 before rifle purchase", RunState.get_guide_group(), 2)
+	RunState.gold = 299
+	err = RunState.buy_item("rifle")
+	_expect_str("rifle insufficient gold with core returns exact error", err, "金币不足（需要 300 金）")
+	_expect_int("rifle insufficient gold keeps base core", RunState.get_item_count("base_core"), 1)
+	_expect_int("rifle insufficient gold keeps gold 299", RunState.gold, 299)
+	RunState.gold = 300
 	err = RunState.buy_item("rifle")
 	_expect_str("rifle with base core ok", err, "")
 	_expect_int("rifle granted", RunState.get_item_count("rifle"), 1)
@@ -1317,7 +1331,10 @@ func _test_shop_unlock() -> void:
 	_expect_contains("shop UI title is 自动售货机", (_shop.get_node("Root/Center/Panel/Margin/VBox/Title") as Label).text, "自动售货机")
 	_expect_bool("shop UI text has no old shop term", shop_ui_text.contains(OLD_SHOP), false)
 	_expect_bool("shop UI text has no old core term", shop_ui_text.contains(OLD_CORE), false)
-	_expect_contains("shop UI rifle desc uses 基础核心", shop_ui_text, "基础核心")
+	var rifle_text := str(_shop.call("get_item_text", "rifle"))
+	_expect_str("shop UI rifle rendered text exact", rifle_text, "步枪    300金且物品栏内至少有一个基础核心    —  我建议最终boss前带上这个")
+	_expect_int("shop UI rifle actual price still 300", int(RunState.SHOP_ITEMS["rifle"].get("price", 0)), 300)
+	_expect_contains("shop UI rifle price text uses 基础核心", shop_ui_text, "300金且物品栏内至少有一个基础核心")
 
 	# 锁定商品被点击（直接触发按钮信号/内部入口）：只提示解锁条件、不扣钱
 	if pumpkin_btn != null:
@@ -1709,19 +1726,23 @@ func _test_bubble_interaction() -> void:
 	_expect_bool("E1 does not pause", get_tree().paused, false)
 	_expect_int("E1 does not change mouse mode", int(Input.mouse_mode), mouse_before)
 
-	# --- E2/E3/E4：显示中 → 下一句；末句 → 第 1 句循环 ---
+	# --- E2/E3/E4/E5：显示中 → 下一句；末句 → 第 1 句循环（D-031：组 0 共 4 句）---
 	npc.call("interact", player)
 	_expect_int("E2 advances to index 1", int(npc.call("get_current_sentence_index")), 1)
 	_expect_str("E2 body = group 0 sentence 2", _bubble.get_body_text(), TutorialDialogue.get_sentence(0, 1))
 	npc.call("interact", player)
 	_expect_int("E3 advances to index 2", int(npc.call("get_current_sentence_index")), 2)
-	_expect_str("E3 body = group 0 sentence 3 (D-025 text)", _bubble.get_body_text(), D025_G0_LINE3)
+	_expect_str("E3 body = group 0 sentence 3 (D-031 text)", _bubble.get_body_text(), D031_G0_LINE3)
 	npc.call("interact", player)
-	_expect_int("E4 wraps last sentence back to index 0", int(npc.call("get_current_sentence_index")), 0)
-	_expect_str("E4 body = group 0 sentence 1", _bubble.get_body_text(), TutorialDialogue.get_sentence(0, 0))
+	_expect_int("E4 advances to index 3", int(npc.call("get_current_sentence_index")), 3)
+	_expect_str("E4 body = group 0 sentence 4", _bubble.get_body_text(), TutorialDialogue.get_sentence(0, 3))
 	_expect_bool("E4 bubble still visible", bool(npc.call("is_bubble_visible")), true)
 	_expect_bool("E4 still not paused", get_tree().paused, false)
-	_expect_int("E4 mouse still unchanged", int(Input.mouse_mode), mouse_before)
+	npc.call("interact", player)
+	_expect_int("E5 wraps last sentence back to index 0", int(npc.call("get_current_sentence_index")), 0)
+	_expect_str("E5 body = group 0 sentence 1", _bubble.get_body_text(), TutorialDialogue.get_sentence(0, 0))
+	_expect_bool("E5 still not paused", get_tree().paused, false)
+	_expect_int("E5 mouse still unchanged", int(Input.mouse_mode), mouse_before)
 
 	# --- 离开范围：隐藏且进度保留；回来不自动恢复；按 E 显示当前句（不前进）---
 	npc.call("interact", player)
@@ -1746,7 +1767,7 @@ func _test_bubble_interaction() -> void:
 	_expect_str("E after return body = group 0 sentence 2", _bubble.get_body_text(), TutorialDialogue.get_sentence(0, 1))
 	npc.call("interact", player)
 	_expect_int("E then advances to index 2", int(npc.call("get_current_sentence_index")), 2)
-	_expect_str("E then body = group 0 sentence 3", _bubble.get_body_text(), D025_G0_LINE3)
+	_expect_str("E then body = group 0 sentence 3", _bubble.get_body_text(), D031_G0_LINE3)
 
 	# --- 自动售货机面板（暂停）打开：隐藏气泡、保留进度；关闭后不自动恢复 ---
 	_shop.call("open")
@@ -1765,11 +1786,14 @@ func _test_bubble_interaction() -> void:
 	_expect_int("index preserved after shop panel", int(npc.call("get_current_sentence_index")), 2)
 	_expect_bool("marker hidden after shop close (met, no unread)", bool(npc.call("is_marker_visible")), false)
 
-	# --- E 重新显示当前句 idx 2；再按 → 循环回 idx 0 ---
+	# --- E 重新显示当前句 idx 2；再按 → idx 3 → 循环回 idx 0（D-031：组 0 共 4 句）---
 	npc.call("interact", player)
 	_expect_bool("E after shop shows bubble", bool(npc.call("is_bubble_visible")), true)
 	_expect_int("E after shop shows current idx 2 (no advance)", int(npc.call("get_current_sentence_index")), 2)
-	_expect_str("E after shop body = group 0 sentence 3", _bubble.get_body_text(), D025_G0_LINE3)
+	_expect_str("E after shop body = group 0 sentence 3", _bubble.get_body_text(), D031_G0_LINE3)
+	npc.call("interact", player)
+	_expect_int("E advances to idx 3 from idx 2", int(npc.call("get_current_sentence_index")), 3)
+	_expect_str("E body = group 0 sentence 4", _bubble.get_body_text(), TutorialDialogue.get_sentence(0, 3))
 	npc.call("interact", player)
 	_expect_int("E wraps to index 0 from last sentence", int(npc.call("get_current_sentence_index")), 0)
 	_expect_str("E wraps body = group 0 sentence 1", _bubble.get_body_text(), TutorialDialogue.get_sentence(0, 0))
@@ -2088,7 +2112,7 @@ func _test_group1_auto_show() -> void:
 	# 已在组 1：气泡显示第 2 句时再卖蘑菇 → 不重复自动显示、不重置当前句
 	npc.call("interact", player)
 	_expect_int("group1 a2: E advances to group 1 sentence 2", int(npc.call("get_current_sentence_index")), 1)
-	_expect_str("group1 a2: E body = group 1 sentence 2 (D-025 text)", _bubble.get_body_text(), D025_G1_LINE2)
+	_expect_str("group1 a2: E body = group 1 sentence 2 (D-031 text)", _bubble.get_body_text(), D031_G1_LINE2)
 	_expect_int("group1 a2: add second mushroom slot 0", RunState.add_item("mushroom", 20), 0)
 	RunState.select_slot(0)
 	_clear_toast()
@@ -2098,7 +2122,7 @@ func _test_group1_auto_show() -> void:
 	_expect_int("group1 a2: second mushroom removed", RunState.get_item_count("mushroom"), 0)
 	_expect_bool("group1 a2: bubble still visible", bool(npc.call("is_bubble_visible")), true)
 	_expect_int("group1 a2: sentence index stays 1 (no repeat auto show/reset)", int(npc.call("get_current_sentence_index")), 1)
-	_expect_str("group1 a2: body still group 1 sentence 2", _bubble.get_body_text(), D025_G1_LINE2)
+	_expect_str("group1 a2: body still group 1 sentence 2", _bubble.get_body_text(), D031_G1_LINE2)
 	_expect_int("group1 a2: group stays 1", RunState.get_guide_group(), 1)
 	_expect_int("group1 a2: npc group stays 1", int(npc.call("get_current_group")), 1)
 	_expect_int("group1 a2: seen stays 1", RunState.guide_group_seen, 1)
@@ -2137,7 +2161,7 @@ func _test_group1_auto_show() -> void:
 	npc.call("interact", player)
 	_expect_bool("group1 a3: E shows bubble", bool(npc.call("is_bubble_visible")), true)
 	_expect_int("group1 a3: E shows current index 1 (not reset)", int(npc.call("get_current_sentence_index")), 1)
-	_expect_str("group1 a3: E body = group 1 sentence 2", _bubble.get_body_text(), D025_G1_LINE2)
+	_expect_str("group1 a3: E body = group 1 sentence 2", _bubble.get_body_text(), D031_G1_LINE2)
 	_expect_int("group1 a3: seen stays 1", RunState.guide_group_seen, 1)
 	await _cleanup([npc, player])
 
@@ -3227,6 +3251,7 @@ func _shop_items_text() -> String:
 		var item: Dictionary = RunState.SHOP_ITEMS[item_id]
 		parts.append(str(item.get("name", "")))
 		parts.append(str(item.get("desc", "")))
+		parts.append(str(item.get("price_text", "")))
 		parts.append(str(item.get("lock_hint", "")))
 	return "\n".join(parts)
 

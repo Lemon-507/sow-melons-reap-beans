@@ -422,30 +422,25 @@ func _test_shop_catalog() -> void:
 	_expect_int("fertilizer price", int(RunState.SHOP_ITEMS["fertilizer"]["price"]), 10)
 	_expect_int("medkit price", int(RunState.SHOP_ITEMS["medkit"]["price"]), 30)
 
-	# 新工具描述逐字（D-025）
-	_expect_str("pitchfork desc verbatim", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "近战 10 伤害 / 2.2m / 0.6s；选中后按左键使用")
-	_expect_str("watering can desc verbatim", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "给 2m 内作物浇水；选中后按左键使用")
-	# 商品描述与真实数值一致（D-023 术语：基础核心；无旧“普通核心 / 商店”）
-	_expect_contains("pistol desc 15 damage", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "15 伤害")
-	_expect_contains("pistol desc 6 rounds", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "6 发")
-	_expect_contains("pistol desc semi-only", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "只能点按")
-	_expect_contains("pistol desc reload 1.2s", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "换弹 1.2s")
-	_expect_contains("rifle desc 15 damage", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "15 伤害")
-	_expect_contains("rifle desc 30 rounds", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "30 发")
-	_expect_contains("rifle desc auto-fire", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "可长按连发")
-	_expect_contains("rifle desc reload 1.6s", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "换弹 1.6s")
-	_expect_contains("rifle desc base core cost", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "1 个基础核心（物品栏内，购买消耗）")
-	_expect_contains("carrot desc 10 seconds", str(RunState.SHOP_ITEMS["carrot_seed"]["desc"]), "10 秒")
-	_expect_contains("carrot desc early 45", str(RunState.SHOP_ITEMS["carrot_seed"]["desc"]), "45")
-	_expect_contains("pumpkin desc never mutates", str(RunState.SHOP_ITEMS["pumpkin_seed"]["desc"]), "永不异变")
-	_expect_contains("pumpkin desc quality price", str(RunState.SHOP_ITEMS["pumpkin_seed"]["desc"]), "60 金")
-	_expect_contains("pumpkin desc co-plant", str(RunState.SHOP_ITEMS["pumpkin_seed"]["desc"]), "套种胡萝卜")
-	_expect_contains("boss seed desc elite core", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "强化核心")
-	_expect_contains("fertilizer desc +15", str(RunState.SHOP_ITEMS["fertilizer"]["desc"]), "+15")
-	_expect_contains("medkit desc 50 HP", str(RunState.SHOP_ITEMS["medkit"]["desc"]), "50 HP")
+	# D-031：9 项商品描述逐字；名称/实际价格/解锁提示/顺序不变；仅步枪有价格展示覆盖文本
+	_expect_str("pitchfork desc verbatim", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "反正是用来对付作物的")
+	_expect_str("watering can desc verbatim", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "给作物浇水，快快长高")
+	_expect_str("carrot seed desc verbatim", str(RunState.SHOP_ITEMS["carrot_seed"]["desc"]), "在这个星球上，胡萝卜似乎产生了意想不到的变化……")
+	_expect_str("pumpkin seed desc verbatim", str(RunState.SHOP_ITEMS["pumpkin_seed"]["desc"]), "南瓜一般不会变异，但万一跟胡萝卜种在一起……？")
+	_expect_str("boss seed desc verbatim", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "好吧，这是不一般的南瓜")
+	_expect_str("pistol desc verbatim", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "七步之内，枪有准又快")
+	_expect_str("rifle desc verbatim", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "我建议最终boss前带上这个")
+	_expect_str("fertilizer desc verbatim", str(RunState.SHOP_ITEMS["fertilizer"]["desc"]), "作物施点肥能卖更贵一些")
+	_expect_str("medkit desc verbatim", str(RunState.SHOP_ITEMS["medkit"]["desc"]), "紧急状态下使用")
+	_expect_str("rifle price display text verbatim", str(RunState.SHOP_ITEMS["rifle"].get("price_text", "")), "300金且物品栏内至少有一个基础核心")
+	for item_id in RunState.SHOP_ITEMS.keys():
+		if item_id == "rifle":
+			_expect_bool("rifle has price_text override", RunState.SHOP_ITEMS[item_id].has("price_text"), true)
+		else:
+			_expect_bool("shop item %s has no price_text override" % item_id, not RunState.SHOP_ITEMS[item_id].has("price_text"), true)
 	for item_id in RunState.SHOP_ITEMS.keys():
 		var item: Dictionary = RunState.SHOP_ITEMS[item_id]
-		var text := "%s %s %s" % [str(item.get("name", "")), str(item.get("desc", "")), str(item.get("lock_hint", ""))]
+		var text := "%s %s %s %s" % [str(item.get("name", "")), str(item.get("desc", "")), str(item.get("price_text", "")), str(item.get("lock_hint", ""))]
 		_expect_bool("shop item %s drops old term 普通核心" % item_id, not text.contains("普通核心"), true)
 		_expect_bool("shop item %s drops old term 商店" % item_id, not text.contains("商店"), true)
 
