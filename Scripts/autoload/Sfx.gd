@@ -27,6 +27,7 @@ func _ready() -> void:
 	_kill = load(KILL_PATH) as AudioStream
 	for index in range(VOICE_COUNT):
 		var player := AudioStreamPlayer.new()
+		player.bus = "SFX"
 		add_child(player)
 		_players.append(player)
 

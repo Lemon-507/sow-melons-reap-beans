@@ -93,6 +93,12 @@
 .PARAMETER DeliverItem
   shot 时第 16 帧向阿豆交付当前选中物品（DevTools `--deliver-item` → PlayerTool.debug_deliver()；需在 interaction_range 内，否则无动作）；D-026 起选中 boss_core 且在阿豆旁时走新的 F 交付结算流程。
 
+.PARAMETER KeepMenu
+  shot 时保持 MainMenu 为当前场景（DevTools `--keep-menu`；不旁路、不应用开发覆盖；帧计数/截图照常）。
+
+.PARAMETER OpenMenu
+  shot 时在 Level01 帧计数第 8 帧打开 PauseMenu 及子面板：pause/settings/controls/credits（DevTools `--open-menu=<值>`；仅 --shot 生效）。
+
 .PARAMETER Resolution
   shot 时窗口分辨率（默认 1280x720；可传 1920x1080 验证 HUD）。
 
@@ -143,6 +149,10 @@ param(
     [switch]$DropItem,
 
     [switch]$DeliverItem,
+
+    [switch]$KeepMenu,
+
+    [string]$OpenMenu = '',
 
     [int]$Cores = 0,
 
@@ -499,7 +509,7 @@ function Run-Game {
 }
 
 function Run-Shot {
-    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [int]$AutoInteractCount = 0, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoHarvest, [switch]$AutoDropItem, [switch]$AutoDeliverItem, [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial, [int]$GuideGroupValue = -1, [string]$GrantTools = '', [string]$GrantSeeds = '', [string]$GrantItems = '', [int]$SelectSlotValue = 0, [string]$Resolution = '1280x720')
+    param([string]$ShotName, [int]$WaitFrames, [string]$ScenePath, [string]$CameraPath, [string]$PlayerPos, [switch]$AutoInteract, [int]$AutoInteractCount = 0, [double]$GrowPlots = 0, [double]$Pitch = 0, [string]$Yaw = '', [string]$SeedId = '', [string]$ToolId = '', [switch]$AutoUseTool, [switch]$AutoHarvest, [switch]$AutoDropItem, [switch]$AutoDeliverItem, [switch]$KeepMenu, [string]$OpenMenu = '', [int]$DemoCores = 0, [switch]$GiveBossSeed, [switch]$AutoRitual, [string]$BossTelegraph = '', [switch]$ForceBossPhase2, [switch]$ShowResult, [switch]$ShowFailure, [switch]$ForceTutorial, [int]$GuideGroupValue = -1, [string]$GrantTools = '', [string]$GrantSeeds = '', [string]$GrantItems = '', [int]$SelectSlotValue = 0, [string]$Resolution = '1280x720')
 
     if ($Resolution -notmatch '^\d+x\d+$') {
         Write-Host ('非法 -Resolution: ' + $Resolution + '（应形如 1280x720）') -ForegroundColor Red
@@ -536,6 +546,8 @@ function Run-Shot {
     if ($AutoHarvest) { [void]$args.Add('--harvest') }
     if ($AutoDropItem) { [void]$args.Add('--drop-item') }
     if ($AutoDeliverItem) { [void]$args.Add('--deliver-item') }
+    if ($KeepMenu) { [void]$args.Add('--keep-menu') }
+    if ($OpenMenu) { [void]$args.Add('--open-menu=' + $OpenMenu) }
     if ($DemoCores -gt 0) { [void]$args.Add('--cores=' + $DemoCores) }
     if ($GiveBossSeed) { [void]$args.Add('--boss-seed') }
     if ($AutoRitual) { [void]$args.Add('--ritual') }
@@ -589,7 +601,7 @@ Write-Host ''
 switch ($Command) {
     'check' { Run-Check -FrameCount $Frames -ScenePath $Scene }
     'run' { Run-Game -ScenePath $Scene }
-    'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -AutoInteractCount $InteractCount -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoHarvest:$Harvest -AutoDropItem:$DropItem -AutoDeliverItem:$DeliverItem -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial -GuideGroupValue $GuideGroup -GrantTools $GrantTools -GrantSeeds $GrantSeeds -GrantItems $GrantItems -SelectSlotValue $SelectSlot -Resolution $Resolution }
+'shot' { Run-Shot -ShotName $Name -WaitFrames $ShotFrames -ScenePath $Scene -CameraPath $Camera -PlayerPos $PlayerPos -AutoInteract:$Interact -AutoInteractCount $InteractCount -GrowPlots $GrowPlots -Pitch $Pitch -Yaw $Yaw -SeedId $Seed -ToolId $Tool -AutoUseTool:$UseTool -AutoHarvest:$Harvest -AutoDropItem:$DropItem -AutoDeliverItem:$DeliverItem -KeepMenu:$KeepMenu -OpenMenu $OpenMenu -DemoCores $Cores -GiveBossSeed:$BossSeed -AutoRitual:$Ritual -BossTelegraph $BossTelegraph -ForceBossPhase2:$BossPhase2 -ShowResult:$Result -ShowFailure:$Failure -ForceTutorial:$Tutorial -GuideGroupValue $GuideGroup -GrantTools $GrantTools -GrantSeeds $GrantSeeds -GrantItems $GrantItems -SelectSlotValue $SelectSlot -Resolution $Resolution }
     'import' {
         $importRun = Run-ImportStep
         $issues = Get-LogIssues -Paths @($importRun.Log, $importRun.Stdout)

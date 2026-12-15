@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Props/CrashedShip.tscn" id="10_ship"]
 [ext_resource type="PackedScene" path="res://Scenes/Props/GuideNPC.tscn" id="11_guide"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/SpeechBubble.tscn" id="12_speech_bubble"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/PauseMenu.tscn" id="13_pause_menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -227,3 +228,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 13)
 [node name="OverviewCamera" type="Camera3D" parent="." unique_id=453553609]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 24, 0)
 fov = 70.0
+
+[node name="PauseMenu" parent="." instance=ExtResource("13_pause_menu")]

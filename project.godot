@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Sow Melons, Reap Beans!"
-run/main_scene="res://Scenes/World/Level01.tscn"
+run/main_scene="res://Scenes/UI/MainMenu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 DevTools="*res://Scripts/autoload/DevTools.gd"
 RunState="*res://Scripts/autoload/RunState.gd"
 Sfx="*res://Scripts/autoload/Sfx.gd"
+GameSettings="*res://Scripts/autoload/GameSettings.gd"
 
 [display]
 

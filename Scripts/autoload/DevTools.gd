@@ -18,6 +18,10 @@ extends Node
 ##     --boss-seed / --ritual               全部按 5 格物品栏新流程执行；每成功入栏自动选中该槽；
 ##     --use-tool                           第 14 帧使用当前选中物品（语义随 D-025 变更：选中肥料后按左键即施肥，
 ##                                          不再有独立的施肥参数）。
+##   D-029 菜单外壳/截图补充（仍仅带 --shot 生效）：
+##     --keep-menu                          保持 MainMenu 为当前场景，不旁路、不应用开发覆盖；帧计数/截图照常；
+##     --open-menu=<pause|settings|controls|credits>
+##                                          Level01 帧计数第 8 帧打开 PauseMenu（若未打开）及对应子面板。
 ##
 ## 截图会在渲染完成后抓取 viewport 并保存为 PNG，然后退出进程。
 ## 该脚本位于 autoload，便于任何场景/状态复用，不参与玩法逻辑。
@@ -62,6 +66,10 @@ const TUTORIAL_ARG := "--tutorial"
 ## D-023 仅调试/截图用：--guide-group=<0..4> 置对应累积阶段/解锁标记（不自动冒泡；配合 --interact 拍气泡/自动售货机状态）。
 ## D-026：--guide-group=4 只置 boss_defeated/run_active=false 等标记，不生成霸主核心、不自动结算；--result 仍可直开结算。
 const GUIDE_GROUP_ARG := "--guide-group="
+## D-029：仅 --shot 生效——保持主菜单（不旁路、不应用覆盖）与第 8 帧打开暂停菜单/子面板。
+const KEEP_MENU_ARG := "--keep-menu"
+const OPEN_MENU_ARG := "--open-menu="
+const OPEN_MENU_VALUES: Array[String] = ["pause", "settings", "controls", "credits"]
 const DEFAULT_CAPTURE_FRAME := 60
 ## --cores / --elite-cores 请求数量的安全上限（物品栏只有 5 格，避免异常大数空转）
 const MAX_GRANT_COUNT := 99
@@ -108,6 +116,10 @@ var _pose_player: Node3D = null
 var _grow_plots_seconds: float = 0.0
 var _capture_frame: int = DEFAULT_CAPTURE_FRAME
 var _frame_count: int = 0
+var _keep_menu: bool = false
+var _open_menu: String = ""
+## 启动时存在开发覆盖但主场景可能是 MainMenu：等 Level01 成为当前场景并 ready 后再应用。
+var _pending_overrides: bool = false
 
 
 ## D-023：--tutorial 强制首次自动显示阿豆气泡（配合 --shot 截图；普通运行本来就会自动显示）
@@ -118,6 +130,16 @@ func is_tutorial_forced() -> bool:
 ## D-023：截图自动化（存在 --shot 且未 --tutorial）→ GuideNPC 跳过自动冒泡，旧截图流程不被挡住
 func is_tutorial_suppressed() -> bool:
 	return not _shot_path.is_empty() and not _force_tutorial
+
+
+## D-029：是否处于 --shot 模式（只读查询；MainMenu 旁路与测试使用）。
+func is_shot_mode() -> bool:
+	return not _shot_path.is_empty()
+
+
+## D-029：--shot 且未传 --keep-menu 时，允许主菜单自动旁路到 Level01；否则保留菜单。
+func should_skip_menu() -> bool:
+	return is_shot_mode() and not _keep_menu
 
 
 func _ready() -> void:
@@ -210,14 +232,41 @@ func _ready() -> void:
 			_grow_plots_seconds = arg.substr(GROW_PLOTS_ARG.length()).to_float()
 		elif arg.begins_with(SELECT_SLOT_ARG):
 			_select_slot = arg.substr(SELECT_SLOT_ARG.length()).to_int()
+		elif arg == KEEP_MENU_ARG:
+			_keep_menu = true
+		elif arg.begins_with(OPEN_MENU_ARG):
+			_open_menu = arg.substr(OPEN_MENU_ARG.length()).strip_edges()
 	if _shot_path.is_empty():
 		# 未请求截图：保持零开销、零副作用（不应用覆盖、不触发帧动作、不打印 WARNING）
 		set_process(false)
 		return
-	if not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or not _give_seeds.is_empty() or not _grant_tools.is_empty() or not _grant_items.is_empty() or _elite_cores > 0 or _give_boss_seed or _guide_group >= 0 or _select_slot > 0 or not _grant_ops.is_empty():
-		# 等主场景加载完后应用截图/调试用的覆盖（不影响正常游玩）
-		call_deferred("_apply_dev_overrides")
+	if not _open_menu.is_empty() and not OPEN_MENU_VALUES.has(_open_menu):
+		_dev_warn("--open-menu: unknown panel '%s' (expected pause|settings|controls|credits); skipped" % _open_menu)
+		_open_menu = ""
+	if not _keep_menu and _has_dev_overrides():
+		# 等主场景加载完后应用截图/调试用的覆盖；若当前场景是 MainMenu 则等 Level01 ready（D-029）
+		_pending_overrides = true
+		call_deferred("_try_apply_pending_overrides")
 	print("[dev_tools] screenshot requested: %s (frame %d)" % [_shot_path, _capture_frame])
+
+
+## D-029：是否存在需要延迟到游戏场景应用的开发覆盖（与旧 _ready 条件保持一致）。
+func _has_dev_overrides() -> bool:
+	return not _shot_camera_path.is_empty() or _has_player_pos or _has_shot_pitch or _has_shot_yaw or not _seed_id.is_empty() or not _tool_id.is_empty() or _demo_cores > 0 or not _give_seeds.is_empty() or not _grant_tools.is_empty() or not _grant_items.is_empty() or _elite_cores > 0 or _give_boss_seed or _guide_group >= 0 or _select_slot > 0 or not _grant_ops.is_empty()
+
+
+## D-029：主菜单等待期间不应用覆盖/不打印覆盖相关 ERROR；Level01 成为当前场景并 ready 后再应用。
+func _try_apply_pending_overrides() -> void:
+	if not _pending_overrides:
+		return
+	if _keep_menu:
+		_pending_overrides = false
+		return
+	var scene := get_tree().current_scene
+	if scene == null or not scene.is_node_ready() or scene.is_in_group("main_menu"):
+		return
+	_pending_overrides = false
+	_apply_dev_overrides()
 
 
 ## 追加 n 件相同物品的授权操作（保持 CLI 顺序；n ≤ 0 不追加）
@@ -480,10 +529,49 @@ func _enforce_shot_pose() -> void:
 		_pose_player.rotation.y = deg_to_rad(_shot_yaw_deg)
 
 
+## D-029：第 8 帧打开 PauseMenu（若未打开）并打开对应子面板；无 pause_menu/未知值只 WARNING 跳过。
+func _open_pause_menu_panel(panel_name: String) -> void:
+	if not OPEN_MENU_VALUES.has(panel_name):
+		_dev_warn("--open-menu: unknown panel '%s' (expected pause|settings|controls|credits); skipped" % panel_name)
+		return
+	var pause_menu := get_tree().get_first_node_in_group("pause_menu")
+	if pause_menu == null:
+		_dev_warn("--open-menu: pause_menu not found; skipped")
+		return
+	if not bool(pause_menu.call("is_open")):
+		pause_menu.call("open")
+	if not bool(pause_menu.call("is_open")):
+		_dev_warn("--open-menu: pause menu refused to open; skipped")
+		return
+	if panel_name != "pause":
+		var method := "open_" + panel_name
+		if not pause_menu.has_method(method):
+			_dev_warn("--open-menu: pause menu lacks method '%s'; skipped" % method)
+			return
+		pause_menu.call(method)
+	print("[dev_tools] pause menu panel opened: " + panel_name)
+
+
 func _process(_delta: float) -> void:
+	# D-029：--shot 默认启动流程：MainMenu 等待 Level01。等待期间不计数、不应用覆盖、不打印覆盖 ERROR。
+	if is_shot_mode() and not _keep_menu:
+		var scene := get_tree().current_scene
+		if scene == null or not scene.is_node_ready() or scene.is_in_group("main_menu"):
+			return
+	if _pending_overrides:
+		if _keep_menu:
+			_pending_overrides = false
+		else:
+			_try_apply_pending_overrides()
+			if _pending_overrides:
+				return
 	_frame_count += 1
 	if _has_shot_pitch or _has_shot_yaw:
 		_enforce_shot_pose()
+	if not _open_menu.is_empty() and _frame_count == 8:
+		var requested_panel := _open_menu
+		_open_menu = ""
+		_open_pause_menu_panel(requested_panel)
 	# 自动交互（仅截图/自动化用）：等玩家靠近对象后触发一次 E（第 10 帧）
 	if _auto_interact and _frame_count == 10:
 		_auto_interact = false
