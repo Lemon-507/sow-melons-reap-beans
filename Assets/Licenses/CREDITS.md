@@ -1,7 +1,7 @@
 # 第三方素材许可清单（CREDITS）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片
-> 更新：2026-12-15 · 状态：**M3 + D-019 + D-021 + D-023 + D-025 + D-026 已接入**（胡萝卜 / 萝卜怪 / 强化萝卜怪 / 普通南瓜 / 霸主南瓜 / 武器 / 医疗包与肥料 / 蘑菇 / 基础核心 / 强化核心 / 霸主核心 / VFX / 音效 / NPC 阿豆 / 坠毁飞船「瓜豆号」）；美术风格已冻结
+> 更新：2026-12-15 · 状态：**M3 + D-019 + D-021 + D-023 + D-025 + D-026 + D-027 已接入**（胡萝卜 / 萝卜怪 / 强化萝卜怪 / 普通南瓜 / 霸主南瓜 / 武器 / 医疗包与肥料 / 蘑菇 / 基础核心 / 强化核心 / 霸主核心 / VFX / 音效 / NPC 阿豆 / 坠毁飞船「瓜豆号」/ 自动售货机）；美术风格已冻结
 > 规则来源：旧仓 `docs/VSLICE_BOOTSTRAP.md` §1.3 / §5（只读）
 
 ## 登记规则（硬性）
@@ -36,6 +36,7 @@
 | **Gem.glb**（D-026 新到货；源：`Gem by Poly by Google - 09p9-Mnp4Sc.glb`） | **Poly by Google** | https://poly.pizza/m/09p9-Mnp4Sc | **CC-BY 3.0**（必须署名） | **基础核心**：CorePickup / 掉落物 / HUD 图标 / 第一人称手持（D-026；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Items/BaseCore/`（本地，不入 git）；原始包 `Assets/_inbox/Gem by Poly by Google - 09p9-Mnp4Sc.glb` |
 | **GemGreen.glb**（D-026 新到货；源：`Gem Green by Quaternius - kbgiCMzdxg.glb`） | **Quaternius** | https://poly.pizza/m/kbgiCMzdxg | **Public domain / CC0**（SOURCE 无 [CC-BY] 标记；保留礼节署名） | **强化核心**：CorePickup / 掉落物 / HUD 图标 / 第一人称手持（D-026；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Items/EliteCore/`（本地，不入 git）；原始包 `Assets/_inbox/Gem Green by Quaternius - kbgiCMzdxg.glb` |
 | **Jewel.glb**（D-026 新到货；源：`Jewel by Zsky - KfOELiDp7l.glb`） | **Zsky** | https://poly.pizza/m/KfOELiDp7l | **CC-BY 3.0**（必须署名） | **霸主核心**：Boss 掉落 / ItemPickup / HUD 图标 / 第一人称手持（D-026；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Items/BossCore/`（本地，不入 git）；原始包 `Assets/_inbox/Jewel by Zsky - KfOELiDp7l.glb` |
+| **VendingMachine.glb**（D-027 接入；源：`Vending Machine by J-Toastie - ZhziWexNWk.glb`） | **J-Toastie** | https://poly.pizza/m/ZhziWexNWk | **CC-BY 3.0**（必须署名） | **自动售货机**世界外观：`ShopTerminal` 运行时加载，按网格 AABB 高度归一到 2.0m、底部贴地、正面朝玩家出生点方向；模型缺失回退旧黄色长方体；未修改模型，仅缩放/朝向（探针：2383 tris、2 网格、5 surfaces、4 材质、1 贴图、0 动画；原始世界 AABB 约 2.17×3.21×1.09m） | 2026-12-15 | `Assets/Models/Props/VendingMachine/`（本地，不入 git）；原始包 `Assets/_inbox/Vending Machine by J-Toastie - ZhziWexNWk.glb` |
 
 ## 必须展示的署名
 
@@ -75,6 +76,8 @@
 > Mushrooms by Danni Bittman [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/f35tumnmt3N)
 >
 > Gem Green by Quaternius (https://poly.pizza/m/kbgiCMzdxg)（Public domain / CC0；强化核心）
+>
+> Vending Machine by J-Toastie [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/ZhziWexNWk)
 
 ## 许可信息完整性说明
 
@@ -83,9 +86,10 @@
 - 2026-12-14 用户更新 `Assets/_inbox/SOURCE.txt`：新增 **Astronaut（Quaternius）** 与 **Spaceship（Quaternius）** 属于 **Public domain（CC0）** 区段 → 分别作为 NPC「阿豆」与坠毁货船「瓜豆号」视觉；本表已登记并加入礼节署名。
 - 2026-12-15 用户更新 `Assets/_inbox/SOURCE.txt`（D-025）：新增 **First Aid Kit（Quaternius）** 与 **Bag Open（Quaternius）** 属于 **Public domain（CC0）** 区段 → 分别作为医疗包与肥料的 HUD 图标、3D 掉落/ItemPickup 模型；本表已登记并加入礼节署名；两件均按 AABB 自动归一，未修改模型内容。
 - 2026-12-15 用户更新 `Assets/_inbox/SOURCE.txt`（D-026）：四行新素材许可为 **Gem by Poly by Google [CC-BY] 3.0**、**Jewel by Zsky [CC-BY] 3.0**、**Mushrooms by Danni Bittman [CC-BY] 3.0**、**Gem Green by Quaternius（SOURCE 无 [CC-BY] 标记 → Public domain/CC0，保留礼节署名）** → 分别接入基础核心 / 霸主核心 / 蘑菇 / 强化核心；本表已逐件登记并加入必须展示的署名；四件均未修改模型，仅缩放/朝向。
-- 结论：当前工程内全部第三方素材（含 D-025 的 First Aid Kit / Bag Open 两件 CC0、D-026 的 Mushrooms / Gem / GemGreen / Jewel）均为 CC0/Public domain 或明确 CC-BY 3.0，符合 BOOTSTRAP §1.3 红线；无来源不明素材。
+- 2026-12-15 用户更新 `Assets/_inbox/SOURCE.txt`（D-027）：**Vending Machine by J-Toastie [CC-BY] 3.0** 已从中确认来源与许可（之前已下载留档、未接入；本轮首次用于 `ShopTerminal`）→ 本表已登记、加入必须展示的署名；未修改模型，仅缩放/朝向。
+- 结论：当前工程内全部第三方素材（含 D-025 的 First Aid Kit / Bag Open 两件 CC0、D-026 的 Mushrooms / Gem / GemGreen / Jewel、D-027 的 Vending Machine）均为 CC0/Public domain 或明确 CC-BY 3.0，符合 BOOTSTRAP §1.3 红线；无来源不明素材。
   （原始证据：`Assets/_inbox/SOURCE.txt` 与两个 Kenney 包的 `License.txt`，本地留档。）
-- 说明（D-025）：`Assets/_inbox/` 内另有已下载但**未使用、未接入、未登记**的候选素材，留待后续里程碑评估，不属当前工程素材。
+- 说明（D-027）：`Assets/_inbox/` 现存的原始模型包均已登记/接入（原 D-025 的候选 `Vending Machine` 已在本轮接入并登记）；当前无已下载但未使用、未登记的候选素材。
 
 ## 说明
 

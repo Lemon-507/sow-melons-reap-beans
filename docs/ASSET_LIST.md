@@ -1,4 +1,4 @@
-# 素材清单与到货状态（ASSET_LIST，D-026 后；D-026 新增蘑菇 / 基础核心 / 强化核心 / 霸主核心四件素材）
+# 素材清单与到货状态（ASSET_LIST，D-027 后；D-027 接入自动售货机 Vending Machine，D-026 新增蘑菇 / 基础核心 / 强化核心 / 霸主核心）
 
 > 用途：记录「用户下载 → `Assets/_inbox/` → 探针验收 → 复制到 `Assets/<类别>/` → CREDITS 登记」的到货状态与后续下载清单。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git，含 `.gdignore`），
@@ -6,7 +6,7 @@
 > 许可红线：只收 **CC0 / Public domain** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 > 关联：[CREDITS.md](../Assets/Licenses/CREDITS.md)（逐文件登记 + 必须展示的署名）· [ART_PIPELINE.md](ART_PIPELINE.md) · [ART_BIBLE.md](ART_BIBLE.md)。
 
-## 0. 当前到货与接入状态（2026-12-15，D-026 后）
+## 0. 当前到货与接入状态（2026-12-15，D-027 后）
 
 | 资产 | 作者 / 许可 | 用途（D-026 现状） | 状态 |
 |---|---|---|---|
@@ -26,13 +26,14 @@
 | **`Gem.glb`**（D-026 新到货；源 `Gem by Poly by Google - 09p9-Mnp4Sc.glb`） | **Poly by Google / CC-BY 3.0** | **基础核心**：CorePickup（替代旧青色发光球）、掉落物、HUD 图标、第一人称手持；探针 1126 tris、1 材质、0 贴图/0 动画，原始 AABB 极大（约 22 万单位，按 AABB 归一约 0.32m）；旧青球仅保留为模型缺失回退 | ✅ 2026-12-15 到货并接入（`Assets/Models/Items/BaseCore/Gem.glb`；原包留 `_inbox`） |
 | **`GemGreen.glb`**（D-026 新到货；源 `Gem Green by Quaternius - kbgiCMzdxg.glb`） | **Quaternius / Public domain（CC0）** | **强化核心**：CorePickup（替代旧橙金发光球，视觉约基础核心 1.3×）、掉落物、HUD 图标、第一人称手持；探针 62 tris、1 材质（Atlas，含 1 张贴图）、0 动画，原始 AABB≈0.0056m（按 AABB 归一约 0.416m）；旧橙金球仅保留为模型缺失回退 | ✅ 2026-12-15 到货并接入（`Assets/Models/Items/EliteCore/GemGreen.glb`；原包留 `_inbox`） |
 | **`Jewel.glb`**（D-026 新到货；源 `Jewel by Zsky - KfOELiDp7l.glb`） | **Zsky / CC-BY 3.0** | **霸主核心**（第 15 个 item_id `boss_core`）：霸主南瓜击败掉落、ItemPickup、HUD 图标、第一人称手持；探针 92 tris、1 材质（Red_Jewel02）、0 贴图/0 动画，原始 AABB≈5.75m（按 AABB 归一约 0.38m）；未修改模型，仅缩放/朝向 | ✅ 2026-12-15 到货并接入（`Assets/Models/Items/BossCore/Jewel.glb`；原包留 `_inbox`） |
+| **`VendingMachine.glb`**（D-027 接入；源 `Vending Machine by J-Toastie - ZhziWexNWk.glb`） | **J-Toastie / CC-BY 3.0** | **自动售货机**世界外观：`ShopTerminal` 运行时加载 VendingMachine.glb（替代旧黄色长方体）；探针 2383 tris、2 网格、5 surfaces、4 材质（VendingMachine_Albedo / Metal / Numbers / Black）、1 贴图、0 动画，原始世界 AABB 约 2.17×3.21×1.09m；按 AABB 高度归一到 2.0m、底部 y=0、水平居中、正面朝出生点（yaw -63.4°）；`Visual` 无碰撞，原 Body/Shape（0.8×2.0×0.4）不变；模型缺失回退旧黄色长方体；未修改模型，仅缩放/朝向 | ✅ 2026-12-15 接入（`Assets/Models/Props/VendingMachine/VendingMachine.glb`；原包留 `_inbox`） |
 | Kenney Particle Pack 1.1 `spark_04.png` | Kenney / CC0 1.0 | 击杀 VFX（KillBurst） | ✅ 已接入 |
 | Kenney Voiceover Pack: Fighter `kill_it.ogg` | Kenney / CC0 1.0 | 击杀确认音占位 | ✅ 已接入（M5 换正式音效） |
 
-> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship + 2026-12-15 新增 First Aid Kit / Bag Open + 2026-12-15 12:53 新增 Mushrooms / Gem / Jewel / Gem Green 四行）；
+> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship + 2026-12-15 新增 First Aid Kit / Bag Open + 2026-12-15 12:53 新增 Mushrooms / Gem / Jewel / Gem Green 四行；`Vending Machine by J-Toastie` 行早期已在 SOURCE 中，D-027 首次接入）；
 > 所有已接入素材逐件登记于 [CREDITS.md](../Assets/Licenses/CREDITS.md)，二进制文件留在本地 `Assets/` / 网盘（D-003 不入 git）。
-> D-023 的 2D 阿豆气泡（`SpeechBubble`）为纯 UI，沿用现有深色面板 + 橙金描边与中文字体，无新外部素材；自动售货机面板沿用既有 UI 主题与样式（`ShopTerminal` 外观不改）。
-> D-025 的 `Vending Machine by J-Toastie`（CC-BY 3.0）已下载但**未使用、未接入、未登记 CREDITS**，留在 `Assets/_inbox/`，留待 M4 评估（见 §6）。
+> D-023 的 2D 阿豆气泡（`SpeechBubble`）为纯 UI，沿用现有深色面板 + 橙金描边与中文字体，无新外部素材；自动售货机面板沿用既有 UI 主题与样式；自动售货机世界外观已于 D-027 接入 VendingMachine.glb。
+> D-025 的 `Vending Machine by J-Toastie`（CC-BY 3.0）当时仅下载留档；**D-027 已接入 ShopTerminal 并登记 CREDITS**（见 §0/§3）。
 
 ## 1. 风格路线（已冻结，D-013）
 
@@ -44,15 +45,16 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 ① 玩家枪 viewmodel（Pistol）② 胡萝卜 4 阶段（Carrot）③ 萝卜怪（CarrotCharacter）④ 击杀 VFX（Kenney spark_04）+ 1 音效（Kenney kill_it.ogg）。
 四件套管线验证见 [ART_PIPELINE.md](ART_PIPELINE.md)；D-019 后胡萝卜成为正式作物（10s 成熟 / 早收 45），豆怪正名萝卜怪，新增强化萝卜怪外观（复用 CarrotCharacter）。
 
-## 3. M3 / D-019 / D-025 / D-026 到货结论
+## 3. M3 / D-019 / D-025 / D-026 / D-027 到货结论
 
 - **武器链**：草叉（Pitchfork）→ 手枪（Pistol）→ 步枪（Assault_Rifle）+ 喷壶（WaterCan）已齐；D-025 起草叉/喷壶也由自动售货机各 20 金出售、初始 5 格全空。
 - **作物**：胡萝卜（Carrot）+ 普通南瓜（Quaternius Pumpkin）已齐；普通模型与霸主南瓜（CreativeTrio，2.6m）区分明显。
 - **怪物**：萝卜怪 / 强化萝卜怪复用 CarrotCharacter；强化怪由视觉层只读 kind 区分（1.25× + 橙红染色）。
 - **BOSS**：霸主南瓜（CreativeTrio Pumpkin）。
 - **D-021 阿豆/飞船**：Astronaut（阿豆）与 Spaceship（瓜豆号）已到货并接入；交付由阿豆接管。**D-023**：阿豆改 2D 气泡阶段对话（视觉为 UI，无新素材）；自动售货机沿用既有 UI 主题。
-- **D-025 新到货**：`FirstAidKit.glb`（医疗包，Quaternius，CC0）与 `FertilizerBag.glb`（肥料，Quaternius，CC0）已到货并接入 HUD 物品栏图标与 `ItemPickup` 地面 3D 模型（`Assets/Models/Items/{Medkit,Fertilizer}/`）。`Vending Machine by J-Toastie`（CC-BY 3.0）已下载但未使用、未接入、不登记 CREDITS，留待 M4。
-- **D-026 新到货**：`Mushrooms.glb`（蘑菇，Danni Bittman，CC-BY 3.0）、`Gem.glb`（基础核心，Poly by Google，CC-BY 3.0）、`GemGreen.glb`（强化核心，Quaternius，CC0）、`Jewel.glb`（霸主核心，Zsky，CC-BY 3.0）已到货并接入世界刷新 / CorePickup / ItemPickup / HUD 3D 图标 / 第一人称手持；旧蘑菇 Stem/Cap 与核心青/橙金发光球不再作为正常外观，只留作模型缺失回退；四件均未修改模型，仅按 AABB 缩放/朝向。`Vending Machine` 仍不接入、不登记 CREDITS（见 §6）。
+- **D-025 新到货**：`FirstAidKit.glb`（医疗包，Quaternius，CC0）与 `FertilizerBag.glb`（肥料，Quaternius，CC0）已到货并接入 HUD 物品栏图标与 `ItemPickup` 地面 3D 模型（`Assets/Models/Items/{Medkit,Fertilizer}/`）。`Vending Machine by J-Toastie`（CC-BY 3.0）当时已下载但未使用；**D-027 已接入并登记**（见下）。
+- **D-026 新到货**：`Mushrooms.glb`（蘑菇，Danni Bittman，CC-BY 3.0）、`Gem.glb`（基础核心，Poly by Google，CC-BY 3.0）、`GemGreen.glb`（强化核心，Quaternius，CC0）、`Jewel.glb`（霸主核心，Zsky，CC-BY 3.0）已到货并接入世界刷新 / CorePickup / ItemPickup / HUD 3D 图标 / 第一人称手持；旧蘑菇 Stem/Cap 与核心青/橙金发光球不再作为正常外观，只留作模型缺失回退；四件均未修改模型，仅按 AABB 缩放/朝向。`Vending Machine` 当时未接入；**D-027 已接入并登记**。
+- **D-027 自动售货机**：`VendingMachine.glb`（J-Toastie，CC-BY 3.0）已接入 `ShopTerminal` 世界外观；按 AABB 高度归一到 2.0m、正面朝玩家出生点；旧黄色长方体仅作模型缺失回退；自动售货机面板/9 项商品/解锁/价格/交互距离/碰撞与 Level01 布局不变。
 - **仍需用户**：环境套件（P0，用户暂缓，M4 布局前下载）；害虫低模（可选，当前 Pest 为灰盒红球）；可选普通南瓜替换。
 
 ## 4. 下载与交付规格（减少返工）
@@ -88,6 +90,6 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 | — | HDRI / 天空 / 光照贴图 | M4 光照用 | Poly Haven（CC0） | M4 |
 | — | 普通南瓜替换（可选） | 若现有 Quaternius Pumpkin 不满意，可换同风格 CC0/CC-BY 普通南瓜 | Poly Pizza / Quaternius | 当前已用 Quaternius |
 | — | NPC/飞船替换（可选） | 若现有 Astronaut/Spaceship 不满意，可换同风格 CC0/CC-BY 低模（注意 NPC 需要可用的 Idle 站姿） | Poly Pizza / Quaternius | 当前已用 Quaternius；可替换 |
-| — | 自动售货机外观（D-025 已下载未使用） | `Vending Machine by J-Toastie`（CC-BY 3.0，`Assets/_inbox/Vending Machine by J-Toastie - ZhziWexNWk.glb`） | Poly Pizza（https://poly.pizza/m/ZhziWexNWk） | 已下载未使用；未接入、不入 CREDITS，留待 M4 评估；当前 `ShopTerminal` 外观不改 |
-
 **注意**：环境套件按类别一批一批下；风格不符的宁可换件（D-013）。用户下载到 `Assets/_inbox/<pack名>/` + `SOURCE.txt` 后通知 AI。
+
+> 已完成的旧候选：`Vending Machine by J-Toastie`（CC-BY 3.0）已于 D-027 接入 `ShopTerminal` 并登记 CREDITS，不再属于待下载/待评估清单。

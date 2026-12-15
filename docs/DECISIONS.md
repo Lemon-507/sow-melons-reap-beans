@@ -631,3 +631,47 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 - 验收截图 7 张（新拍，已落盘 `docs/images/`；旧 `m3_d025_*` 等保留历史不重拍）：`m3_d026_mushrooms.png`（1920×1080，世界新蘑菇 + E 拾取提示 + HUD 蘑菇 3D 图标）、`m3_d026_cores.png`（1920×1080，Gem/GemGreen 核心拾取物 + HUD 3D 原子图标 + 手持 Gem）、`m3_d026_hold_medkit.png`（1920×1080，第一人称医疗包 + ItemInfo）、`m3_d026_hold_fertilizer.png`（1280×720，第一人称肥料 + ItemInfo）、`m3_d026_boss_core_drop.png`（1920×1080，击败后新 toast + Jewel 掉落 + `按 E 拾取 霸主核心` + 无 ResultPanel）、`m3_d026_boss_final_line.png`（1920×1080，阿豆组 4 最后一句 + `按 E 继续 ▸` + 选中霸主核心 HUD/手持 Jewel）、`m3_d026_boss_settle.png`（1920×1080，F 交付后直接 ResultPanel）。命令/探针见 HANDOFF/TECH_SPEC。
 - 提交（本地，默认不推送；D-025 基线未从本环境推送，待用户处理）：① `3c81cf4`（feat(m3): D-026 新素材替换（蘑菇/Gem/GemGreen/Jewel）、全物品手持模型与霸主核心通关流程）；② `292b094`（test(m3): D-026 适配物品/HUD/ViewModel/Boss 流程测试并重算全量断言）；③ docs 交接收尾（本条目所在提交：DECISIONS/README/TECH_SPEC/HANDOFF/NEXT_SESSION_PROMPT/VS_PLAN/ARCH_LAYERS/ASSET_LIST/CREDITS 与 7 张 `m3_d026_*` 截图）。
 - 下一步：**D-027** 待用户试玩 D-026 反馈；M4 Art Pass/环境套件/自动售货机外观（Vending Machine 未接入）等仍待用户授权。
+
+## D-027 自动售货机外观接入 Vending Machine（2026-12-15，用户请求）
+
+> 关联：D-008 三层拆分 / D-025 五格物品栏与自动售货机 9 项 / D-026 新素材；本条目只记录 Vending Machine 外观接入，D-001~D-026 原文不改。
+
+### 1. 用户请求与范围
+
+1. 用户请求（2026-12-15）：**“我下载了vendingmachine的美术资源，把它加载到商店上。”**
+2. 本轮只做**自动售货机世界外观**：`Scenes/Props/ShopTerminal.tscn` + `Scripts/world/ShopTerminal.gd` 加载 `VendingMachine.glb`；不重做 `ShopPanel` UI，不改 9 项商品/顺序/价格/解锁/步枪核心规则、不改金币/交互距离/键位/提示文案、不改 `Body/Shape` 碰撞、不改 Level01 布局与节点坐标。
+3. 这取代 D-025 Q13 与 D-026 中「Vending Machine 本轮/继续不接入、不写 CREDITS」的**当时状态**（旧条目原文不改；D-027 起该素材已接入并登记）。不改 D-026 的霸主核心/新素材/手持/HUD 规则。
+4. 不新增测试文件、不改测试文件数（仍 15 个）；不新增关卡/存档/联机/武器/作物/数值；不联网下载素材；二进制素材不入 git。
+
+### 2. 素材与许可
+
+- 源：`Assets/_inbox/Vending Machine by J-Toastie - ZhziWexNWk.glb`（原始包保留在 `_inbox`）；复制到 `Assets/Models/Props/VendingMachine/VendingMachine.glb`（本地，不入 git）。
+- `SOURCE.txt` 原文：`Vending Machine by J-Toastie [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/ZhziWexNWk)` → **J-Toastie / CC-BY 3.0（必须署名）**；D-027 已登记 `Assets/Licenses/CREDITS.md`、README 与 `ASSET_LIST.md`，并加入必须展示的署名原文。
+- 探针（`tools/probe_glb.gd`）：`PackedScene`；2 个网格节点；5 surfaces、2383 triangles；4 材质（`VendingMachine_Albedo` / `Metal` / `Numbers` / `Black`）；1 贴图；0 动画。未修改模型，仅运行时缩放/朝向。
+- 原始世界 AABB（含 GLB 节点变换）约 **2.172 × 3.212 × 1.087m**；运行时按网格 AABB 高度归一到 **2.0m**（与旧黄色长方体占位高度一致），底部 y=0、水平居中原点；归一后未旋转 footprint 约 1.352 × 0.677m；正面（模型局部 +Z）绕 Y 旋转 **-63.4°**，朝向 Level01 玩家出生点方向 `(0,1.05,13)`；旋转后的世界包围盒约 1.211 × 2.0 × 1.512m。
+- 旧外观回退：旧黄色长方体（`0.8×2.0×0.4`、中心 y=1）在模型缺失/load 失败时由 `_build_fallback_visual()` 运行时构建；正常环境不显示，旧场景节点 `Mesh`/`BoxMesh` 已移除；干净 clone 无 Assets 仍安全启动。
+- `_inbox` 当前全部原始包均已登记/接入；原候选 Vending Machine 不再列为「待评估」。
+
+### 3. 实现（`Scenes/Props/ShopTerminal.tscn` / `Scripts/world/ShopTerminal.gd`）
+
+- 场景：根 `Node3D`（脚本不变）+ `Visual`（Node3D，空容器）+ `Body`（StaticBody3D）+ `Shape`（CollisionShape3D，BoxShape3D `0.8×2.0×0.4`、位置 y=1）；移除旧 `Mesh`/`Mesh_shop`/`Mat_shop`。原碰撞层/位置/尺寸/交互距离不变。
+- `ShopTerminal.gd`：
+  - 常量 `MODEL_PATH`（`res://Assets/Models/Props/VendingMachine/VendingMachine.glb`）、`TARGET_HEIGHT=2.0`、`MODEL_YAW_DEGREES=-63.4`、`FALLBACK_SIZE=(0.8,2.0,0.4)`、`FALLBACK_COLOR`。
+  - `_ready()` 保留原提示设置（`自动售货机：按 E 打开（购买种子/武器/补给）`）并 `_build_visual()`；`interact()` 逻辑完全不变（查找 `shop_panel` → `open()`，缺失仍 toast）。
+  - `_try_load_model()`：`ResourceLoader.exists` + `load` + `instantiate` + 类型检查，任何失败返回 null；`_collect_mesh_aabb()` 合并所有可见 MeshInstance3D 的 AABB（含节点变换）→ `_attach_normalized()` 用枢轴 `Visual/Model` 做高度归一、底部贴 y=0、水平居中；`content.rotation_degrees.y = -63.4`。统一在 `Visual` 下运行时构建，不把 GLB 写入 `.tscn`（D-003）。
+  - 缺失/加载失败 → `_build_fallback_visual()` 建 `FallbackBox`；`_visual_mode` 供只读查询（`model`/`fallback`），`_model_path_loaded` 记录实际模型路径；公开只读测试接口 `get_visual_mode()` / `get_model_path()` / `is_visual_fallback()` / `get_visual_node()`。
+  - `_build_visual(path_override="")` 支持测试/调试注入缺失路径；正常 `_ready()` 不传 override。
+- 视觉朝向只影响 `Visual/Model`，不改根/碰撞/Level01 transform；玩家靠近时提示仍为 `自动售货机：按 E 打开（购买种子/武器/补给）`，E 仍打开原 9 项面板。
+
+### 4. 测试与验收
+
+- 测试文件仍 **15 个，不增删**。`arch_layers_test` 新增 `ShopTerminal` 契约（+38 断言，458→**496**）：逻辑根 Interactable/组/提示逐字；旧 Mesh/BoxMesh 移除；Body/Shape 尺寸/位置/阻挡保留；模型路径/常量/存在性；`Visual/Model` 与至少 2 个网格；AABB 高度≈2.0m、底部 y≈0、水平居中、水平包围盒合理；模型缺失注入→fallback 模式/FallbackBox 尺寸/Yellow Box/Visual 无碰撞；重建恢复模型；运行时安全加载与 `interact()` 仍打开 `shop_panel`。`HISTORY_MARKERS` 增 `D-027`（文档扫描）。
+- 全量 15 测试：**15/15 PASS、断言总数 8692、0 FAIL**（m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=128、m5_tutorial=1774、m5_inventory=1927、m5_hud=2476、arch_layers=496）；`check` PASS（0 project errors、1 条证书噪声）。D-026 的 8654 与 D-025 的 7991 均仅历史。
+- 真实窗口探针 `Tests/_tmp/d027_shop_probe`（不入 git）：**1280×720：29 checks / 0 failed；1920×1080：29 checks / 0 failed**；真实键鼠验证：Level01 中 ShopTerminal 位置/模型模式/模型路径/模型网格/材质数/AABB 高度/底部/居中、Body/Shape 不变、HUD 提示逐字、真实 E 打开 9 项 ShopPanel（暂停、鼠标可见）、真实 ESC 关闭（恢复未暂停/鼠标捕获）、缺失模型路径 → fallback + FallbackBox 尺寸/位置 + 无碰撞、重建恢复模型；日志仅证书白名单噪声、0 SCRIPT ERROR。
+- 验收截图 2 张（`docs/images/`）：`m3_d027_shop_terminal.png`（1920×1080，玩家在 `(0.6,1.05,13.7)`、Yaw -39.4、Pitch -19 看向自动售货机；Vending Machine 正面 + 提示 `自动售货机：按 E 打开（购买种子/武器/补给）`）、`m3_d027_shop_terminal_1280.png`（1280×720，同视角缩放验证）。旧截图不重拍。
+- 提交（本地，默认不推送；D-025/D-026 基线尚未从本环境推送，待用户处理）：① `e00f16e`（feat(m3): D-027 接入自动售货机 Vending Machine 外观）；② `b34868e`（test(m3): D-027 增加 ShopTerminal 模型/回退契约测试）；③ docs 交接收尾（本条目所在提交）。
+
+### 5. 未变项 / 待办
+
+- 未变：自动售货机 9 项（草叉 20 / 喷壶 20 / 胡萝卜种子 20 / 南瓜种子 30 / 霸主种子 250 / 手枪 150 / 步枪 300 / 肥料 10 / 医疗包 30）、顺序/解锁/步枪核心/满格/重复购买规则、`ShopPanel` UI 与 `shop_panel` 组、E 提示、`Body/Shape` 碰撞、Level01 位置 `(2,0,12)`、D-026 全物品/手持/霸主核心规则、D-019 数值、D-025 HUD/物品栏、无 Tab/无旧面板。
+- 待办：用户实机试玩 D-027 外观与朝向（如需调整只改 `ShopTerminal.gd` 的 `TARGET_HEIGHT` / `MODEL_YAW_DEGREES` 或模型缩放，不改碰撞/布局）；D-028 待用户任务；D-025/D-026/D-027 提交的 GitHub 推送由用户自行处理（不 force push）。

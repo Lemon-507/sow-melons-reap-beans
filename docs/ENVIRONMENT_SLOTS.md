@@ -2,7 +2,7 @@
 
 > 目的：让**你（用户）在 M4 亲手设计/摆放环境美术**时，与玩法碰撞、逻辑对象彻底解耦：
 > 碰撞和玩法实例留在 `Level01` 的 `Geometry` / `Props`，美术模型放进 `LevelArtRoot` 的命名插槽。
-> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。D-021 新增的 CrashedShip / GuideNPC 是 `Level01/Props` 下的玩法/展示对象（默认摆在出生点旁），M4 可由用户重摆；对话/交付均由阿豆负责（D-023 起 E 为 2D 气泡翻页；D-025 起 F 在阿豆旁直接交付当前选中物品，无 Tab、无旧物品栏/交付面板）。
+> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。D-021 新增的 CrashedShip / GuideNPC 是 `Level01/Props` 下的玩法/展示对象（默认摆在出生点旁），M4 可由用户重摆；对话/交付均由阿豆负责（D-023 起 E 为 2D 气泡翻页；D-025 起 F 在阿豆旁直接交付当前选中物品，无 Tab、无旧物品栏/交付面板）。D-027 起 `Props/ShopTerminal` 运行时加载 VendingMachine.glb 作外观（仍在 Props，不属 LevelArtRoot 环境插槽；碰撞/位置不变）。
 
 ## 1. 插槽场景
 
@@ -51,4 +51,4 @@ LevelArtRoot (Node3D)
 - [ ] M4：你亲手布局（含 GuideNPC / CrashedShip 重摆）→ AI 回归验证
 - [x] 阿豆台词（D-023 4 阶段 5 组；组 0 第 3 句 / 组 1 第 2 句已按 D-025 更新）已定稿（`Scripts/systems/TutorialDialogue.gd`；用户可逐句改字，测试只锁组结构/触发/关键短语，改到关键短语/组名/触发时再同步测试）；NPC 动画待定
 - [x] 基础操作界面展示（Q5）：已完成（D-024 底部基础操作行 + HUD 改版）；D-025 起 HUD 为 5 格物品栏 + 左下 ItemInfo + 新操作行（`WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付`），Tab 已删除且无效果，无背包/交付面板；阿豆台词仍不含基础操作教学
-- [x] 新素材（D-025）：`FirstAidKit.glb`（医疗包）与 `FertilizerBag.glb`（肥料）已接入 HUD 图标与 `ItemPickup` 地面模型，不属环境插槽；`Vending Machine` 已下载未使用，留待 M4（不入 CREDITS）
+- [x] 新素材（D-025/D-027）：`FirstAidKit.glb`（医疗包）与 `FertilizerBag.glb`（肥料）已接入 HUD 图标与 `ItemPickup` 地面模型，不属环境插槽；`Vending Machine.glb`（J-Toastie，CC-BY 3.0）已于 D-027 接入 `ShopTerminal` 世界外观并登记 CREDITS（仍属 Props，不占 LevelArtRoot 插槽）

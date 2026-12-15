@@ -1,9 +1,9 @@
-# HANDOFF — 现状快照（2026-12-15，D-026 后）
+# HANDOFF — 现状快照（2026-12-15，D-027 后）
 
 > 给下一位执行 AI：先读本文件，再读 `docs/NEXT_SESSION_PROMPT.md`（可直接粘贴给新会话的完整启动上下文）。
 > 项目：Sow Melons, Reap Beans! — 作品集/求职展示用垂直切片（Godot 4.8，单关）。
 > 工作区（唯一根目录）：`D:\GameDev\sow-melons-reap-beans`；旧仓只读：`D:\GameDev\sow-melons`（tag v0.5.0，HEAD f3ac1f8）。
-> 更新：2026-12-15（D-026 后）。D-026 = 四件新素材（Mushrooms / Gem / GemGreen / Jewel）+ 第 15 个物品「霸主核心」通关流程 + 非工具物品第一人称手持模型；当前权威口径以本文件 + `DECISIONS.md` D-026 + `README.md` 为准。D-025 基线原计划先推送 GitHub，但本机 `git push` 因 `SEC_E_NO_CREDENTIALS` 失败，用户指示先跳过、由用户自行处理；D-026 三个提交均留在本地、未推送、未 force push。
+> 更新：2026-12-15（D-027 后）。D-027 = 自动售货机 `ShopTerminal` 接入 Vending Machine 美术资源（J-Toastie，CC-BY 3.0）；D-026 = 四件新素材（Mushrooms / Gem / GemGreen / Jewel）+ 第 15 个物品「霸主核心」通关流程 + 非工具物品第一人称手持模型；当前权威口径以本文件 + `DECISIONS.md` D-027 + `README.md` 为准。D-025/D-026 基线原计划先推送 GitHub，但本机 `git push` 因 `SEC_E_NO_CREDENTIALS` 失败，用户指示先跳过、由用户自行处理；D-028 待用户任务，既有提交均留在本地、未推送、未 force push。
 
 ## 里程碑状态
 
@@ -12,11 +12,11 @@
 | M0 基建 | ✅ 固定 Godot 4.8.stable 便携引擎 + dev.ps1/build_exe.ps1 4.8 白名单 + git 基线 |
 | M1 移植 | ✅ 旧仓 v0.5.0 逻辑/场景/资源/10 测试移植（后扩为 15 测试体系，check PASS） |
 | M2 美术管线 Spike | ✅ 四件套（枪/作物 4 阶段/萝卜怪/VFX+音效）+ 三层拆分（D-008）+ 试玩修复 + 风格冻结（路线 B，ART_BIBLE） |
-| M3 资产量产 | 🚧 进行中：武器链/BOSS/普通南瓜/宇航员/飞船/医疗包/肥料/D-026 四件新素材已接入；D-015/017/018/019/020/021/023/024/025 均已完成；**D-026 四件新素材替换 + 全物品第一人称手持 + 霸主核心通关（2026-12-15）✅**；环境套件暂缓 |
+| M3 资产量产 | 🚧 进行中：武器链/BOSS/普通南瓜/宇航员/飞船/医疗包/肥料/D-026 四件新素材/自动售货机 Vending Machine 已接入；D-015/017/018/019/020/021/023/024/025 均已完成；**D-026 四件新素材替换 + 全物品第一人称手持 + 霸主核心通关；D-027 自动售货机外观接入（2026-12-15）✅**；环境套件暂缓 |
 | M4 Art Pass | ⏸ 未开始（主场景布局由用户亲手设计，D-009；AI 只做资产接线/回归/截图；D-021 的 NPC/飞船默认摆位待用户重摆） |
-| M5 打磨 / M6 包装 | 🚧 渐进中：D-021 阿豆、D-023 气泡/解锁、D-024 HUD 优化、D-025 5 格物品栏、**D-026 霸主核心通关与 15 项全手持**已落地；NPC 动画待定；自动保留按钮以后再加；其余打磨、MainMenu/PauseMenu、M6 包装未开始 |
+| M5 打磨 / M6 包装 | 🚧 渐进中：D-021 阿豆、D-023 气泡/解锁、D-024 HUD 优化、D-025 5 格物品栏、D-026 霸主核心通关与 15 项全手持、**D-027 自动售货机 Vending Machine 外观**已落地；NPC 动画待定；自动保留按钮以后再加；其余打磨、MainMenu/PauseMenu、M6 包装未开始 |
 
-## 当前玩法规则（D-026 权威；D-019 数值不变）
+## 当前玩法规则（D-027 现状；D-019 数值不变）
 
 - **设定（D-023）**：货船「瓜豆号」坠毁 → 重新搜集足够多的能源才能启动飞船 → 科研计划正常进行 → 基础核心 / 南瓜 / 套种 / 强化核心 → 霸主种子不在科研计划内 → 击败霸主南瓜 → 取得霸主核心交给阿豆 → 能源够了回家。保留船名「瓜豆号」、说话人标题「阿豆 · 货船「瓜豆号」」（`TutorialDialogue.SHIP_NAME` / `get_speaker_title()`；气泡名字标只显示“阿豆”）。
 - **命名 / 术语**：作物 = **胡萝卜** / **南瓜**；怪物 = **萝卜怪** / **强化萝卜怪**；核心 = **基础核心** / **强化核心** / **霸主核心**；自动售货机（可简称售货机）；工具 = **喷壶**；BOSS 正名 **霸主南瓜**；NPC = **阿豆**（`GUIDE_NAME`）；库存 = **物品栏**（5 格，无背包）。内部标识符 / 文件名 / 节点名 / 组名不改；旧称只留在 DECISIONS 旧条目与带 `D-025`/`D-026`/`历史标注` 的取代关系段。
@@ -74,6 +74,15 @@
 - **肥料 / 医疗包**：肥料 10 金 / 每次 +15 品质（每株最多 2 次；成功才消耗选中 1 个）；医疗包 30 金 / +50 HP（满血拒绝不消耗；上限 100；成功消耗选中 1 个）；care = clamp(40 + 水 20 + min(肥次数×15,30) + 无虫 20, 0, 100)；品质倍率统一 `CropGrowth.quality_multiplier()`。
 - **经济闭环（D-026 新流程）**：采蘑菇（E 拾取）→ F 交付阿豆卖钱（20/朵）→ 买草叉/喷壶/种子 → 选种左键种植/套种 → 喷壶左键浇水 / 肥料左键施肥 → 击杀萝卜怪/强化萝卜怪 → 核心 E 拾取 → 买手枪 → 解锁南瓜种子 → 套种得强化核心 → 解锁霸主种子 → 买步枪（消耗基础核心）→ 选物品左键完成霸主仪式 → 击败霸主南瓜 → **E 拾取霸主核心** → 回阿豆 **F 交付** → 直接结算回家。收割的胡萝卜/南瓜是物品，可 F 交付换金币。
 
+## 自动售货机外观（D-027；`Scenes/Props/ShopTerminal.tscn` + `Scripts/world/ShopTerminal.gd`）
+
+- **请求**：2026-12-15 用户要求把已下载的 Vending Machine 美术资源加载到自动售货机；只做世界外观，不改自动售货机面板 9 项/价格/解锁/金币规则、提示、交互距离、`Body/Shape` 碰撞与 Level01 布局。
+- **素材**：`Assets/Models/Props/VendingMachine/VendingMachine.glb`（源 `_inbox/Vending Machine by J-Toastie - ZhziWexNWk.glb`）；J-Toastie，**CC-BY 3.0（必须署名）**，来源 `https://poly.pizza/m/ZhziWexNWk`；已登记 CREDITS/README/ASSET_LIST 并加入署名原文。`_inbox` 当前无未登记候选。
+- **探针**：2 个网格节点、5 surfaces、2383 tris、4 材质（VendingMachine_Albedo / Metal / Numbers / Black）、1 贴图、0 动画；原始 GLB 世界 AABB 约 2.17×3.21×1.09m。
+- **场景**：根 `Node3D` + `Visual`（空容器）+ `Body`（StaticBody3D）+ `Shape`（BoxShape3D 0.8×2.0×0.4，y=1）；旧黄色 `Mesh`/`BoxMesh` 已移除；碰撞层/位置/尺寸与交互距离 2.5m 不变。
+- **运行时**：`_ready()` 保留提示 `自动售货机：按 E 打开（购买种子/武器/补给）` 后加载模型；`_try_load_model`（exists + load + instantiate + 类型检查）→ `_collect_mesh_aabb`（含节点变换）→ `Visual/Model` 枢轴；高度归一到 **2.0m**、底部 y=0、水平居中原点；模型正面局部 +Z 绕 Y 旋转 **-63.4°** 朝向出生点 `(0,1.05,13)`；归一后未旋转 footprint≈1.35×0.68m，旋转后世界 AABB≈1.21×2.0×1.51m。模型缺失/失败构建 `FallbackBox`（旧黄盒尺寸/位置、无碰撞、不报错），重建后恢复模型；只读接口 `get_visual_mode()` / `get_model_path()` / `is_visual_fallback()` / `get_visual_node()`。`interact()` 逻辑未变。
+- **验收**：`arch_layers_test` +38 至 **496** 断言；全量 15/15 PASS、**8692** 断言；`d027_shop_probe` 1280×720 / 1920×1080 各 29 checks / 0 failed；截图 `m3_d027_shop_terminal.png`（1920×1080）与 `m3_d027_shop_terminal_1280.png`（1280×720）。
+
 ## HUD（D-025/D-026；`Scenes/UI/HUD.tscn` + `Scripts/ui/HUD.gd`；逻辑画布 1152×648，1280×720/1920×1080 等比缩放）
 
 - **层级/保留**：HUD layer 10、`SpeechBubble` layer 9；保留 `HPBar`+`HPText`（16..248 × 12..42）、`TimerLabel`（y=48）、`Debug`（y=78，F3 默认隐藏）、`Prompt`（476..506）、`AmmoInfo`（892..1136 × 508..538）、`GoldLabel`（892..1136 × 544..574）、`BossBar`（256..896 × 10..34）、`CropInfo`（592..1136 × 12..40）、`Crosshair`、`Toast`（256..896 × 372..408）、`HitFlash` 原位/原样；所有 HUD `Control` `mouse_filter=IGNORE`；不做拖拽/点击。D-026 新击败 toast 在 20px 下实测宽高落入 Toast 标签、无 autowrap（`m5_hud_test` 锁定）。
@@ -84,7 +93,7 @@
 - **`ItemIcon3D`（D-026：15 配置、全部模型路径）**：透明 SubViewport 256×256 + 正交 3/4 相机（yaw 32°/仰角 22°）+ 灯光；`UPDATE_ONCE` 一次性渲染（非 `UPDATE_ALWAYS`）；`ResourceLoader.exists` + 失败安全回退 `Fallback`；4 武器与 carrot/pumpkin 原配置不变；`carrot_seed`/`pumpkin_seed`/`boss_seed`/`fertilizer`/`medkit` 原配置保留；**新增** `mushroom`→`Items/Mushroom/Mushrooms.glb`（yaw 18、fill 0.88、exp 1.0、symbol 菇）、`base_core`→`Items/BaseCore/Gem.glb`（fill 0.84、symbol 核）、`elite_core`→`Items/EliteCore/GemGreen.glb`（fill 0.86、symbol 强）、`boss_core`→`Items/BossCore/Jewel.glb`（fill 0.86、symbol 霸核）；15 个非空路径存在；未知 item 仍 `?`；四个新项 fallback 符号保留给模型缺失/缺失 override；种子 fill 明显小于收获物 0.88。
 - **自动售货机面板（`ShopPanel`）**：9 项动态构建（顺序同 `SHOP_ITEMS`）；锁定商品灰显/禁用 + 条件提示原文；`open()` 仅 visible 或 `get_tree().paused` 时拒绝；购买成功立即 `refresh()`；9 项在逻辑 1152×648 实测面板 1040×541、全部单行可点、不遮挡 Message/CloseButton；未加 ScrollContainer；只读 API 保留。
 
-## 素材与许可（D-026）
+## 素材与许可（D-026/D-027）
 
 - **D-026 新增四件**（均未修改模型，仅缩放/朝向；AABB 归一；许可见 `Assets/Licenses/CREDITS.md`）：
   - `Assets/Models/Items/Mushroom/Mushrooms.glb`（源 `_inbox/Mushrooms by Danni Bittman - f35tumnmt3N.glb`）：Danni Bittman / **CC-BY 3.0（必须署名）**；世界蘑菇（替代旧 Stem/Cap 占位）、掉落物、HUD 图标、第一人称手持；probe 1200 tris / 3 材质 / 0 贴图 / 0 动画 / 原始 AABB≈0.64m；世界 AABB 归一到约 0.42m。
@@ -93,8 +102,8 @@
   - `Assets/Models/Items/BossCore/Jewel.glb`（源 `_inbox/Jewel by Zsky - KfOELiDp7l.glb`）：Zsky / **CC-BY 3.0（必须署名）**；霸主核心（第 15 个物品）Boss 掉落/ItemPickup/HUD 图标/手持；probe 92 tris / 1 材质 Red_Jewel02 / 0 贴图 / 0 动画 / 原始 AABB≈5.75m；ItemPickup size 0.38m。
 - **D-025 素材保留**：`Assets/Models/Items/Medkit/FirstAidKit.glb`（Quaternius，CC0）与 `Assets/Models/Items/Fertilizer/FertilizerBag.glb`（Quaternius，CC0）；其余武器/作物/怪物/BOSS/宇航员/飞船/Kenney VFX+音效沿用。
 - **安全回退**：Mushroom 旧的程序化 Stem/Cap 仅模型缺失时在运行时构建，正常只显示新模型；CorePickup 旧青/橙金发光球仅模型缺失时构建；ItemPickup 15 项全部 GLB，模型缺失/未知回退彩色符号球；ViewModel 资源缺失/空槽/未知隐藏（不报错）；干净 clone 无 `Assets` 时游戏与测试仍能启动。
-- **不接入**：`Vending Machine by J-Toastie`（CC-BY 3.0）仍不接入、不入 CREDITS，原包留 `_inbox`，待 M4 评估。
-- 原始包留 `Assets/_inbox/`（含 `.gdignore`）；D-026 四件许可登记于 `Assets/Licenses/CREDITS.md`（含“必须展示的署名”）与 README 许可段；`SOURCE.txt` 四行原文留存。
+- **D-027 接入**：`Vending Machine by J-Toastie`（CC-BY 3.0）已接入 `ShopTerminal` 并登记 CREDITS + 必须展示署名；原包留 `_inbox`；未修改模型，仅运行时缩放/朝向。
+- 原始包留 `Assets/_inbox/`（含 `.gdignore`）；D-026 四件与 D-027 Vending Machine 许可登记于 `Assets/Licenses/CREDITS.md`（含“必须展示的署名”）与 README 许可段；`SOURCE.txt` 对应条目原文留存。
 
 ## 第一人称 ViewModel（D-026）
 
@@ -102,25 +111,35 @@
 - 非工具项使用 `normalize` 目标 AABB 最长边（0.10 / 0.10 / 0.12 / 0.19 / 0.16 / 0.15 / 0.11 / 0.143 / 0.16 / 0.15 / 0.13）、yaw/pitch/roll、`center=true` + `target_center=(0.22,-0.06,-0.30)`（carrot 为 (0.23,-0.07,-0.32)）、`recoil=false`；boss_core 朝 yaw 50°/pitch -15°/roll 15°。纯视觉、只读 `RunState`、不做手臂/使用动画；选中即切换，空槽/未知/资源缺失隐藏；同一时间 Mount 下只保留 1 个模型；`tool_used` 后坐力只作用于工具/武器。
 - 真实窗口/测试已验证 11 个非工具物品实际切换（医疗包、肥料、三种种子、两种作物、蘑菇、基础/强化/霸主核心）与空槽隐藏。
 
-## DevTools / dev.ps1（D-025/D-026）
+## DevTools / dev.ps1（D-025/D-026；D-027 未新增参数）
 
 - 新参数（D-025）：`--grant-items=<item_id[=value],...>`（`-GrantItems`）、`--select-slot=<1..5>`（`-SelectSlot`）、`--drop-item`（`-DropItem`）、`--deliver-item`（`-DeliverItem`）；旧 `--fertilize`/`-Fertilize` 删除。**D-026**：`--grant-items` 支持全部 15 个 item_id（含 `boss_core`；value 省略时 boss_core 无默认、保存 -1/-1）；`--guide-group=4` 只置 `boss_defeated`/`run_active=false` 等标记，不生成核心、不自动结算、不置 `boss_result_shown`；`--deliver-item` 在阿豆旁且选中 `boss_core` 时走新的 F 交付结算；`--result` 仍可调试直开。无 `--shot` 零副作用。
 - 其他适配：`--grant-tools` 逐件加 4 工具/武器（不 dedup）并自动选中最后加入项；`--give-seeds`/`--grant-seeds` 映射为种子物品并自动选中最后加入项；`--seed`/`--tool` 选中第一个对应槽；`--cores`/`--elite-cores`/`--boss-seed` 入栏并自动选中；`--use-tool` 第 14 帧 = 使用当前选中物品；`--ritual` 第 12 帧走选物品左键流程并快进破土；帧触发：`--interact` 10、`--grow-plots`/`--ritual` 12、`--use-tool` 14、`--boss-telegraph`/`--boss-phase2`/`--deliver-item` 16、`--harvest`/`--result`/`--failure` 18、`--drop-item` 20。`--guide-group` 与授权类执行顺序：授权按 CLI 顺序 → `--seed` → `--tool` → `--select-slot`（最后）→ `--guide-group`。
 - 守卫：`--interact-count` 遇暂停停止；组 4 交付前 E 只轮播最后一句（`-InteractCount 2` 不再结算）；`--tutorial` 强制气泡自动首显、`--shot` 默认抑制；`DevTools` 为 `PROCESS_MODE_ALWAYS`，暂停时仍可截图/退出；暂停时 `PlayerTool.debug_use_tool()/debug_drop_item()/debug_deliver()` 返回 false；`dev.ps1` 必须 UTF-8 with BOM；`-SelectSlot` 传 0 表示未指定。
 
-## 验收基线（2026-12-15，D-026 后）
+## 验收基线（2026-12-15，D-027 后）
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check                          # 期望 RESULT: PASS (0 project errors)
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames 900 -NoImport
 ```
 
-当前：`check` PASS（0 project errors、1 条证书噪声）；**15/15 测试 PASS、断言总数 8654 / 0 FAIL**（分项：m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=128、m5_tutorial=1774、m5_inventory=1927、m5_hud=2476、arch_layers=458；以上为 2026-12-15 全量复跑结果）。测试文件仍 15 个、不增删，D-026 适配（旧 D-025 的 7991 断言仅历史；见 TECH_SPEC §8）。
+当前：`check` PASS（0 project errors、1 条证书噪声）；**15/15 测试 PASS、断言总数 8692 / 0 FAIL**（分项：m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=128、m5_tutorial=1774、m5_inventory=1927、m5_hud=2476、arch_layers=496；以上为 2026-12-15 全量复跑结果）。测试文件仍 15 个、不增删，D-027 适配（D-026 的 8654、D-025 的 7991 断言仅历史；见 TECH_SPEC §8）。
 测试名（15）：m1_movement / m2_growth / m2_plot / m3_combat / m3_economy / m3_coplant / m3_loop / m4_ritual / m4_boss / m4_result / m5_run_flow / m5_tutorial / m5_inventory / m5_hud / arch_layers。
-- **D-026 真实窗口验收**：探针 `Tests/_tmp/d026_window_probe`（不入 git）：**1280×720：121 checks / 0 failed；1920×1080：121 checks / 0 failed**；perf：探针 avg_fps 300.0、Engine fps 95–139、draw calls 121–123、primitives 5130、活动粒子 0；5 个新模型图标时 5 个 SubViewport 全部 `UPDATE_ONCE`、无 `UPDATE_ALWAYS`；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖：真实键鼠下 1-5 选格、Tab 无效、阿豆组 0 E 气泡；世界蘑菇/CorePickup 新模型；HUD 5 个 3D 图标（四新模型+医疗包）；ViewModel 实际切换全部 11 个非工具物品 + 空槽隐藏；真实商店点击购买/ESC、真实左键种植/浇水/施肥/医疗包、真实 E 收获、Q 丢枪→E 拾回、F 交付蘑菇组 0→1；真实左键霸主仪式四步→击败掉核→新 toast→无结算→满格 E 失败→E 拾取→交付前 E 不结算→F 交付立即结算→`!` 熄灭→ESC 后 E 重看/重开；`--guide-group=4` 只置标记且 E 不再结算。
+- **D-027 真实窗口验收**：探针 `Tests/_tmp/d027_shop_probe`（不入 git）：**1280×720：29 checks / 0 failed；1920×1080：29 checks / 0 failed**；真实窗口/真实键鼠验证 Level01 中 ShopTerminal 的模型模式/路径/网格/材质、AABB 高度≈2.0m/底部 y≈0/水平居中、Body/Shape 不变、HUD 提示逐字、真实 E 打开 9 项 ShopPanel/ESC 关闭、缺失模型→FallbackBox/无碰撞/重建恢复；日志仅证书白名单噪声、0 SCRIPT ERROR。
+- **D-026 真实窗口验收（历史标注）**：探针 `Tests/_tmp/d026_window_probe`（不入 git）：**1280×720：121 checks / 0 failed；1920×1080：121 checks / 0 failed**；perf：探针 avg_fps 300.0、Engine fps 95–139、draw calls 121–123、primitives 5130、活动粒子 0；5 个新模型图标时 5 个 SubViewport 全部 `UPDATE_ONCE`、无 `UPDATE_ALWAYS`；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖：真实键鼠下 1-5 选格、Tab 无效、阿豆组 0 E 气泡；世界蘑菇/CorePickup 新模型；HUD 5 个 3D 图标（四新模型+医疗包）；ViewModel 实际切换全部 11 个非工具物品 + 空槽隐藏；真实商店点击购买/ESC、真实左键种植/浇水/施肥/医疗包、真实 E 收获、Q 丢枪→E 拾回、F 交付蘑菇组 0→1；真实左键霸主仪式四步→击败掉核→新 toast→无结算→满格 E 失败→E 拾取→交付前 E 不结算→F 交付立即结算→`!` 熄灭→ESC 后 E 重看/重开；`--guide-group=4` 只置标记且 E 不再结算。
 - **历史标注**：D-025 当时 15/15 PASS、7991 断言、真实窗口 114 checks / 0 failed、截图 9 张；D-024 3448 断言、D-023 2637 断言 —— 均仅历史。
 
-## D-026 截图（7 张；已落盘 `docs/images/`；旧截图不重拍）
+## D-027 截图（2 张；当前；已落盘 `docs/images/`；旧截图不重拍）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d027_shop_terminal -Resolution "1920x1080" -PlayerPos "0.6,1.05,13.7" -Yaw "-39.4" -Pitch -19 -ShotFrames 90
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d027_shop_terminal_1280 -Resolution "1280x720" -PlayerPos "0.6,1.05,13.7" -Yaw "-39.4" -Pitch -19 -ShotFrames 90
+```
+
+`m3_d027_shop_terminal.png`（1920×1080；自动售货机正面 VendingMachine.glb + `自动售货机：按 E 打开（购买种子/武器/补给）`）；`m3_d027_shop_terminal_1280.png`（1280×720；同视角缩放验证）。临时探针 `Tests/_tmp/d027_shop_probe` 与 `qa_d027_*.png` 不入 git、不列交付截图。
+
+## D-026 截图（7 张，历史标注；已落盘 `docs/images/`；旧截图不重拍）
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Scene res://Tests/_tmp/d026_mushroom_probe.tscn -Name m3_d026_mushrooms -Resolution "1920x1080" -ShotFrames 60
@@ -142,6 +161,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d026_boss_s
 - **掉核幂等与落点**：`BossPlot._boss_core_spawned` 防重复；落点靠玩家一侧约 1.6–2.4m（玩家极近时落外侧 0.35–1.2m），地面射线层 1 + 0.22m 净空球，排除玩家；无玩家/失败退回地块中心；`ItemPickup` 挂在该地块父节点下，R 重开/场景重载随场景清空。玩家站太近时落点可能接近脚下，但仍应让核心成为最近可交互对象（探针/测试在 BOSS_POS 实测）。
 - **模型运行时加载**：Mushroom/CorePickup/ItemPickup/ViewModel/ItemIcon3D 全部 `ResourceLoader.exists` + `load`/`instantiate` 失败安全回退；Mushroom 场景不再有旧 Stem/Cap 节点，只有模型缺失时才在运行时 `_build_fallback_visual`；CorePickup 场景移除旧 `Mesh`，Visual 运行时生成 Model 或旧发光球；ItemPickup 15 项全 GLB，模型缺失/未知回退彩色符号球；ViewModel 空槽/未知/缺失隐藏且同一时间 Mount 只保留 1 个模型。`ViewModel._model_aabb` 先旋转/缩放再算归一，尺寸差异大也按 AABB 最长边归一，不直接用原始单位。
 - **测试锁定的视觉参数**：ItemIcon3D 新四项 fill（0.88/0.84/0.86/0.86）、ViewModel 模型路径与 `normalize` 配置、ItemPickup 路径/尺寸比、Mushroom/CorePickup 路径与 ELITE_SCALE=1.3 被 `m5_hud_test`/`arch_layers_test` 等断言；若调观感先同步测试/文档。`ViewModel` 非工具 `target_center` 可微调，但不要遮准星/HUD；手持模型与工具一样绘制在 3D 层、HUD 在其上。
+- **D-027 自动售货机模型**：`ShopTerminal.tscn` 不再有旧 `Mesh`/`BoxMesh`，正常视觉由 `_build_visual()` 运行时加载；旧黄盒只在模型缺失时作为 `Visual/FallbackBox` 出现。`TARGET_HEIGHT=2.0` 与 `MODEL_YAW_DEGREES=-63.4` 被 `arch_layers_test` 常量断言锁定，改朝向/尺寸需同步测试；模型正面为局部 +Z，当前朝向出生点 `(0,1.05,13)`；`Body/Shape` 碰撞（0.8×2.0×0.4、y=1、交互距离 2.5m）与位置 `(2,0,12)` 不变，不要用视觉包围盒替换碰撞。`get_visual_mode()` 正常为 `model`，注入缺失路径可为 `fallback`；`_build_visual(path_override)` 仅供测试/调试。
 - **D-025 旧 API/旧 HUD/旧输入仍保持删除**：旧 RunState 字段/API、旧 HUD 节点（`ToolBar`/`SeedBar` 等）、旧输入动作 `seed_cycle`/`fertilize`/`inventory`、`InventoryPanel`、`GuideNPC.deliver()`、`try_secondary_interact` 均已删除；`Tab` 无任何效果；勿再引用。
 - **满格保留**：E 拾取（蘑菇/核心/霸主核心/`ItemPickup`）、E 收获、非步枪购买在满 5 格时拒绝且不扣钱/不消耗/实体或作物保持；步枪购买是特例（消耗栏内最低价值基础核心腾位，原 5 格全满也可买）；`物品栏已满（5/5），无法拾取` / `…无法收获（先丢弃或交付一件物品）` / `…无法购买（先丢弃或交付一件物品）`。满格拾取霸主核心同样失败、实体留地。
 - **自动选槽**：当前选中槽被使用/丢弃/交付/消耗变空 → 从该槽起按 +1 循环找最近非空槽；全空停留原槽；移除未选中槽不跳转；买步枪/自动售货机购买成功后自动选中；`add_item` 不自动选中；拾取/收获不改变当前选中槽（除非当前选中的就是被填入的空槽）；boss_core 被 F 移除后按此规则选中下一非空槽。
@@ -150,30 +170,31 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d026_boss_s
 - **`--shot` 抑制自动气泡**：headless（`check`/测试）与 `--shot` 默认跳过自动冒泡；`--tutorial`/`-Tutorial` 强制；拍气泡需阿豆入镜（`-Yaw 58`）；`--guide-group` 只置标记不自动冒泡；组 4 交付前 E 只轮播，`-InteractCount 2` 不再结算；`--interact-count` 遇暂停停止；`--guide-group=4` 不生成核心、不自动结算；`--result` 调试直开。
 - **`ResultPanel`**：`open()` 置 `boss_result_shown=true`、暂停、鼠标可见、`run_active=false`；ESC 关闭后保留可重复打开；失败面板不可 ESC；R 重开接线先 `set_input_as_handled()` 再 `_restart_run()`（避免重载后旧节点 `get_viewport()` null 的 SCRIPT ERROR）；`HUD.gd` 调试行仅在 `_debug.visible` 时读 `is_sprinting`（假玩家桩不报错）；headless 下 `Input.mouse_mode` 不可观测（真实窗口探针验证）。
 - **真实窗口探针经验**：`--shot` 帧触发与真实 200–300 FPS 下 toast 计时使用 delta，探针用 `DevTools` 帧号触发击败以保留新 toast；截图前确保玩家/镜头朝向、Toast 与掉落物不重叠（`d026_boss_drop_probe` 用 pitch -42 把 Jewel 移到 toast 上方）；普通截图 `--shot` 默认 600 帧兜底，探针完成应早于该帧。
-- **测试仍 15 个文件**：断言总数 8654 / 分项见 TECH_SPEC §8；旧 7991/3448/2637 仅历史。D-026 改动后必须重新统计各测试 OK 数与总数，不得沿用旧数或保留旧行为断言。
+- **测试仍 15 个文件**：断言总数 8692 / 分项见 TECH_SPEC §8；D-026 的 8654、D-025 的 7991、旧 3448/2637 仅历史。D-027 改动后必须重新统计各测试 OK 数与总数，不得沿用旧数或保留旧行为断言。
 
 ## 下一步（建议顺序）
 
-1. **用户试玩 D-026**（无参数 `dev.ps1 run`）：确认霸主核心新流程（击败→E 拾取→阿豆旁 F 交付直接结算）、交付前 E 只轮播不结算、ESC 后 E 重看重开；四件新素材外观（世界蘑菇、Gem/GemGreen 核心、Jewel 霸主核心、HUD 5 个 3D 图标）与 15 项第一人称手持（医疗包/肥料/种子/作物/核心/霸主核心）；并连同 D-025 5 格物品栏/自动售货机 9 项、D-023 气泡/解锁、D-019 数值一起确认。收集问题按 D-026 反馈；不要擅自改 D-019 数值。
-2. **用户处理 GitHub 推送**：D-025 基线（`d31f442`、`8ba7c35`、`26d9f89`）与 D-026 三个本地提交均未从本环境推送；用户处理认证后自行 `git push origin main`（不得 force push、不改写历史）。D-026 文档/交接已记录此状态。
-3. **遗留微调（可选）**：图标观感参数（四个新模型的 yaw/fill/exposure、ViewModel 非工具 target_center/normalize、boss_core 手持朝向）按实拍微调，只改 `ItemIcon3D.ITEM_CONFIGS` / `ViewModel.TOOL_MODELS`，并同步被测试锁定的字段/区间；`ShopPanel` 无滚动（如未来加商品再评估）。
+1. **用户试玩 D-027**（无参数 `dev.ps1 run`）：确认自动售货机 Vending Machine 外观/朝向（正面朝出生点、2.0m 高、与旧黄盒位置一致）与提示 `自动售货机：按 E 打开（购买种子/武器/补给）`；同轮可补看 D-026 霸主核心流程/四件新素材/15 项手持，以及 D-025 5 格物品栏/自动售货机 9 项、D-023 气泡/解锁、D-019 数值；不要擅自改 D-019 数值。
+2. **用户处理 GitHub 推送**：D-025 基线（`d31f442`、`8ba7c35`、`26d9f89`）、D-026（`3c81cf4`、`292b094`、`8be218e`）与 D-027 三个本地提交均未从本环境推送；用户处理认证后自行 `git push origin main`（不得 force push、不改写历史）。
+3. **遗留微调（可选）**：图标观感参数（四个新模型的 yaw/fill/exposure、ViewModel 非工具 target_center/normalize、boss_core 手持朝向）与 D-027 自动售货机 `TARGET_HEIGHT`/`MODEL_YAW_DEGREES` 按实拍微调，只改对应常量并同步被测试锁定字段/区间；`ShopPanel` 无滚动（如未来加商品再评估）。
 4. **以后再加（D-022 Q6）**：自动保留按钮；买回/容量/拖拽不做（使用/丢弃已由 D-025 提供）。
 5. **阿豆台词（用户可改）**：只改 `Scripts/systems/TutorialDialogue.gd`（`GROUP_NAMES`/`GROUP_LINES`/`GUIDE_NAME`/`SHIP_NAME`）；D-026 未改台词；测试只锁组结构/触发/关键短语 → check + 全量 15 测试 → commit。
 6. **可选 NPC 动画**：待定；默认静态 Idle；Idle 循环/靠近 Wave 由逻辑信号 + VisualController 驱动（D-008）。
-7. **M4**：用户亲手设计/重摆（含 GuideNPC/CrashedShip 默认位、环境套件）；AI 跑 check + 15 测试 + 截图 + 性能预算后 commit。`Vending Machine` 已下载未使用，留待 M4 评估（当前 `ShopTerminal` 外观不改）。
+7. **M4**：用户亲手设计/重摆（含 GuideNPC/CrashedShip 默认位、环境套件）；AI 跑 check + 15 测试 + 截图 + 性能预算后 commit。自动售货机外观已由 D-027 接入（VendingMachine.glb），M4 如重摆只改布局、不改商店逻辑/碰撞规则。
 8. **环境套件**：用户下载 → 探针验收 → CREDITS → 接入 `Scenes/World/LevelArtRoot.tscn` 插槽（碰撞留在 Level01）。
-9. **M5/M6**：其余动画/VFX/音频/菜单（MainMenu/PauseMenu 未做；HUD 目标线不做；HUD 不做鼠标交互/拖拽/图标动画）→ `build_exe.ps1` 实测、README/录屏/GIF、Release、许可清单定稿。D-019 肥料（10 金/+15）仍是待调参项。**下一步决策编号 D-027**。
+9. **M5/M6**：其余动画/VFX/音频/菜单（MainMenu/PauseMenu 未做；HUD 目标线不做；HUD 不做鼠标交互/拖拽/图标动画）→ `build_exe.ps1` 实测、README/录屏/GIF、Release、许可清单定稿。D-019 肥料（10 金/+15）仍是待调参项。**下一步决策编号 D-028**。
 
 ## 红线
 
-旧仓只读；不开 GUI 编辑器；不联网下载素材；只收 CC0/明确 CC-BY；`.ps1` UTF-8 BOM、其余 UTF-8 无 BOM；每节点 check PASS → 中文 commit → 中文四问汇报（做了什么/现在能玩/下一步/需要用户做什么）；不擅自扩范围/改数值；标题与工程/exe/目录名不改；历史审计与 DECISIONS 旧条目原文不改；二进制资产不进 git；旧物品栏/旧交付面板/旧对话面板/旧 `deliver()` 入口均已删除（D-025），勿再引用；`Tab` 已删除、无任何效果（D-025）；无背包、无任何交付面板；`boss_core` 只作通关任务物品、不折金币、不进商店；不改 Level01 布局/节点坐标/碰撞；不做 Vending Machine；不新增关卡/存档/联机/新武器/新作物/新数值；所有 HUD 控件 `mouse_filter=IGNORE`、layer 10/9 不变；三层架构/纯视觉 D-008 不变。
+旧仓只读；不开 GUI 编辑器；不联网下载素材；只收 CC0/明确 CC-BY；`.ps1` UTF-8 BOM、其余 UTF-8 无 BOM；每节点 check PASS → 中文 commit → 中文四问汇报（做了什么/现在能玩/下一步/需要用户做什么）；不擅自扩范围/改数值；标题与工程/exe/目录名不改；历史审计与 DECISIONS 旧条目原文不改；二进制资产不进 git；旧物品栏/旧交付面板/旧对话面板/旧 `deliver()` 入口均已删除（D-025），勿再引用；`Tab` 已删除、无任何效果（D-025）；无背包、无任何交付面板；`boss_core` 只作通关任务物品、不折金币、不进商店；不改 Level01 布局/节点坐标/碰撞（D-027 仅改 `ShopTerminal` Visual 外观，Body/Shape 不变）；Vending Machine 已接入（D-027），不要改自动售货机 9 项/价格/解锁/面板/交互；不新增关卡/存档/联机/新武器/新作物/新数值；所有 HUD 控件 `mouse_filter=IGNORE`、layer 10/9 不变；三层架构/纯视觉 D-008 不变。
 
 ## 文档索引
 
-`docs/VS_PLAN.md`（里程碑/范围/D-026 验收摘要）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵/DevTools 参数/D-026 探针与截图）· `docs/DECISIONS.md`（D-001~D-026；D-025 = 5 格实体物品栏重构；D-026 = 新素材/全物品手持/霸主核心通关）· `docs/ARCH_LAYERS.md`（三层拆分/迁移状态/UI 元素说明；D-026 契约）· `docs/ART_BIBLE.md`（已冻结风格 B）· `docs/ART_PIPELINE.md`（资产管线）· `docs/ASSET_LIST.md`（到货/来源/许可；D-026 四件新素材）· `docs/ENVIRONMENT_SLOTS.md`（M4 布局插槽）· `docs/images/`（验收截图；D-026 为 `m3_d026_*` 7 张，D-025 及更早为历史）。
+`docs/VS_PLAN.md`（里程碑/范围/D-027 验收摘要）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵/DevTools 参数/D-027 探针与截图）· `docs/DECISIONS.md`（D-001~D-027；D-025 = 5 格实体物品栏重构；D-026 = 新素材/全物品手持/霸主核心通关；D-027 = 自动售货机 Vending Machine 外观）· `docs/ARCH_LAYERS.md`（三层拆分/迁移状态/UI 元素说明；D-027 ShopTerminal 契约）· `docs/ART_BIBLE.md`（已冻结风格 B）· `docs/ART_PIPELINE.md`（资产管线）· `docs/ASSET_LIST.md`（到货/来源/许可；D-027 Vending Machine）· `docs/ENVIRONMENT_SLOTS.md`（M4 布局插槽）· `docs/images/`（验收截图；D-027 为 `m3_d027_*` 2 张，D-026 及更早为历史）。
 
 ## 最近提交
 
-D-026（本地，默认不推送）：`3c81cf4`（feat(m3): D-026 新素材替换（蘑菇/Gem/GemGreen/Jewel）、全物品手持模型与霸主核心通关流程）· `292b094`（test(m3): D-026 适配物品/HUD/ViewModel/Boss 流程测试并重算全量断言）· docs 交接收尾（本文件所在提交）。
+D-027（本地，默认不推送）：`e00f16e`（feat(m3): D-027 接入自动售货机 Vending Machine 外观）· `b34868e`（test(m3): D-027 增加 ShopTerminal 模型/回退契约测试）· docs 交接收尾（本文件所在提交）。
+D-026：`3c81cf4`（feat(m3): D-026 新素材替换（蘑菇/Gem/GemGreen/Jewel）、全物品手持模型与霸主核心通关流程）· `292b094`（test(m3): D-026 适配物品/HUD/ViewModel/Boss 流程测试并重算全量断言）· `8be218e`（docs(m3): D-026 决策/交接/文档同步与验收截图）。
 D-025：`d31f442`（feat(m3): D-025 五格实体物品栏与统一拾取/丢弃/使用/交付；含医疗包/肥料素材接入与 CREDITS/ASSET_LIST）· `8ba7c35`（test(m3): D-025 重写物品栏与 HUD 测试并适配全量 15 测试）· `26d9f89`（docs(m3): D-025 决策/交接/文档同步与验收截图）；基线尚未推送 GitHub（认证失败，用户稍后处理）。
 历史：D-024 `f5c5351` · `adf7b05` · D-023 `d69523f` · `49707bf` · D-022 `df17b20` · `587ba74` · D-021 `a71593b`/`2b052a6`/`34ea0e4` · D-019 `501e58b`/`7da16af`/`451ee6e` · D-018 `da7a05b` · D-020 `602c2f8` · D-017 `7c1b12f` · D-015 `14cf5c9`。
