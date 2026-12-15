@@ -40,7 +40,7 @@
   shot 时把玩家传送到指定坐标（"x,y,z"），用于交互提示等状态截图。
 
 .PARAMETER InteractCount
-  shot 时连续触发 N 次 E（DevTools `--interact-count=<n>`，隐含 -Interact）；用于组 4 两次 E（最后一句 → 通关结算）等截图。
+  shot 时连续触发 N 次 E（DevTools `--interact-count=<n>`，隐含 -Interact）；D-026 起组 4 交付前 E 只轮播最后一句、不打开结算，通关结算用 -GrantItems "boss_core" -GuideGroup 4 -DeliverItem -Yaw 58。
 
 .PARAMETER GrowPlots
   shot 时把所有地块作物快进 N 秒，用于截取发芽/成长/成熟/异变预警等阶段。
@@ -52,7 +52,7 @@
   shot 时强制首次自动显示阿豆气泡（DevTools `--tutorial`；平时自动显示、截图默认跳过）。
 
 .PARAMETER GuideGroup
-  shot/调试用：置阶段累积标记 0..4（DevTools `--guide-group=<n>`；不自动冒泡，配合 -Interact 拍组 1–4 气泡/自动售货机锁定解锁）。
+  shot/调试用：置阶段累积标记 0..4（DevTools `--guide-group=<n>`；不自动冒泡，配合 -Interact 拍组 1–4 气泡/自动售货机锁定解锁）；D-026 起 4 只置标记、不生成霸主核心、不自动结算、E 不再能结算。
 
 .PARAMETER Seed
   shot 时选中第一个对应种子槽（DevTools `--seed=<carrot|pumpkin|boss>`，可传完整 item_id；没有该种子则不改选中）。
@@ -82,7 +82,7 @@
   shot 时逐件授予种子（DevTools `--grant-seeds=<id>:<n>,...`，如 "carrot:2,pumpkin:1,boss:1"；自动选中最后加入项，可被 -Seed 覆盖）。
 
 .PARAMETER GrantItems
-  shot 时按 item_id 授予物品（DevTools `--grant-items=<item_id[=value],...>`，支持全部 14 个 item_id，如 "pistol,carrot_seed" 或 "mushroom=30"；value 省略用 RunState 调试默认；超 5 格/未知项忽略并 WARNING；自动选中最后加入项）。
+  shot 时按 item_id 授予物品（DevTools `--grant-items=<item_id[=value],...>`，支持全部 15 个 item_id（含 boss_core；value 省略时 boss_core 无默认、保存 -1/-1），如 "pistol,carrot_seed" 或 "mushroom=30"；value 省略用 RunState 调试默认；超 5 格/未知项忽略并 WARNING；自动选中最后加入项）。
 
 .PARAMETER SelectSlot
   shot 时选中物品栏槽位 1..5（DevTools `--select-slot=<n>`；空槽也可选；在全部授权与 -Seed/-Tool 之后最后应用）；0 表示不指定。
@@ -91,7 +91,7 @@
   shot 时第 20 帧丢弃当前选中物品（DevTools `--drop-item` → PlayerTool.debug_drop_item()；空槽/暂停无动作）。
 
 .PARAMETER DeliverItem
-  shot 时第 16 帧向阿豆交付当前选中物品（DevTools `--deliver-item` → PlayerTool.debug_deliver()；需在 interaction_range 内，否则无动作）。
+  shot 时第 16 帧向阿豆交付当前选中物品（DevTools `--deliver-item` → PlayerTool.debug_deliver()；需在 interaction_range 内，否则无动作）；D-026 起选中 boss_core 且在阿豆旁时走新的 F 交付结算流程。
 
 .PARAMETER Resolution
   shot 时窗口分辨率（默认 1280x720；可传 1920x1080 验证 HUD）。

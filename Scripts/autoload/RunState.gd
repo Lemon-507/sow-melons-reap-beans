@@ -6,10 +6,12 @@ extends Node
 ## 自动售货机新增草叉/喷壶各 20 金。操作：1-5 选格、E 拾取/交互、Q 丢弃、
 ## 左键使用当前选中物品、F 在阿豆旁直接交付当前选中物；无背包、无面板。
 ##
-## - 物品统一 item_id（14 种）；槽位字典 {item_id, name, value, ammo}：
+## - 物品统一 item_id（15 种，D-026 新增通关任务物品 boss_core 霸主核心）；槽位字典 {item_id, name, value, ammo}：
 ##   value 只对可价值物品（蘑菇/胡萝卜/南瓜/基础核心/强化核心）有意义；
 ##   ammo 只对手枪/步枪有意义（新实例满弹，丢弃/拾取保留当前弹药）。
 ## - 可交付（F）：base_core / elite_core / mushroom / carrot / pumpkin。
+##   boss_core 是通关任务物品：F 交付（GuideNPC.secondary_interact 专用分支）直接打开结算，
+##   不折金币、不进商店、不在 VALUED_ITEM_DEFAULTS/DELIVERABLE_ITEM_IDS 内。
 ## - 交付蘑菇才置 guide_mushroom_delivered 并 emit mushroom_delivered()；
 ##   获得基础/强化核心（成功入栏）置 guide_*_obtained；卖核心/作物不清解锁/阶段。
 ## - 初始/重置：gold=0、hp=100、5 格空、selected_slot=0；guide_met / guide_auto_shown 不重置（D-023）。
@@ -33,7 +35,7 @@ const CROPS := {
 ## D-025：物品栏容量（5 格，每格 1 件，不堆叠）
 const INVENTORY_SIZE := 5
 
-## 14 个物品的统一显示名
+## 15 个物品的统一显示名（D-026 新增 boss_core 霸主核心）
 const ITEM_NAMES := {
 	"pitchfork": "草叉",
 	"watering_can": "喷壶",
@@ -49,13 +51,14 @@ const ITEM_NAMES := {
 	"elite_core": "强化核心",
 	"fertilizer": "肥料",
 	"medkit": "医疗包",
+	"boss_core": "霸主核心",
 }
 
 ## 工具/武器物品（DevTools --grant-tools / ViewModel 用）
 const TOOL_ITEM_IDS: Array[String] = ["pitchfork", "watering_can", "pistol", "rifle"]
 ## 种子物品
 const SEED_ITEM_IDS: Array[String] = ["carrot_seed", "pumpkin_seed", "boss_seed"]
-## F 可交付物品
+## F 金币可交付物品（D-026：boss_core 不在此集合；它的交付走 GuideNPC 专用结算分支）
 const DELIVERABLE_ITEM_IDS: Array[String] = ["base_core", "elite_core", "mushroom", "carrot", "pumpkin"]
 ## 带价值物品的调试/测试默认值（游戏内路径必须传真实价值）
 const VALUED_ITEM_DEFAULTS := {
@@ -291,6 +294,8 @@ func get_item_use_hint(item_id: String, value: int = -1) -> String:
 			return "左键：对作物施肥（+15 品质，每株最多 2 次）"
 		"medkit":
 			return "左键：回复 50 HP"
+		"boss_core":
+			return "带回阿豆（F）结算"
 	return ""
 
 
@@ -455,6 +460,10 @@ func get_guide_group() -> int:
 
 ## 头顶「!」的逻辑条件：有未读新内容（未聊过 / 当前组高于已显示组 / 阶段 4 未打开通关结算）
 func has_unread_guide_content() -> bool:
+	# D-026：通关结算已经打开后，全部「未读新内容」提示熄灭；即使玩家从未按 E 与阿豆聊过
+	# （例如直接击败霸主→拾取霸主核心→F 交付结算），交付后「!」也必须熄灭。
+	if boss_defeated and boss_result_shown:
+		return false
 	if not guide_met:
 		return true
 	if get_guide_group() > guide_group_seen:

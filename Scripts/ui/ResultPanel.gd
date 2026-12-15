@@ -1,8 +1,9 @@
 extends CanvasLayer
-## 通关/失败结算（M5；D-023：通关结算改为在阿豆处第二次按 E 才打开）
+## 通关/失败结算（M5；D-023：通关结算延后到阿豆处；D-026：需拾取霸主核心并在阿豆旁按 F 交付才直接打开）
 ##
-## 通关：击败霸主南瓜只停表/置 boss_defeated（BossPlot 不打开本面板）→ 回阿豆按 E 看最后一句 →
-##   再按 E 调 open() → 暂停 + 显示用时/评级，并置 RunState.boss_result_shown（「!」熄灭）；
+## 通关（D-026）：击败霸主南瓜只停表/置 boss_defeated + 生成霸主核心掉落（BossPlot 不打开本面板）→
+##   玩家 E 拾取霸主核心 → 阿豆旁 F 交付（GuideNPC）立即调 open() → 暂停 + 显示用时/评级，
+##   并置 RunState.boss_result_shown（「!」熄灭）；ESC 关闭后可重看/重开（需 boss_result_shown=true）；
 ## 失败：HP 归零 → 立即暂停 + 显示用时（不变）。
 ## 两者都支持按 R 重开整局（重置 RunState 并重载关卡）；通关面板可 ESC 暂时关闭，失败面板必须重开。
 ## 评级按 MVP_SPEC §11：S≤6:00 / A≤8:00 / B≤12:00 / C。

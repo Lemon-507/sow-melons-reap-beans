@@ -1,21 +1,26 @@
 extends Interactable
-## 霸主南瓜地（M4-S1）：霸主种子 3 步养育仪式（D-025：全部改为「选中物品 + 左键」，E 只提示/不推进）
+## 霸主南瓜地（M4-S1）：霸主种子养育仪式（D-025：全部改为「选中物品 + 左键」，E 只提示/不推进）
 ##
 ## 流程（MVP_SPEC §6.3；D-019 投喂物改为强化核心；D-023 击败后延后结算；D-025 改为选中物品 + 左键）：
 ##   选中霸主种子按左键（plant_boss_seed）→ 选中喷壶按左键（water_crop）
 ##   → 选中肥料按左键（fertilize_crop）→ 选中强化核心按左键（feed_elite_core）
 ##   → 5 秒后霸主南瓜破土（两阶段战斗在 M4-S2）。基础核心不能顶替强化核心；E 绝不推进/不消耗。
-##   D-023：击败霸主南瓜后不直接打开 ResultPanel —— 置 boss_defeated、停表、toast 引导回阿豆处；
-##   玩家回到阿豆按 E 看最后一句、再按 E 才打开通关结算（ResultPanel.open()）。
+##   D-026：击败霸主南瓜后不打开 ResultPanel —— 置 boss_defeated、停表，生成恰好 1 个霸主核心
+##   ItemPickup（{item_id:"boss_core", name:"霸主核心", value:-1, ammo:-1}），并 toast 引导拾取后
+##   回阿豆处按 F 交付；交付由 GuideNPC.secondary_interact 直接打开 ResultPanel（见 GuideNPC.gd）。
 ## 该脚本挂在 Scenes/Props/BossPlot.tscn 上；普通地块用 Plot.gd。
 ## 逻辑只发信号；本脚本直接维护占位视觉（种子球）与瞄准碰撞体。
 
 const BOSS_SCENE := preload("res://Scenes/Props/Boss.tscn")
+const ITEM_PICKUP_SCENE := preload("res://Scenes/Props/ItemPickup.tscn")
 const EMERGE_DELAY := 5.0
 const AIM_LAYER := 4
 const BOSS_SEED_ID := "boss_seed"
 const ELITE_CORE_ID := "elite_core"
 const FERTILIZER_ID := "fertilizer"
+const BOSS_CORE_ITEM_ID := "boss_core"
+const BOSS_CORE_NAME := "霸主核心"
+const BOSS_DEFEATED_TOAST := "霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付"
 const ORDER_HINT := "现在不需要投喂强化核心（仪式顺序：霸主种子 → 浇水 → 施肥 → 强化核心）"
 
 enum Ritual { EMPTY, PLANTED, WATERED, FERTILIZED, WAITING, BOSS }
@@ -25,6 +30,8 @@ var _wait_timer: float = 0.0
 var _boss: Node = null
 var _seed_visual: MeshInstance3D = null
 var _seed_material: StandardMaterial3D = null
+## D-026：本次遭遇是否已经生成过霸主核心（防止 on_boss_defeated 被重复调用掉多个核心）
+var _boss_core_spawned: bool = false
 
 
 func _ready() -> void:
@@ -152,15 +159,124 @@ func debug_advance_ritual(seconds: float) -> void:
 		_spawn_boss()
 
 
-## boss 被击败回调（D-023 修改）：清空地块 + 置 boss_defeated + 停表 + toast 引导回阿豆；
-## **不直接打开通关结算** —— 回阿豆处按 E 看最后一句，再按 E 才打开 ResultPanel（Q11）。
+## boss 被击败回调（D-026）：清空地块 + 置 boss_defeated + 停表 + 生成 1 个霸主核心掉落 + 新 toast；
+## **不直接打开通关结算** —— 玩家必须 E 拾取霸主核心，回到阿豆旁按 F 交付后才直接显示结算。
+## 重复调用不会重复生成核心（_boss_core_spawned 守卫）；R 重开/场景重载由场景释放清空掉落物。
 func on_boss_defeated() -> void:
+	if _boss_core_spawned:
+		return
+	_boss_core_spawned = true
 	_boss = null
 	_ritual = Ritual.EMPTY
-	_seed_visual.visible = false
+	if _seed_visual != null:
+		_seed_visual.visible = false
 	RunState.boss_defeated = true
 	RunState.run_active = false
-	show_toast("霸主南瓜被击败！能源够了 —— 回阿豆那里按 E 结算吧")
+	_spawn_boss_core_pickup()
+	show_toast(BOSS_DEFEATED_TOAST)
+
+
+## D-026：在霸主地附近、靠玩家一侧的可达地面生成恰好 1 个霸主核心 ItemPickup。
+## 没有玩家时退回地块中心；物理射线失败（测试无地面/无物理世界）也退回地块中心，保证流程不丢物品。
+func _spawn_boss_core_pickup() -> Node3D:
+	if ITEM_PICKUP_SCENE == null:
+		return null
+	var pickup := ITEM_PICKUP_SCENE.instantiate() as Node3D
+	if pickup == null:
+		return null
+	var host: Node = get_parent()
+	if host == null:
+		host = get_tree().current_scene
+	if host == null:
+		pickup.free()
+		return null
+	pickup.name = "BossCorePickup"
+	host.add_child(pickup)
+	pickup.global_position = _find_boss_core_drop_position()
+	if pickup.has_method("setup"):
+		pickup.call("setup", {
+			"item_id": BOSS_CORE_ITEM_ID,
+			"name": BOSS_CORE_NAME,
+			"value": -1,
+			"ammo": -1,
+		})
+	return pickup
+
+
+## 落点：靠玩家一侧、离地块约 1.6–2.4m（玩家更靠近该点时 HUD 显示「按 E 拾取 霸主核心」而不是地块提示）；
+## 优先落在地块与玩家之间；玩家极近时落在玩家外侧一点。逐候选射线贴地并检查净空。
+func _find_boss_core_drop_position() -> Vector3:
+	var origin := global_position
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null or not is_instance_valid(player):
+		return origin
+	var to_player := player.global_position - origin
+	to_player.y = 0.0
+	var player_distance := to_player.length()
+	var direction := Vector3.ZERO
+	if player_distance >= 0.05:
+		direction = to_player / player_distance
+	else:
+		direction = -player.global_transform.basis.z
+		direction.y = 0.0
+		if direction.length() < 0.01:
+			direction = Vector3.FORWARD
+		direction = direction.normalized()
+	var primary_radius := clampf(player_distance - 0.8, 1.6, 2.4)
+	if player_distance < 1.2:
+		primary_radius = clampf(player_distance + 0.35, 0.35, 1.2)
+	var radii: Array[float] = [primary_radius, 2.0, 1.6, 0.8]
+	for angle_deg in [0.0, -25.0, 25.0, -50.0, 50.0]:
+		var candidate_dir := direction.rotated(Vector3.UP, deg_to_rad(angle_deg))
+		for radius in radii:
+			var target := origin + candidate_dir * radius
+			var ground := _ground_position_at(target, origin)
+			if ground.is_finite():
+				return ground
+	# 射线全部失败（无地面/无物理世界/极端位置）：退回地块中心，保证核心不会丢失。
+	return origin
+
+
+## 在 target 的水平位置找静态地面（层 1），排除玩家，并检查落点 0.3m 高度球体净空。
+## 失败返回 Vector3.INF。
+func _ground_position_at(target: Vector3, origin: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return Vector3.INF
+	var world := get_world_3d()
+	if world == null:
+		return Vector3.INF
+	var space := world.direct_space_state
+	if space == null:
+		return Vector3.INF
+	var exclude: Array[RID] = []
+	var player := get_tree().get_first_node_in_group("player")
+	if player is CollisionObject3D:
+		exclude.append((player as CollisionObject3D).get_rid())
+	var down_from := Vector3(target.x, origin.y + 3.0, target.z)
+	var down_to := Vector3(target.x, origin.y - 2.0, target.z)
+	var down := PhysicsRayQueryParameters3D.create(down_from, down_to)
+	down.collision_mask = 1
+	down.collide_with_areas = false
+	down.collide_with_bodies = true
+	down.exclude = exclude
+	var hit := space.intersect_ray(down)
+	if hit.is_empty():
+		return Vector3.INF
+	var floor_pos: Vector3 = hit.get("position", target)
+	if absf(floor_pos.y - origin.y) > 1.25:
+		return Vector3.INF
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.22
+	var shape_query := PhysicsShapeQueryParameters3D.new()
+	shape_query.shape = sphere
+	shape_query.transform = Transform3D(Basis.IDENTITY, floor_pos + Vector3(0.0, 0.3, 0.0))
+	shape_query.collision_mask = 1
+	shape_query.collide_with_bodies = true
+	shape_query.collide_with_areas = false
+	shape_query.exclude = exclude
+	if not space.intersect_shape(shape_query, 4).is_empty():
+		return Vector3.INF
+	return floor_pos
 
 
 func _spawn_boss() -> void:

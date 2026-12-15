@@ -1,13 +1,13 @@
 extends Interactable
-## 掉落物（D-025）：Q 丢弃后落在世界里的实体物品；所有 14 个 item_id 都有可见 3D 表现。
+## 掉落物（D-025）：Q 丢弃后落在世界里的实体物品；D-026 扩展到 15 个 item_id（新增霸主核心 boss_core），
+## 所有 15 个 item_id 都有可见 3D 表现（均来自 GLB 模型；模型缺失时安全回退为符号小球）。
 ##
 ## - 根 Node3D（无碰撞、不阻挡移动）；_ready 加入 interactables / item_pickups 组；interaction_range = 2.0（场景配置）。
 ## - setup(item) 保存槽位字典里的 item_id/name/value/ammo；E 拾取走 RunState.add_item(item_id, value, ammo)，
 ##   保留价值与弹药；满格保持实体并 toast；成功移出分组并 queue_free；暂停时不响应；不自动入包、不自动消失。
 ## - 视觉全部运行时创建在 Visual 子节点下（根下仅 Visual 承载）：
-##   * GLB 物品（工具/武器/种子/作物/霸主种子/肥料/医疗包）：ResourceLoader.exists + load + instantiate；
+##   * GLB 物品（工具/武器/种子/作物/霸主种子/肥料/医疗包/蘑菇/核心/霸主核心）：ResourceLoader.exists + load + instantiate；
 ##     按网格 AABB 归一最长边到目标尺寸，并把底部贴到本地 y≈0（不依赖原始模型单位）。
-##   * 蘑菇 / 基础核心 / 强化核心：内置网格造型（不加载 GLB）。
 ##   * 安全回退：任何加载失败/无网格/未知 item → 彩色小球 + Label3D 符号（不 push_error、不产生 SCRIPT ERROR）。
 ## - _process 轻微绕 Y 旋转；不自动消失、不阻挡移动。
 
@@ -17,71 +17,71 @@ const ROTATE_SPEED := 1.2
 const FALLBACK_TARGET_SIZE := 0.26
 const FALLBACK_SYMBOL := "?"
 const UNKNOWN_COLOR := Color(0.55, 0.58, 0.64, 1)
-## 核心内置造型配色（与 CorePickup 一致：基础青 / 强化橙金）
-const CORE_NORMAL_COLOR := Color(0.3, 0.95, 0.95, 1)
-const CORE_NORMAL_EMISSION := Color(0.2, 0.9, 0.9, 1)
-const CORE_ELITE_COLOR := Color(1.0, 0.62, 0.12, 1)
-const CORE_ELITE_EMISSION := Color(1.0, 0.45, 0.05, 1)
-
-## 14 个 item_id 的视觉配置：
-##   path     GLB 模型路径（空 = 不加载 GLB，使用内置造型）
+## 15 个 item_id 的视觉配置（D-026：全部为 GLB 模型路径；内置网格不再作为正常外观）：
+##   path     GLB 模型路径
 ##   size     归一后的最长边目标尺寸（米；AABB 最长边）
-##   builtin  true = 内置网格造型（蘑菇/核心）
-##   color    回退小球颜色 / 内置造型主色
+##   color    回退小球颜色
 ##   symbol   回退 Label3D 符号
 const VISUAL_CONFIGS := {
 	"pitchfork": {
 		"path": "res://Assets/Models/Weapons/Pitchfork/Pitchfork.glb",
-		"size": 0.85, "builtin": false, "color": Color(0.68, 0.5, 0.25, 1), "symbol": "叉",
+		"size": 0.85, "color": Color(0.68, 0.5, 0.25, 1), "symbol": "叉",
 	},
 	"watering_can": {
 		"path": "res://Assets/Models/Weapons/WateringCan/WaterCan.glb",
-		"size": 0.45, "builtin": false, "color": Color(0.2, 0.62, 0.68, 1), "symbol": "壶",
+		"size": 0.45, "color": Color(0.2, 0.62, 0.68, 1), "symbol": "壶",
 	},
 	"pistol": {
 		"path": "res://Assets/Models/Weapons/Pistol/Pistol.glb",
-		"size": 0.42, "builtin": false, "color": Color(0.35, 0.37, 0.4, 1), "symbol": "枪",
+		"size": 0.42, "color": Color(0.35, 0.37, 0.4, 1), "symbol": "枪",
 	},
 	"rifle": {
 		"path": "res://Assets/Models/Weapons/AssaultRifle/Assault_Rifle.glb",
-		"size": 0.85, "builtin": false, "color": Color(0.28, 0.3, 0.33, 1), "symbol": "步",
+		"size": 0.85, "color": Color(0.28, 0.3, 0.33, 1), "symbol": "步",
 	},
 	"carrot_seed": {
 		"path": "res://Assets/Models/Crops/Carrot/Carrot.glb",
-		"size": 0.28, "builtin": false, "color": Color(0.92, 0.5, 0.16, 1), "symbol": "萝",
+		"size": 0.28, "color": Color(0.92, 0.5, 0.16, 1), "symbol": "萝",
 	},
 	"pumpkin_seed": {
 		"path": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
-		"size": 0.28, "builtin": false, "color": Color(0.96, 0.58, 0.14, 1), "symbol": "瓜",
+		"size": 0.28, "color": Color(0.96, 0.58, 0.14, 1), "symbol": "瓜",
 	},
 	"boss_seed": {
 		"path": "res://Assets/Models/Boss/Pumpkin/Pumpkin.glb",
-		"size": 0.30, "builtin": false, "color": Color(0.62, 0.28, 0.72, 1), "symbol": "霸",
+		"size": 0.30, "color": Color(0.62, 0.28, 0.72, 1), "symbol": "霸",
 	},
 	"carrot": {
 		"path": "res://Assets/Models/Crops/Carrot/Carrot.glb",
-		"size": 0.42, "builtin": false, "color": Color(0.95, 0.5, 0.12, 1), "symbol": "萝",
+		"size": 0.42, "color": Color(0.95, 0.5, 0.12, 1), "symbol": "萝",
 	},
 	"pumpkin": {
 		"path": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
-		"size": 0.45, "builtin": false, "color": Color(0.95, 0.56, 0.1, 1), "symbol": "瓜",
+		"size": 0.45, "color": Color(0.95, 0.56, 0.1, 1), "symbol": "瓜",
 	},
 	"mushroom": {
-		"path": "", "size": 0.32, "builtin": true, "color": Color(0.72, 0.22, 0.18, 1), "symbol": "菇",
+		"path": "res://Assets/Models/Items/Mushroom/Mushrooms.glb",
+		"size": 0.40, "color": Color(0.72, 0.22, 0.18, 1), "symbol": "菇",
 	},
 	"base_core": {
-		"path": "", "size": 0.32, "builtin": true, "color": Color(0.3, 0.95, 0.95, 1), "symbol": "核",
+		"path": "res://Assets/Models/Items/BaseCore/Gem.glb",
+		"size": 0.32, "color": Color(0.3, 0.95, 0.95, 1), "symbol": "核",
 	},
 	"elite_core": {
-		"path": "", "size": 0.43, "builtin": true, "color": Color(1.0, 0.62, 0.12, 1), "symbol": "强",
+		"path": "res://Assets/Models/Items/EliteCore/GemGreen.glb",
+		"size": 0.42, "color": Color(1.0, 0.62, 0.12, 1), "symbol": "强",
+	},
+	"boss_core": {
+		"path": "res://Assets/Models/Items/BossCore/Jewel.glb",
+		"size": 0.38, "color": Color(0.78, 0.16, 0.22, 1), "symbol": "霸核",
 	},
 	"fertilizer": {
 		"path": "res://Assets/Models/Items/Fertilizer/FertilizerBag.glb",
-		"size": 0.30, "builtin": false, "color": Color(0.35, 0.68, 0.3, 1), "symbol": "肥",
+		"size": 0.30, "color": Color(0.35, 0.68, 0.3, 1), "symbol": "肥",
 	},
 	"medkit": {
 		"path": "res://Assets/Models/Items/Medkit/FirstAidKit.glb",
-		"size": 0.30, "builtin": false, "color": Color(0.86, 0.25, 0.25, 1), "symbol": "医",
+		"size": 0.30, "color": Color(0.86, 0.25, 0.25, 1), "symbol": "医",
 	},
 }
 
@@ -90,7 +90,7 @@ var _held_name: String = ""
 var _value: int = -1
 var _ammo: int = -1
 var _visual: Node3D = null
-## 视觉来源："model"（GLB 归一）/ "builtin"（蘑菇/核心内置造型）/ "fallback"（安全回退）/ ""（未 setup）
+## 视觉来源："model"（GLB 归一）/ "fallback"（安全回退）/ ""（未 setup）
 var _visual_mode: String = ""
 ## 是否已成功拾取（只在成功后置 true；满格/暂停保持 false）
 var _picked: bool = false
@@ -178,7 +178,7 @@ func get_visual_node() -> Node3D:
 	return null
 
 
-## 视觉来源："model" / "builtin" / "fallback" / ""
+## 视觉来源："model" / "fallback" / ""
 func get_visual_mode() -> String:
 	return _visual_mode
 
@@ -206,21 +206,13 @@ func _rebuild_visual() -> void:
 	var config: Dictionary = VISUAL_CONFIGS.get(_item_id, {})
 	if not config.is_empty():
 		var target_size := float(config.get("size", FALLBACK_TARGET_SIZE))
-		if bool(config.get("builtin", false)):
-			var builtin := _build_builtin(_item_id)
-			if builtin != null:
-				if _attach_normalized(visual, builtin, target_size, "Model"):
-					_visual_mode = "builtin"
-					return
-				_free_detached(builtin)
-		else:
-			var model := _try_load_model(str(config.get("path", "")))
-			if model != null:
-				_freeze_animations(model)
-				if _attach_normalized(visual, model, target_size, "Model"):
-					_visual_mode = "model"
-					return
-				_free_detached(model)
+		var model := _try_load_model(str(config.get("path", "")))
+		if model != null:
+			_freeze_animations(model)
+			if _attach_normalized(visual, model, target_size, "Model"):
+				_visual_mode = "model"
+				return
+			_free_detached(model)
 	# 未知 item / 模型缺失 / 加载失败 / 无网格 → 安全回退（不 push_error）
 	_build_fallback(visual)
 	_visual_mode = "fallback"
@@ -316,73 +308,6 @@ func _freeze_animations(root: Node) -> void:
 			player.active = false
 		for child in node.get_children():
 			stack.append(child)
-
-
-## 内置造型：蘑菇（圆柱柄 + 压扁球盖，红盖米白柄）/ 核心（发光球：基础青、强化橙金更大）
-func _build_builtin(item_id: String) -> Node3D:
-	match item_id:
-		"mushroom":
-			return _build_mushroom_model()
-		"base_core", "elite_core":
-			return _build_core_model(item_id == "elite_core")
-	return null
-
-
-func _build_mushroom_model() -> Node3D:
-	var root := Node3D.new()
-	root.name = "MushroomModel"
-	var stem_mesh := CylinderMesh.new()
-	stem_mesh.top_radius = 0.05
-	stem_mesh.bottom_radius = 0.07
-	stem_mesh.height = 0.22
-	stem_mesh.radial_segments = 12
-	stem_mesh.rings = 2
-	stem_mesh.material = _make_material(Color(0.92, 0.9, 0.82, 1), 0.9)
-	var stem := MeshInstance3D.new()
-	stem.name = "Stem"
-	stem.mesh = stem_mesh
-	stem.position = Vector3(0.0, 0.11, 0.0)
-	root.add_child(stem)
-	var cap_mesh := SphereMesh.new()
-	cap_mesh.radius = 0.16
-	cap_mesh.height = 0.14
-	cap_mesh.radial_segments = 16
-	cap_mesh.rings = 8
-	cap_mesh.material = _make_material(Color(0.72, 0.22, 0.18, 1), 0.85)
-	var cap := MeshInstance3D.new()
-	cap.name = "Cap"
-	cap.mesh = cap_mesh
-	cap.position = Vector3(0.0, 0.225, 0.0)
-	cap.scale = Vector3(1.0, 0.75, 1.0)
-	root.add_child(cap)
-	return root
-
-
-func _build_core_model(is_elite: bool) -> Node3D:
-	var root := Node3D.new()
-	root.name = "CoreModel"
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.16
-	mesh.height = 0.32
-	mesh.radial_segments = 24
-	mesh.rings = 12
-	var material := StandardMaterial3D.new()
-	material.emission_enabled = true
-	material.roughness = 0.35
-	if is_elite:
-		material.albedo_color = CORE_ELITE_COLOR
-		material.emission = CORE_ELITE_EMISSION
-		material.emission_energy_multiplier = 2.6
-	else:
-		material.albedo_color = CORE_NORMAL_COLOR
-		material.emission = CORE_NORMAL_EMISSION
-		material.emission_energy_multiplier = 2.0
-	mesh.material = material
-	var mi := MeshInstance3D.new()
-	mi.name = "Core"
-	mi.mesh = mesh
-	root.add_child(mi)
-	return root
 
 
 ## 安全回退：彩色小球（按 AABB 落地）+ 头顶 Label3D 符号；不含任何外部资源依赖

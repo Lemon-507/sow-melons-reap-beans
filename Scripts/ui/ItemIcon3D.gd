@@ -1,6 +1,7 @@
 class_name ItemIcon3D
 extends Control
-## HUD 3D 微缩图标组件（D-024 引入；D-025 扩展到 14 个 item_id；纯 UI 展示，不属于实体/玩法层；不改任何玩法数值/逻辑）
+## HUD 3D 微缩图标组件（D-024 引入；D-025 扩展到 14 个 item_id；D-026 扩展到 15 个并接入 4 个新模型；
+## 纯 UI 展示，不属于实体/玩法层；不改任何玩法数值/逻辑）
 ##
 ## 用途：HUD 5 格物品栏槽位内显示物品的静态 3D 小图标。父级用 anchors 把本控件铺满槽位内边距；
 ## 本控件不设置自身尺寸、不拦截输入（自身与全部子 Control 均 MOUSE_FILTER_IGNORE）。
@@ -64,7 +65,7 @@ const RIM_LIGHT_COLOR := Color(0.82, 0.88, 1.0, 1.0)
 const RIM_LIGHT_ENERGY: float = 0.50
 const RIM_LIGHT_TRAVEL := Vector3(0.50, -0.60, 0.70)
 
-## 物品 → 静态姿势与取景配置（D-025：14 个 item_id；11 个模型路径含复用，3 个空路径走 2D Fallback）。
+## 物品 → 静态姿势与取景配置（D-026：15 个 item_id；全部有模型路径，模型缺失/未知 item 才走 2D Fallback）。
 ## 字段：
 ##   path     模型 res:// 路径（运行时 ResourceLoader.exists + load 检查，失败/空路径走 Fallback）
 ##   yaw      模型绕 Y 旋转（度）——调整物品在统一 3/4 视角下的正面朝向
@@ -72,7 +73,8 @@ const RIM_LIGHT_TRAVEL := Vector3(0.50, -0.60, 0.70)
 ##   roll     模型绕 Z 旋转（度）——画面内斜放/倾斜
 ##   fill     最大投影边占视口比例（留白 = (1 - fill) / 2；种子明显小于收获物）
 ##   exposure 该物品的灯光增益（只补偿深色材质：手枪/步枪固有色偏暗，提亮后与其它图标观感一致）
-##   symbol   2D 占位块里显示的简单符号/文字（模型加载失败或空路径时显示；mushroom=菇 / base_core=核 / elite_core=强）
+##   symbol   2D 占位块里显示的简单符号/文字（仅模型加载失败/缺失 override/未知 item 时显示；
+##            mushroom=菇 / base_core=核 / elite_core=强 / boss_core=霸核）
 ## 既有 4 武器与 carrot/pumpkin 的原配置保持不变；新素材原始 AABB 极小（FirstAidKit≈0.008m、FertilizerBag≈0.002m），
 ## 由取景逻辑按实际投影包围自动归一缩放，不依赖原始模型单位。
 const ITEM_CONFIGS: Dictionary = {
@@ -189,35 +191,45 @@ const ITEM_CONFIGS: Dictionary = {
 		"exposure": 1.0,
 		"symbol": "医",
 	},
-	# 蘑菇（D-025）：不加载 GLB，空路径 → setup 返回 false → 2D Fallback 显示「菇」（不再显示 ?）。
+	# 蘑菇（D-026 新素材）：Mushrooms.glb（蘑菇丛，3 材质/无贴图）；按投影包围自动归一，略微偏转展示蘑菇群。
 	"mushroom": {
-		"path": "",
-		"yaw": 0.0,
+		"path": "res://Assets/Models/Items/Mushroom/Mushrooms.glb",
+		"yaw": 18.0,
 		"pitch": 0.0,
 		"roll": 0.0,
-		"fill": 0.80,
+		"fill": 0.88,
 		"exposure": 1.0,
 		"symbol": "菇",
 	},
-	# 基础核心（D-025）：不加载 GLB，空路径 → 2D Fallback 显示「核」。
+	# 基础核心（D-026 新素材）：Gem.glb（1 材质/无贴图）；按投影包围自动归一。
 	"base_core": {
-		"path": "",
+		"path": "res://Assets/Models/Items/BaseCore/Gem.glb",
 		"yaw": 0.0,
 		"pitch": 0.0,
 		"roll": 0.0,
-		"fill": 0.80,
+		"fill": 0.84,
 		"exposure": 1.0,
 		"symbol": "核",
 	},
-	# 强化核心（D-025）：不加载 GLB，空路径 → 2D Fallback 显示「强」。
+	# 强化核心（D-026 新素材）：GemGreen.glb（1 材质/1 贴图）；按投影包围自动归一。
 	"elite_core": {
-		"path": "",
+		"path": "res://Assets/Models/Items/EliteCore/GemGreen.glb",
 		"yaw": 0.0,
 		"pitch": 0.0,
 		"roll": 0.0,
-		"fill": 0.80,
+		"fill": 0.86,
 		"exposure": 1.0,
 		"symbol": "强",
+	},
+	# 霸主核心（D-026 新物品/新素材）：Jewel.glb（红宝石，1 材质/无贴图）；按投影包围自动归一。
+	"boss_core": {
+		"path": "res://Assets/Models/Items/BossCore/Jewel.glb",
+		"yaw": 0.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"fill": 0.86,
+		"exposure": 1.0,
+		"symbol": "霸核",
 	},
 }
 

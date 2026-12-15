@@ -5,7 +5,7 @@ class_name PlayerTool
 ## - 1-5（hotbar_1..5）：RunState.select_slot（空槽也可选；不再提示“未拥有”）
 ## - 左键（tool_use）：使用当前选中物品：草叉近战 / 喷壶浇水 / 手枪·步枪射击 /
 ##   胡萝卜·南瓜种子种植或套种 / 霸主种子种下 / 强化核心投喂 / 肥料施肥 / 医疗包回血；
-##   基础核心、蘑菇、作物只提示用途（不消耗）
+##   基础核心、蘑菇、作物、霸主核心只提示用途（不消耗）
 ## - Q（drop_item）：丢弃当前选中物品到面前地面（ItemPickup；空槽无动作）
 ## - F（deliver）：阿豆在 interaction_range（2.8m）内时直接交付当前选中可交付物
 ##   （不要求阿豆是最近可交互对象；不在范围无动作、不提示、不施肥）
@@ -145,6 +145,8 @@ func debug_use_tool() -> bool:
 			_fertilize()
 		"medkit":
 			_use_medkit()
+		"boss_core":
+			_toast("霸主核心：带回阿豆（F）结算")
 		_:
 			return false
 	return true

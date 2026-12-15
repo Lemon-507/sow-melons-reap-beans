@@ -6,12 +6,14 @@ extends Node
 ##   D-023 截图/调试补充：--tutorial（强制首次自动显示阿豆气泡）、--guide-group=<0..4>（置阶段/解锁标记）、
 ##   --interact / --interact-count=<n>（触发 E；配合 --guide-group 拍组 1–4 气泡/自动售货机锁定/解锁）。
 ##   D-024 截图/调试补充：--grant-tools=<id,id>（逐件授予工具/武器）、--grant-seeds=<id>:<n>,...（与 --give-seeds 等价）。
-##   D-025 截图/调试补充（5 格实体物品栏；以下全部仅带 --shot 生效，无 --shot 零副作用）：
-##     --grant-items=<item_id[=value],...>  授予任意 14 种 item_id；value 省略用 RunState 调试默认值
-##                                          （mushroom 20 / carrot 45 / pumpkin 82 / base_core 150 / elite_core 450）；
+##   D-025/D-026 截图/调试补充（5 格实体物品栏；以下全部仅带 --shot 生效，无 --shot 零副作用）：
+##     --grant-items=<item_id[=value],...>  授予任意 15 种 item_id（含 D-026 的 boss_core 霸主核心）；
+##                                          value 省略用 RunState 调试默认值（mushroom 20 / carrot 45 / pumpkin 82 /
+##                                          base_core 150 / elite_core 450；boss_core 无敌方默认，保存 value=-1）；
 ##                                          未知项/超 5 格忽略并打印 WARNING，不 push_error、不中断；
 ##     --select-slot=<1..5>                 选中任意槽（含空槽）；在全部授权与 --seed/--tool 之后最后应用；
 ##     --drop-item / --deliver-item         第 20 / 16 帧调 PlayerTool.debug_drop_item() / debug_deliver()；
+##                                          --deliver-item 选中 boss_core 且在阿豆旁时走新通关流程（直接结算）；
 ##     --grant-tools / --give-seeds / --grant-seeds / --seed / --tool / --cores / --elite-cores /
 ##     --boss-seed / --ritual               全部按 5 格物品栏新流程执行；每成功入栏自动选中该槽；
 ##     --use-tool                           第 14 帧使用当前选中物品（语义随 D-025 变更：选中肥料后按左键即施肥，
@@ -52,11 +54,13 @@ const BOSS_PHASE2_ARG := "--boss-phase2"
 const RESULT_ARG := "--result"
 const FAILURE_ARG := "--failure"
 const INTERACT_ARG := "--interact"
-## D-023 调试/截图：--interact-count=<n> 连续触发 n 次 E（如组 4 两次 E：最后一句 → 通关结算；隐含 --interact）
+## D-023/D-026 调试/截图：--interact-count=<n> 连续触发 n 次 E（隐含 --interact）。
+## D-026 起组 4 交付前 E 只显示/轮播最后一句、不打开结算；通关结算需拾取/授予 boss_core 后在阿豆旁 --deliver-item。
 const INTERACT_COUNT_ARG := "--interact-count="
 ## D-021/D-023：--tutorial 强制首次自动显示阿豆气泡（配合 --shot 拍气泡截图；平时自动显示、截图默认跳过）
 const TUTORIAL_ARG := "--tutorial"
-## D-023 仅调试/截图用：--guide-group=<0..4> 置对应累积阶段/解锁标记（不自动冒泡；配合 --interact 拍气泡/自动售货机状态）
+## D-023 仅调试/截图用：--guide-group=<0..4> 置对应累积阶段/解锁标记（不自动冒泡；配合 --interact 拍气泡/自动售货机状态）。
+## D-026：--guide-group=4 只置 boss_defeated/run_active=false 等标记，不生成霸主核心、不自动结算；--result 仍可直开结算。
 const GUIDE_GROUP_ARG := "--guide-group="
 const DEFAULT_CAPTURE_FRAME := 60
 ## --cores / --elite-cores 请求数量的安全上限（物品栏只有 5 格，避免异常大数空转）
@@ -445,7 +449,8 @@ func _dev_warn(message: String) -> void:
 	push_warning("[dev_tools] " + message)
 
 
-## D-023 调试/截图：置阶段累积标记（0 无；1 卖过蘑菇；2 基础核心；3 强化核心；4 击败 BOSS）
+## D-023/D-026 调试/截图：置阶段累积标记（0 无；1 卖过蘑菇；2 基础核心；3 强化核心；4 击败 BOSS）。
+## 只改 RunState 标记，不生成霸主核心、不打开 ResultPanel、不置 boss_result_shown。
 func _apply_guide_group(group: int) -> void:
 	if group >= 1:
 		RunState.guide_mushroom_delivered = true

@@ -1,16 +1,19 @@
 extends Node3D
-## 玩家第一人称工具 viewmodel 框架（M3；D-008 视觉层）。
+## 玩家第一人称物品 viewmodel 框架（M3；D-008/D-026 视觉层）。
 ##
 ## 只读逻辑状态（RunState.get_selected_item_id() / 玩家速度）+ 订阅 PlayerTool.tool_used 做后坐力；
-## **不参与任何玩法判定/计时**（纯视觉，无碰撞）。默认“枪-only”，不做手臂骨骼动画。
+## **不参与任何玩法判定/计时**（纯视觉，无碰撞）。不做手臂骨骼动画、不做物品使用动画。
 ##
-## D-025：按当前选中物品 id 切换模型；只有 4 个工具/武器（草叉/喷壶/手枪/步枪）有第一人称模型，
-## 选中种子/作物/核心/肥料/医疗包/空槽时隐藏模型；不再读旧工具字段。
+## D-026：TOOL_MODELS 扩展为全部 15 个 item_id 的第一人称模型映射（沿用常量名）：
+## 4 个工具/武器保持 D-020 原配置；11 个非工具物品（种子/作物/蘑菇/基础核心/强化核心/霸主核心/
+## 肥料/医疗包）全部有可见第一人称模型，按选中 item_id 切换；空槽/未知物品/资源缺失时隐藏，不报错。
+## 新素材原始尺寸差异很大，非工具项用 normalize 指定的 AABB 目标最长边（米）动态归一（scale 仍可作倍数）；
+## 朝向用 yaw/pitch/roll，位置用 center + target_center（纯视觉，一般放画面右下，不遮挡准星/HUD）。
 ## 模型通过 TOOL_MODELS 映射（路径用运行时 load：干净 clone 无 Assets 时自动隐藏，
-## 不影响引擎启动/测试）。每个工具可配缩放/朝向/偏移。
+## 不影响引擎启动/测试）。后坐力 recoil=true 只给工具/武器（手枪/步枪），非工具项 recoil=false。
 ## 后坐力用临界阻尼弹簧（不是每帧线性的硬回弹），避免高频抖动/频闪感。
 
-## 工具 → 视觉模型配置（路径 + 包装缩放/朝向；模型内部单位差异由这里归一）
+## item_id → 第一人称视觉模型配置（路径 + 包装缩放/朝向/位置；模型内部单位差异由这里归一）
 const TOOL_MODELS := {
 	"pistol": {
 		"path": "res://Assets/Models/Weapons/Pistol/Pistol.glb",
@@ -51,7 +54,150 @@ const TOOL_MODELS := {
 		"offset": Vector3.ZERO,
 		"recoil": false,
 	},
-	# "watering_can": 缺失（P0 待下载）→ 无模型时自动隐藏，工具逻辑照常
+	# ---- 以下为 D-026 新增非工具物品（全部 recoil=false；normalize 为目标 AABB 最长边，单位米）----
+	# 胡萝卜种子：复用胡萝卜模型，小尺寸、斜握在右下。
+	"carrot_seed": {
+		"path": "res://Assets/Models/Crops/Carrot/Carrot.glb",
+		"scale": 1.0,
+		"normalize": 0.10,
+		"yaw": 35.0,
+		"pitch": 0.0,
+		"roll": 35.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 南瓜种子：复用普通南瓜模型，小尺寸。
+	"pumpkin_seed": {
+		"path": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
+		"scale": 1.0,
+		"normalize": 0.10,
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 霸主种子：沿用霸主南瓜模型（普通大小为小型展示）。
+	"boss_seed": {
+		"path": "res://Assets/Models/Boss/Pumpkin/Pumpkin.glb",
+		"scale": 1.0,
+		"normalize": 0.12,
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 胡萝卜（收获物）：复用胡萝卜模型，比种子大，斜放在右下。
+	"carrot": {
+		"path": "res://Assets/Models/Crops/Carrot/Carrot.glb",
+		"scale": 1.0,
+		"normalize": 0.19,
+		"yaw": 30.0,
+		"pitch": 0.0,
+		"roll": 28.0,
+		"center": true,
+		"target_center": Vector3(0.23, -0.07, -0.32),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 南瓜（收获物）：复用普通南瓜模型。
+	"pumpkin": {
+		"path": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
+		"scale": 1.0,
+		"normalize": 0.16,
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 蘑菇（D-026 新素材）：Mushrooms.glb 蘑菇丛。
+	"mushroom": {
+		"path": "res://Assets/Models/Items/Mushroom/Mushrooms.glb",
+		"scale": 1.0,
+		"normalize": 0.15,
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 基础核心（D-026 新素材）：Gem.glb。
+	"base_core": {
+		"path": "res://Assets/Models/Items/BaseCore/Gem.glb",
+		"scale": 1.0,
+		"normalize": 0.11,
+		"yaw": 0.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 强化核心（D-026 新素材）：GemGreen.glb，明显比基础核心大（约 1.3×）。
+	"elite_core": {
+		"path": "res://Assets/Models/Items/EliteCore/GemGreen.glb",
+		"scale": 1.0,
+		"normalize": 0.143,
+		"yaw": 0.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 霸主核心（D-026 新物品/新素材）：Jewel.glb。
+	"boss_core": {
+		"path": "res://Assets/Models/Items/BossCore/Jewel.glb",
+		"scale": 1.0,
+		"normalize": 0.16,
+		"yaw": 50.0,
+		"pitch": -15.0,
+		"roll": 15.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 肥料（D-026 接入手持）：FertilizerBag.glb，必须明显可见。
+	"fertilizer": {
+		"path": "res://Assets/Models/Items/Fertilizer/FertilizerBag.glb",
+		"scale": 1.0,
+		"normalize": 0.15,
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
+	# 医疗包（D-026 接入手持）：FirstAidKit.glb，必须明显可见。
+	"medkit": {
+		"path": "res://Assets/Models/Items/Medkit/FirstAidKit.glb",
+		"scale": 1.0,
+		"normalize": 0.13,
+		"yaw": 20.0,
+		"pitch": 0.0,
+		"roll": 0.0,
+		"center": true,
+		"target_center": Vector3(0.22, -0.06, -0.30),
+		"offset": Vector3.ZERO,
+		"recoil": false,
+	},
 }
 
 @export var base_position := Vector3(0.17, -0.14, -0.31)
@@ -68,7 +214,7 @@ var _player: Node = null
 var _tool: Node = null
 var _mount: Node3D = null
 var _model: Node3D = null
-## 当前显示的选中物品 id（只有 TOOL_MODELS 内的 4 件工具有模型；其余为空/隐藏）
+## 当前显示的选中物品 id（TOOL_MODELS 覆盖全部 15 个 item_id；空槽/未知为空）
 var _current_item_id: String = ""
 var _recoil_enabled := false
 var _phase := 0.0
@@ -91,11 +237,16 @@ func _process(delta: float) -> void:
 	_update_recoil(delta)
 
 
-## 按选中的 item_id 切换第一人称模型；非工具/空槽隐藏模型（纯视觉，不反向影响逻辑）。
+## 按选中的 item_id 切换第一人称模型；空槽/未知/资源缺失隐藏模型（纯视觉，不反向影响逻辑）。
 func _switch_tool(item_id: String) -> void:
 	_current_item_id = item_id
 	_recoil_enabled = false
+	# 切换时重置后坐力，避免残留偏移；同时立刻摘除旧模型，保证 Mount 下同时最多 1 个物品模型
+	_recoil_offset = 0.0
+	_recoil_velocity = 0.0
 	if _model != null:
+		if _model.get_parent() == _mount:
+			_mount.remove_child(_model)
 		_model.queue_free()
 		_model = null
 	if _mount == null or not TOOL_MODELS.has(item_id):
@@ -110,9 +261,22 @@ func _switch_tool(item_id: String) -> void:
 	_model = scene.instantiate() as Node3D
 	if _model == null:
 		return
-	_model.scale = Vector3.ONE * float(config.get("scale", 1.0))
-	_model.rotation_degrees = Vector3(float(config.get("pitch", 0.0)), float(config.get("yaw", 0.0)), 0.0)
+	var base_scale := float(config.get("scale", 1.0))
+	_model.scale = Vector3.ONE * base_scale
+	_model.rotation_degrees = Vector3(
+		float(config.get("pitch", 0.0)),
+		float(config.get("yaw", 0.0)),
+		float(config.get("roll", 0.0))
+	)
 	_mount.add_child(_model)
+	# D-026：新素材原始尺寸差异很大 → 按 AABB 最长边动态归一到指定目标尺寸（scale 作为额外倍数）
+	var normalize_to := float(config.get("normalize", 0.0))
+	if normalize_to > 0.0:
+		_model.position = Vector3.ZERO
+		var raw_box := _model_aabb(_model)
+		var raw_longest := maxf(raw_box.size.x, maxf(raw_box.size.y, raw_box.size.z))
+		if raw_longest > 0.0001:
+			_model.scale = Vector3.ONE * base_scale * (normalize_to / raw_longest)
 	if bool(config.get("center", false)):
 		_model.position = Vector3.ZERO
 		var box := _model_aabb(_model)
@@ -120,9 +284,38 @@ func _switch_tool(item_id: String) -> void:
 	else:
 		_model.position = config.get("offset", Vector3.ZERO)
 	_recoil_enabled = bool(config.get("recoil", false))
-	# 切换工具时重置后坐力，避免残留偏移
-	_recoil_offset = 0.0
-	_recoil_velocity = 0.0
+
+
+## ---- 只读查询（测试/调试用） ----
+func get_current_item_id() -> String:
+	return _current_item_id
+
+
+func get_displayed_model() -> Node3D:
+	if _model != null and is_instance_valid(_model):
+		return _model
+	return null
+
+
+## 当前显示的是否是对应 item_id 的模型（资源缺失/空槽/未知为 false）
+func is_model_visible() -> bool:
+	return _model != null and is_instance_valid(_model) and _model.get_parent() == _mount
+
+
+func is_recoil_enabled() -> bool:
+	return _recoil_enabled
+
+
+func has_config(item_id: String) -> bool:
+	return TOOL_MODELS.has(item_id)
+
+
+func get_config(item_id: String) -> Dictionary:
+	return TOOL_MODELS.get(item_id, {})
+
+
+func get_config_path(item_id: String) -> String:
+	return str((TOOL_MODELS.get(item_id, {}) as Dictionary).get("path", ""))
 
 
 func _update_bob(delta: float) -> void:

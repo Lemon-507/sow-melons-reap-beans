@@ -1,5 +1,6 @@
 extends Interactable
-## NPC「阿豆」（D-021 接管交付；D-023 改为 2D 头顶气泡阶段对话；D-025 F 改为直接交付当前选中物品）
+## NPC「阿豆」（D-021 接管交付；D-023 改为 2D 头顶气泡阶段对话；D-025 F 改为直接交付当前选中物品；
+## D-026 改为「击败霸主 → 拾取霸主核心 → 在阿豆旁按 F 交付 → 立即显示通关结算」）
 ##
 ## D-023/D-025 口径：
 ## - E：只操作气泡/结算（旧对话面板已删除）。气泡隐藏时显示当前组当前句（不前进）；气泡显示中 → 下一句（组内循环回第 1 句）。
@@ -13,10 +14,14 @@ extends Interactable
 ##   自动显示组 1 第 1 句外，其余组切换只亮头顶「!」，等玩家按 E。
 ## - 头顶「!」（Marker Label3D）：RunState.has_unread_guide_content() 且气泡未显示时可见；
 ##   自动首显后 guide_met 仍 false → 气泡隐藏/离开后「!」仍亮，直到首次按 E；阶段 4 保持到通关结算打开。
-## - 阶段 4（boss_defeated）：E 显示最后一句（提示“按 E 结算 ▸”）；再按 E → 隐藏气泡并打开 ResultPanel（open()；
-##   置 boss_result_shown）；ESC 关闭后可重复（E 显示最后一句 → E 再开结算）。
-## - F：secondary_interact() → 直接交付当前选中物品（RunState.deliver_selected_item()）；不打开面板、不暂停、不改鼠标。
-##   成功/空槽/不可交付只 toast；不检查与阿豆距离（PlayerTool 的 F 入口负责 ≤ interaction_range）。
+## - 阶段 4（boss_defeated）与 D-026 结算闸门：
+##   * 交付前（boss_result_shown=false）：E 只显示/轮播最后一句（提示「按 E 继续 ▸」），绝不打开 ResultPanel。
+##   * 选中霸主核心（boss_core）时按 F：先确认 ResultPanel 存在（缺失则 toast 且不消耗核心）→ 移除选中的
+##     霸主核心（不折金币、不加金币）→ 标组 4 已读、收起气泡 → 立即 ResultPanel.open()（置 boss_result_shown）。
+##   * 结算打开后（boss_result_shown=true）：ESC 关闭后提示恢复「按 E 结算 ▸」，E 可重看最后一句，再按 E 重开结算。
+##   * 其余金币可交付物（基础/强化核心、蘑菇、胡萝卜、南瓜）仍走 RunState.deliver_selected_item()。
+## - F：secondary_interact() 由 PlayerTool 在 ≤ interaction_range 时调用；不检查与阿豆距离。
+##   金币交付成功/空槽/不可交付只 toast、不开面板；霸主核心交付直接打开结算（成功后不弹金币 toast）。
 ## - 组 0→1 自动显示：监听 RunState.mushroom_delivered（交付蘑菇成功时 emit），不再依赖任何面板关闭。
 ## 三层拆分（D-008）：逻辑根（本脚本）+ Visual 子场景（Astronaut + AnimationPlayer，无碰撞）+
 ## 碰撞（StaticBody3D/CollisionShape3D，layer 1）+ 锚点 + VisualController；本脚本不操作 Visual 内部动画/网格。
@@ -36,7 +41,8 @@ const PROMPT_CONTINUE := "按 E 继续 · 按 F 交付选中物品"
 const PROMPT_SETTLE := "按 E 结算 · 按 F 交付选中物品"
 const RESULT_PANEL_MISSING_TOAST := "结算面板未加载（场景缺少 ResultPanel）"
 const DELIVER_EMPTY_TOAST := "请先选中要交付的物品（1-5 选择物品栏）"
-const DELIVER_NOT_DELIVERABLE_TOAST := "%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）"
+const DELIVER_NOT_DELIVERABLE_TOAST := "%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）"
+const BOSS_CORE_ID := "boss_core"
 
 var _marker: Label3D = null
 var _speech_bubble: Node = null
@@ -72,12 +78,12 @@ func _process(_delta: float) -> void:
 func get_prompt(_player: Node) -> String:
 	if _is_bubble_effectively_visible():
 		if _group == 4 and RunState.boss_defeated:
-			return PROMPT_SETTLE
+			return PROMPT_SETTLE if RunState.boss_result_shown else PROMPT_CONTINUE
 		return PROMPT_CONTINUE
 	return PROMPT_NORMAL % TutorialDialogue.GUIDE_NAME
 
 
-## E：显示当前句 / 下一句 / 阶段 4 打开通关结算。不暂停、不改鼠标。
+## E：显示当前句 / 下一句 / 阶段 4 已结算后重开通关结算。不暂停、不改鼠标。
 func interact(_player: Node) -> void:
 	if not is_inside_tree():
 		return
@@ -93,8 +99,9 @@ func interact(_player: Node) -> void:
 	# “气泡显示中”以玩家实际能看到气泡为准：背对/阿豆不在镜头内时按 E 不会跳过未读句，
 	# 仍按“隐藏时显示当前句”处理（逻辑气泡保持 active，转向阿豆后即可看到当前句）。
 	var shown := _is_bubble_effectively_visible()
-	if _group == 4 and RunState.boss_defeated and shown:
-		# 阶段 4：气泡正显示最后一句时，再按一次 E → 隐藏气泡并打开结算；ESC 关闭后可重复
+	if _group == 4 and RunState.boss_defeated and RunState.boss_result_shown and shown:
+		# D-026：只有已经交付过霸主核心（boss_result_shown=true）才允许 E 重新打开结算；
+		# 交付前 E 永远只显示/轮播最后一句。ESC 关闭后可重复（E 显示最后一句 → E 再开结算）。
 		if _open_result_panel():
 			_set_bubble_active(false)
 		_refresh_marker()
@@ -111,14 +118,33 @@ func interact(_player: Node) -> void:
 	_refresh_marker()
 
 
-## F（D-025）：直接交付当前选中物品（不打开任何面板、不暂停、不改鼠标）。
-## 暂停或有阻挡面板时返回 false（不动作）；其余情况返回 true（无论成功/空槽/不可交付，均只 toast、不改数据）。
+## F（D-025/D-026）：直接交付当前选中物品。
+## D-026：选中霸主核心时，先确认结算面板，再消耗核心、标组 4 已读、收起气泡并立即打开通关结算。
+## 金币可交付物仍调用 RunState.deliver_selected_item()（不打开面板、不暂停、不改鼠标）。
+## 暂停或有阻挡面板时返回 false（不动作）；其余情况返回 true（金币交付成功/空槽/不可交付只 toast；boss_core 交付按上面流程）。
 ## 不检查与阿豆距离、不要求自己是最近可交互对象（由 PlayerTool 的 F 入口判定距离 ≤ interaction_range）。
 func secondary_interact(_player: Node) -> bool:
 	if not is_inside_tree():
 		return false
 	if get_tree().paused or _blocking_panel_open():
 		return false
+	if RunState.get_selected_item_id() == BOSS_CORE_ID:
+		_find_bubble()
+		var result_panel := get_tree().get_first_node_in_group("result_panel")
+		if result_panel == null or not result_panel.has_method("open"):
+			# D-026：面板缺失时不消耗核心、不改结算标记，只提示并返回已处理（避免回落金币交付逻辑）。
+			show_toast(RESULT_PANEL_MISSING_TOAST)
+			return true
+		var removed := RunState.remove_item_at(RunState.get_selected_slot())
+		if removed.is_empty():
+			return true
+		# 不折金币、不加金币、不发金币 toast、不触发 mushroom_delivered；组 4 视为已读，气泡收起，直接打开结算。
+		RunState.mark_guide_group_seen(4)
+		_sync_group()
+		_set_bubble_active(false)
+		result_panel.call("open")
+		_refresh_marker()
+		return true
 	var result: Dictionary = RunState.deliver_selected_item()
 	if bool(result.get("ok", false)):
 		Sfx.play_recycle()
@@ -252,7 +278,8 @@ func _current_text() -> String:
 
 func _current_hint() -> String:
 	if _group == 4:
-		return HINT_SETTLE
+		# D-026：组 4 的“结算”提示必须以 boss_result_shown 为闸门；交付前显示“继续”。
+		return HINT_SETTLE if RunState.boss_result_shown else HINT_CONTINUE
 	return HINT_CONTINUE
 
 
