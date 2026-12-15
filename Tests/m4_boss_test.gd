@@ -9,8 +9,9 @@ extends Node
 ## 击败：
 ##   - 无 BossPlot（setup(null)）：不抛错，不由 Boss 自己停表/置通关标记/弹结算；
 ##   - 由 BossPlot 拥有（setup(plot)）：BossPlot.on_boss_defeated() → boss_defeated=true、run_active=false、
-##     boss_result_shown 仍 false、不打开 ResultPanel（不暂停）、toast 提示回阿豆、地块复位。
-## 第二次按 E 打开结算的交互留给 m5_tutorial_test / m4_result_test。
+##     boss_result_shown 仍 false、不打开 ResultPanel（不暂停）、新 toast 引导拾取霸主核心并回阿豆按 F 交付、
+##     生成恰好 1 个 boss_core ItemPickup、地块复位。
+## 交付/结算（拾取霸主核心后 F 交付）留给 m5_tutorial_test / m4_result_test。
 ## D-025：武器改为物品栏里的选中物品；本测试只驱动 Boss 状态机（伤害用 take_damage 直接注入），
 ## 额外验证初始 5 格空/无武器、击败不清空物品栏（Boss/数值/击败归属逻辑不变）。
 
@@ -155,7 +156,22 @@ func _test_defeat_with_plot() -> void:
 	var defeat_toast := _toast_text()
 	_expect_contains("defeat toast mentions boss defeated", defeat_toast, "霸主南瓜被击败")
 	_expect_contains("defeat toast mentions 阿豆", defeat_toast, "阿豆")
-	_expect_contains("defeat toast mentions E to settle", defeat_toast, "按 E")
+	_expect_contains("defeat toast mentions pickup boss core", defeat_toast, "拾取霸主核心")
+	_expect_contains("defeat toast mentions F deliver", defeat_toast, "按 F 交付")
+	_expect_str("defeat toast exact (D-026)", defeat_toast, "霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付")
+	_expect_bool("defeat toast drops old E-settle wording", not defeat_toast.contains("按 E"), true)
+	# D-026：击败生成恰好 1 个霸主核心 ItemPickup（无玩家时落在地块中心；不自动入包）
+	var boss_core_pickups := 0
+	var boss_core_prompt := ""
+	for pickup in get_tree().get_nodes_in_group("item_pickups"):
+		if pickup != null and pickup.has_method("get_item_id") and str(pickup.call("get_item_id")) == "boss_core":
+			boss_core_pickups += 1
+			boss_core_prompt = str(pickup.call("get_prompt", null))
+			_expect_int("defeat boss_core pickup value -1", int(pickup.call("get_value")), -1)
+			_expect_int("defeat boss_core pickup ammo -1", int(pickup.call("get_ammo")), -1)
+	_expect_int("defeat spawns exactly one boss_core pickup", boss_core_pickups, 1)
+	_expect_str("defeat boss_core pickup prompt", boss_core_prompt, "按 E 拾取 霸主核心")
+	_expect_int("defeat boss_core not auto-picked", RunState.get_item_count("boss_core"), 0)
 	_expect_contains("plot reset after defeat", str(plot.get_prompt(null)), "霸主种子")
 	# D-025：击败不清空物品栏/不换选格（武器仍是物品栏里的选中物品）
 	_expect_int("defeat: pistol kept in inventory", RunState.get_item_count("pistol"), 1)

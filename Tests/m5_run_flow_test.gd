@@ -59,6 +59,7 @@ func _test_initial_state() -> void:
 		_expect_int("initial no " + item_id, RunState.get_item_count(item_id), 0)
 	_expect_int("initial no seeds", RunState.get_item_count("carrot_seed") + RunState.get_item_count("pumpkin_seed") + RunState.get_item_count("boss_seed"), 0)
 	_expect_int("initial no cores", RunState.get_item_count("base_core") + RunState.get_item_count("elite_core"), 0)
+	_expect_int("initial no boss_core", RunState.get_item_count("boss_core"), 0)
 
 
 func _test_reset_run() -> void:
@@ -169,6 +170,19 @@ func _test_reset_run() -> void:
 	_expect_int("pumpkin seed lands in slot 2", RunState.find_item_slot("pumpkin_seed"), 2)
 	_expect_int("bought pumpkin seed auto-selected", RunState.get_selected_slot(), 2)
 	_expect_int("inventory keeps 2 empty slots", _empty_slot_count(), 2)
+
+	# D-026：reset_run 清空霸主核心与阶段 4/结果标记（R 重开不会带着通关物品/标记）
+	RunState.add_item("boss_core")
+	_expect_int("boss_core added before reset", RunState.get_item_count("boss_core"), 1)
+	RunState.boss_defeated = true
+	RunState.boss_result_shown = true
+	RunState.guide_group_seen = 4
+	RunState.reset_run()
+	_expect_int("reset clears boss_core", RunState.get_item_count("boss_core"), 0)
+	_expect_bool("reset clears boss_defeated after boss_core", RunState.boss_defeated, false)
+	_expect_bool("reset clears boss_result_shown after boss_core", RunState.boss_result_shown, false)
+	_expect_int("reset clears guide_group_seen after boss_core", RunState.guide_group_seen, 0)
+	_expect_int("reset boss_core scenario group 0", RunState.get_guide_group(), 0)
 
 
 ## 旧单局字段/方法/常量全部删除（D-025）；新物品栏 API 存在

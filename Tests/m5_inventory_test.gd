@@ -1,5 +1,5 @@
 extends Node
-## D-025 物品栏核心测试（整体重写；替代旧「4 格工具栏 + 单槽种子栏 + Tab 物品栏/交付面板」测试）
+## D-025/D-026 物品栏核心测试（D-025 整体重写；D-026 适配 15 个 item_id 与霸主核心）
 ##
 ## 新规则（D-025）：5 格实体物品栏、无背包、所有物品占 1 格不堆叠；1-5 选格（空槽可选）、E 交互/拾取、
 ## 左键使用当前选中物品、Q 丢弃、F 在阿豆旁直接交付；Tab 与 InventoryPanel 已删除。
@@ -18,7 +18,7 @@ extends Node
 ##    收获物 F 可交付、harvested 信号值语义）；
 ## 5) 左键使用（种子种植/套种全部分支、成功才消耗+自动选槽、喷壶/肥料/医疗包/强化核心选中那枚/基础核心不消耗/
 ##    蘑菇与作物提示/空槽无动作/Boss 仪式与 E 不推进/范围 2.0/2.5m 与最近地块）；
-## 6) Q 丢弃（3D ItemPickup、数据保留、可拾回、空槽无动作、14 类物品全可丢、满格保留、场景随附与重置、
+## 6) Q 丢弃（3D ItemPickup、数据保留、可拾回、空槽无动作、15 类物品全可丢、满格保留、场景随附与重置、
 ##    丢枪取消换弹并保留弹药）；
 ## 7) F 交付（只交付选中可交付物、按价值入账、逐字消息、空槽/不可交付、距离 2.8m、不暂停不改鼠标不开面板、
 ##    附近有别的交互物也可交付、附近地块 F 不施肥、卖蘑菇置标记+信号、只卖核心/作物不触发组 1、
@@ -52,7 +52,7 @@ const ALL_ITEM_IDS: Array[String] = [
 	"pitchfork", "watering_can", "pistol", "rifle",
 	"carrot_seed", "pumpkin_seed", "boss_seed",
 	"carrot", "pumpkin", "mushroom", "base_core", "elite_core",
-	"fertilizer", "medkit",
+	"fertilizer", "medkit", "boss_core",
 ]
 
 const ITEM_NAMES_EXPECT := {
@@ -70,6 +70,7 @@ const ITEM_NAMES_EXPECT := {
 	"elite_core": "强化核心",
 	"fertilizer": "肥料",
 	"medkit": "医疗包",
+	"boss_core": "霸主核心",
 }
 
 const SHOP_ORDER: Array[String] = [
@@ -438,7 +439,7 @@ func _test_slots_and_signals() -> void:
 
 	# ---- 常量 / 初始状态（0 金、HP 100、5 格空、selected=0、无草叉/喷壶）----
 	_expect_int("INVENTORY_SIZE is 5", RunState.INVENTORY_SIZE, 5)
-	_expect_int("ITEM_NAMES has 14 items", RunState.ITEM_NAMES.size(), 14)
+	_expect_int("ITEM_NAMES has 15 items", RunState.ITEM_NAMES.size(), 15)
 	_expect_int("initial selected slot 0", RunState.get_selected_slot(), 0)
 	for i in range(5):
 		_expect_bool("initial slot %d empty" % i, RunState.get_slot(i).is_empty(), true)
@@ -471,6 +472,17 @@ func _test_slots_and_signals() -> void:
 	_expect_bool("is_seed_item unknown false", RunState.is_seed_item("banana"), false)
 	_expect_bool("is_valued_item unknown false", RunState.is_valued_item("banana"), false)
 	_expect_str("get_item_name unknown returns id", RunState.get_item_name("banana"), "banana")
+	# D-026：霸主核心 = 第 15 个 item_id；非金币可交付、无价值、不进商店，仅供 F 交付直接结算
+	_expect_str("ITEM_NAMES boss_core", RunState.get_item_name("boss_core"), "霸主核心")
+	_expect_bool("boss_core not in DELIVERABLE_ITEM_IDS", RunState.DELIVERABLE_ITEM_IDS.has("boss_core"), false)
+	_expect_bool("boss_core is_deliverable false", RunState.is_deliverable("boss_core"), false)
+	_expect_bool("boss_core not in VALUED_ITEM_DEFAULTS", RunState.VALUED_ITEM_DEFAULTS.has("boss_core"), false)
+	_expect_bool("boss_core is_valued_item false", RunState.is_valued_item("boss_core"), false)
+	_expect_bool("boss_core not in SHOP_ITEMS", RunState.SHOP_ITEMS.has("boss_core"), false)
+	_expect_str("boss_core use hint exact", RunState.get_item_use_hint("boss_core"), "带回阿豆（F）结算")
+	_expect_str("boss_core pickup prompt exact", RunState.format_pickup_prompt("boss_core"), "按 E 拾取 霸主核心")
+	_expect_str("boss_core pickup toast exact", RunState.format_pickup_toast("boss_core"), "拾取 霸主核心")
+	_expect_str("buy_item boss_core unknown", RunState.buy_item("boss_core"), "未知商品")
 
 	# ---- select_slot：0..4 均可选（含空槽）；非法 false；变化才 emit ----
 	_inv_emits = 0
@@ -612,6 +624,25 @@ func _test_slots_and_signals() -> void:
 	_expect_int("add base_core after free", RunState.add_item("base_core"), 0)
 	_expect_bool("base_core flag set on success", RunState.guide_base_core_obtained, true)
 	_expect_int("guide group 2 after base core", RunState.get_guide_group(), 2)
+
+	# ---- D-026：霸主核心槽位语义（无价值/无弹药、不改变阶段、不得走金币交付 API）----
+	await _case()
+	_expect_int("add boss_core -> slot 0", RunState.add_item("boss_core"), 0)
+	_expect_slot("boss_core stores value=-1 ammo=-1", 0, "boss_core", -1, -1)
+	_expect_bool("boss_core add sets no guide flags", RunState.guide_mushroom_delivered == false and RunState.guide_base_core_obtained == false and RunState.guide_elite_core_obtained == false, true)
+	_expect_int("boss_core add keeps guide group 0", RunState.get_guide_group(), 0)
+	RunState.select_slot(0)
+	_inv_emits = 0
+	var boss_core_deliver: Dictionary = RunState.deliver_selected_item()
+	_expect_bool("RunState.deliver_selected_item rejects boss_core", bool(boss_core_deliver.get("ok", true)), false)
+	_expect_str("boss_core deliver reason not_deliverable", str(boss_core_deliver.get("reason", "")), "not_deliverable")
+	_expect_int("boss_core deliver does not add gold", RunState.gold, 0)
+	_expect_int("boss_core deliver keeps core", RunState.get_item_count("boss_core"), 1)
+	_expect_int("boss_core deliver emits nothing", _inv_emits, 0)
+	_expect_bool("boss_core deliver leaves mushroom flag false", RunState.guide_mushroom_delivered, false)
+	await _case()
+	_expect_int("add boss_core ignores bogus value/ammo", RunState.add_item("boss_core", 999, 7), 0)
+	_expect_slot("boss_core still stores -1/-1", 0, "boss_core", -1, -1)
 
 	# ---- 核心 guide 标记：成功入栏置位；移出/交付不倒退（由后续用例补充交付不倒退）----
 	await _case()
@@ -763,6 +794,9 @@ func _test_slots_and_signals() -> void:
 	RunState.add_item("mushroom")
 	RunState.add_item("base_core", 132)
 	RunState.add_item("elite_core", 450)
+	RunState.add_item("boss_core")
+	RunState.add_item("carrot", 45)
+	_expect_int("pre-reset: boss_core in inventory", RunState.get_item_count("boss_core"), 1)
 	RunState.add_gold(123)
 	RunState.hp = 37
 	RunState.run_time = 12.5
@@ -789,6 +823,7 @@ func _test_slots_and_signals() -> void:
 	_expect_int("reset clears guide_group_seen", RunState.guide_group_seen, 0)
 	_expect_bool("reset clears boss_defeated", RunState.boss_defeated, false)
 	_expect_bool("reset clears boss_result_shown", RunState.boss_result_shown, false)
+	_expect_int("reset clears boss_core item", RunState.get_item_count("boss_core"), 0)
 	_expect_int("reset group back to 0", RunState.get_guide_group(), 0)
 	_expect_bool("reset keeps guide_met true", RunState.guide_met, true)
 	_expect_bool("reset keeps guide_auto_shown true", RunState.guide_auto_shown, true)
@@ -1263,6 +1298,7 @@ func _test_pickups() -> void:
 	await _pickup_mushroom_checks()
 	await _pickup_core_checks()
 	await _pickup_item_pickup_checks()
+	await _pickup_boss_core_checks()
 
 
 func _pickup_format_checks() -> void:
@@ -1277,11 +1313,13 @@ func _pickup_format_checks() -> void:
 	_expect_str("pickup prompt boss_seed", RunState.format_pickup_prompt("boss_seed"), "按 E 拾取 霸主种子")
 	_expect_str("pickup prompt medkit", RunState.format_pickup_prompt("medkit"), "按 E 拾取 医疗包")
 	_expect_str("pickup prompt fertilizer", RunState.format_pickup_prompt("fertilizer"), "按 E 拾取 肥料")
+	_expect_str("pickup prompt boss_core", RunState.format_pickup_prompt("boss_core"), "按 E 拾取 霸主核心")
 	_expect_str("pickup toast mushroom", RunState.format_pickup_toast("mushroom", 20), "拾取 蘑菇（价值 20 金）")
 	_expect_str("pickup toast carrot", RunState.format_pickup_toast("carrot", 45), "拾取 胡萝卜（价值 45 金）")
 	_expect_str("pickup toast base_core", RunState.format_pickup_toast("base_core", 132), "拾取 基础核心（价值 132 金）")
 	_expect_str("pickup toast pistol", RunState.format_pickup_toast("pistol"), "拾取 手枪")
 	_expect_str("pickup toast boss_seed", RunState.format_pickup_toast("boss_seed"), "拾取 霸主种子")
+	_expect_str("pickup toast boss_core", RunState.format_pickup_toast("boss_core"), "拾取 霸主核心")
 	_expect_str("pickup prompt mushroom default value", RunState.format_pickup_prompt("mushroom"), "按 E 拾取 蘑菇（价值 20 金）")
 	_expect_str("pickup prompt base_core default value", RunState.format_pickup_prompt("base_core"), "按 E 拾取 基础核心（价值 150 金）")
 
@@ -1526,6 +1564,85 @@ func _pickup_item_pickup_checks() -> void:
 	get_tree().paused = false
 	_expect_int("paused item pickup adds nothing", RunState.get_item_count("fertilizer"), 0)
 	_expect_bool("paused item pickup stays", is_instance_valid(paused_pickup) and paused_pickup.is_in_group("item_pickups"), true)
+
+
+# ================================================================ 3c) 霸主核心 ItemPickup（D-026）
+
+func _pickup_boss_core_checks() -> void:
+	# E 拾取霸主核心：无价值/无弹药、不自动选中、不推进阶段、toast 逐字；模型模式为 Jewel.glb
+	await _case()
+	RunState.select_slot(2)
+	var boss_pickup := ITEM_PICKUP_SCENE.instantiate() as Node3D
+	add_child(boss_pickup)
+	boss_pickup.global_position = Vector3(0.0, 0.0, 1.0)
+	boss_pickup.call("setup", {"item_id": "boss_core", "name": "霸主核心", "value": -1, "ammo": -1})
+	_trash.append(boss_pickup)
+	_expect_str("boss_core pickup prompt exact", str(boss_pickup.call("get_prompt", _player)), "按 E 拾取 霸主核心")
+	_expect_int("boss_core pickup stores value -1", int(boss_pickup.call("get_value")), -1)
+	_expect_int("boss_core pickup stores ammo -1", int(boss_pickup.call("get_ammo")), -1)
+	_expect_str("boss_core pickup visual mode model", str(boss_pickup.call("get_visual_mode")), "model")
+	_expect_bool("boss_core pickup is not fallback", bool(boss_pickup.call("is_visual_fallback")), false)
+	var boss_visual: Node = boss_pickup.call("get_visual_node") as Node
+	var boss_model: Node = boss_visual.find_child("Model", true, false) if boss_visual != null else null
+	_expect_bool("boss_core pickup Jewel model loaded", boss_model != null and str((boss_model as Node).get_child(0).name).contains("Jewel"), true)
+	_inv_emits = 0
+	boss_pickup.call("interact", _player)
+	_expect_slot("boss_core picked into first free slot 0", 0, "boss_core", -1, -1)
+	_expect_int("boss_core pickup does not auto-select (stays 2)", RunState.get_selected_slot(), 2)
+	_expect_str("boss_core pickup toast exact", _toast(), "拾取 霸主核心")
+	_expect_int("boss_core pickup emits once", _inv_emits, 1)
+	_expect_bool("boss_core pickup sets no guide flags", RunState.guide_mushroom_delivered == false and RunState.guide_base_core_obtained == false and RunState.guide_elite_core_obtained == false, true)
+	_expect_bool("boss_core pickup leaves groups", not boss_pickup.is_in_group("item_pickups") and not boss_pickup.is_in_group("interactables"), true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect_bool("boss_core pickup freed", not is_instance_valid(boss_pickup), true)
+
+	# Q 丢弃霸主核心 → ItemPickup 保留 value=-1/ammo=-1；E 拾回 toast 逐字
+	await _case()
+	RunState.add_item("boss_core")
+	RunState.select_slot(0)
+	_expect_bool("drop boss_core via Q", bool(_tool.call("debug_drop_item")), true)
+	_expect_str("boss_core drop toast exact", _toast(), "丢弃 霸主核心")
+	_expect_int("boss_core drop empties inventory", RunState.get_item_count("boss_core"), 0)
+	var dropped_boss := _last_pickup()
+	_expect_bool("boss_core drop creates ItemPickup", dropped_boss != null, true)
+	if dropped_boss != null:
+		_trash.append(dropped_boss)
+		_expect_str("dropped boss_core item id", str(dropped_boss.call("get_item_id")), "boss_core")
+		_expect_int("dropped boss_core value -1", int(dropped_boss.call("get_value")), -1)
+		_expect_int("dropped boss_core ammo -1", int(dropped_boss.call("get_ammo")), -1)
+		_expect_str("dropped boss_core prompt", str(dropped_boss.call("get_prompt", _player)), "按 E 拾取 霸主核心")
+		dropped_boss.call("interact", _player)
+		_expect_slot("boss_core picked back with -1/-1", 0, "boss_core", -1, -1)
+		_expect_str("picked boss_core toast", _toast(), "拾取 霸主核心")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_expect_bool("dropped boss_core pickup freed", not is_instance_valid(dropped_boss), true)
+
+	# 满 5 格：E 拾取失败、toast 逐字、实体留在地上且不 emit；腾格后可拾取
+	await _case()
+	_fill_inventory()
+	RunState.select_slot(0)
+	var full_pickup := ITEM_PICKUP_SCENE.instantiate() as Node3D
+	add_child(full_pickup)
+	full_pickup.global_position = Vector3(0.0, 0.0, 1.0)
+	full_pickup.call("setup", {"item_id": "boss_core", "name": "霸主核心", "value": -1, "ammo": -1})
+	_trash.append(full_pickup)
+	_inv_emits = 0
+	full_pickup.call("interact", _player)
+	_expect_str("full boss_core pickup toast", _toast(), HUD_PICKUP_FULL_TOAST)
+	_expect_int("full boss_core pickup adds nothing", RunState.get_item_count("boss_core"), 0)
+	_expect_int("full boss_core pickup emits nothing", _inv_emits, 0)
+	_expect_bool("full boss_core pickup stays in groups", full_pickup.is_in_group("item_pickups") and full_pickup.is_in_group("interactables"), true)
+	await get_tree().process_frame
+	_expect_bool("full boss_core pickup still valid next frame", is_instance_valid(full_pickup), true)
+	RunState.remove_item_at(0)
+	full_pickup.call("interact", _player)
+	_expect_int("boss_core picked after freeing a slot", RunState.get_item_count("boss_core"), 1)
+	_expect_str("boss_core pickup toast after free", _toast(), "拾取 霸主核心")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect_bool("full boss_core pickup freed after retry", not is_instance_valid(full_pickup), true)
 
 
 # ================================================================ 3b) MushroomSpawner 避障保留（Level01 短暂实例化）
@@ -2428,6 +2545,7 @@ func _test_use_tools() -> void:
 	RunState.add_item("carrot", 45)      # 1
 	RunState.add_item("pumpkin", 82)     # 2
 	RunState.add_item("mushroom", 20)    # 3
+	RunState.add_item("boss_core")       # 4
 	RunState.select_slot(0)
 	_inv_emits = 0
 	_expect_bool("left-click base_core hint", bool(_tool.call("debug_use_tool")), true)
@@ -2448,6 +2566,12 @@ func _test_use_tools() -> void:
 	_expect_bool("left-click mushroom hint", bool(_tool.call("debug_use_tool")), true)
 	_expect_str("mushroom hint toast", _toast(), "蘑菇：交给阿豆（F）可换取金币")
 	_expect_int("mushroom hint emits nothing", _inv_emits, 0)
+	RunState.select_slot(4)
+	_inv_emits = 0
+	_expect_bool("left-click boss_core hint", bool(_tool.call("debug_use_tool")), true)
+	_expect_str("boss_core hint toast exact", _toast(), "霸主核心：带回阿豆（F）结算")
+	_expect_int("boss_core hint emits nothing", _inv_emits, 0)
+	_expect_int("boss_core hint keeps item", RunState.get_item_count("boss_core"), 1)
 	_expect_bool("hint items all kept", RunState.get_item_count("base_core") == 1 and RunState.get_item_count("carrot") == 1 and RunState.get_item_count("pumpkin") == 1 and RunState.get_item_count("mushroom") == 1, true)
 	_expect_int("hint items emit nothing", _inv_emits, 0)
 
@@ -2634,7 +2758,7 @@ func _drop_values_ammo_and_full() -> void:
 
 
 func _drop_all_item_types() -> void:
-	# 所有 14 类物品都可丢、生成 ItemPickup、可 E 拾回；不堆叠各占一格
+	# 所有 15 类物品都可丢、生成 ItemPickup、可 E 拾回；不堆叠各占一格
 	await _case()
 	for id in ALL_ITEM_IDS:
 		var slot := RunState.add_item(id)
@@ -2862,7 +2986,7 @@ func _deliver_distance_and_guards() -> void:
 	toast_before = _toast()
 	_inv_emits = 0
 	_expect_bool("F at guide with plot nearby (fertilizer selected) handled", bool(_tool.call("debug_deliver")), true)
-	_expect_str("F non-deliverable toast (not fertilize)", _toast(), "肥料 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）")
+	_expect_str("F non-deliverable toast (not fertilize)", _toast(), "肥料 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）")
 	_expect_int("F at guide does not fertilize crop", _crop(plot).fertilized_count, 0)
 	_expect_int("F at guide keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
 	_expect_int("F at guide emits nothing for non-deliverable", _inv_emits, 0)
@@ -2978,7 +3102,7 @@ func _deliver_empty_and_nondeliverable() -> void:
 	RunState.select_slot(0)
 	_inv_emits = 0
 	_expect_bool("F on pitchfork handled", bool(_tool.call("debug_deliver")), true)
-	_expect_str("F pitchfork toast", _toast(), "草叉 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）")
+	_expect_str("F pitchfork toast", _toast(), "草叉 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）")
 	_expect_int("F pitchfork keeps tool", RunState.get_item_count("pitchfork"), 1)
 	_expect_int("F pitchfork keeps gold 0", RunState.gold, 0)
 	_expect_int("F pitchfork emits nothing", _inv_emits, 0)
@@ -2987,7 +3111,7 @@ func _deliver_empty_and_nondeliverable() -> void:
 	RunState.select_slot(1)
 	_inv_emits = 0
 	_expect_bool("F on pumpkin_seed handled", bool(_tool.call("debug_deliver")), true)
-	_expect_str("F seed toast", _toast(), "南瓜种子 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）")
+	_expect_str("F seed toast", _toast(), "南瓜种子 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）")
 	_expect_int("F seed keeps seed", RunState.get_item_count("pumpkin_seed"), 1)
 	_expect_int("F seed emits nothing", _inv_emits, 0)
 	# 不可交付：手枪
@@ -2995,9 +3119,21 @@ func _deliver_empty_and_nondeliverable() -> void:
 	RunState.select_slot(2)
 	_inv_emits = 0
 	_expect_bool("F on pistol handled", bool(_tool.call("debug_deliver")), true)
-	_expect_str("F pistol toast", _toast(), "手枪 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）")
+	_expect_str("F pistol toast", _toast(), "手枪 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）")
 	_expect_int("F pistol keeps pistol", RunState.get_item_count("pistol"), 1)
 	_expect_int("F pistol emits nothing", _inv_emits, 0)
+	# D-026：选中霸主核心但场景缺少 ResultPanel → 专用提示、不消耗核心、不加金币、不暂停
+	RunState.add_item("boss_core")
+	RunState.select_slot(RunState.find_item_slot("boss_core"))
+	_inv_emits = 0
+	_stub_hud.toast = ""
+	_expect_bool("F boss_core without result panel handled", bool(_tool.call("debug_deliver")), true)
+	_expect_str("F boss_core missing result panel toast", _toast(), "结算面板未加载（场景缺少 ResultPanel）")
+	_expect_int("F boss_core without panel keeps core", RunState.get_item_count("boss_core"), 1)
+	_expect_int("F boss_core without panel keeps gold 0", RunState.gold, 0)
+	_expect_int("F boss_core without panel emits inventory_changed nothing", _inv_emits, 0)
+	_expect_bool("F boss_core without panel leaves not paused", get_tree().paused == false, true)
+	_expect_bool("F boss_core without panel leaves no result_panel group node", get_tree().get_first_node_in_group("result_panel") == null, true)
 	_expect_bool("F non-deliverables keep guide_met false", RunState.guide_met, false)
 	_expect_int("F non-deliverables keep group 0", RunState.get_guide_group(), 0)
 	_npc.global_position = GUIDE_FAR

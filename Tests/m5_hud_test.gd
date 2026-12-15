@@ -1,5 +1,5 @@
 extends Node
-## D-025 HUD / 图标 / 商店 UI 专项回归测试（重写 m5_hud_test；第 15 个测试）
+## D-025/D-026 HUD / 图标 / 商店 UI 专项回归测试（D-025 重写；D-026 适配 15 个 item_id 与 4 个新模型）
 ##
 ## 运行（唯一日志；直接命令）：
 ##   $env:APPDATA = (Join-Path (Get-Location) '.engine_data'); & tools/engine/godot.exe --headless --path . `
@@ -15,12 +15,13 @@ extends Node
 ##    旧工具栏/旧种子栏节点与旧只读 API 全部删除；新元素与旧元素互不重叠；HUD 全部 Control mouse_filter=IGNORE、无按钮。
 ## B) 槽位状态/样式：初始 5 空第 1 格 selected；空槽可选且用 selected 样式；selected/normal/empty 三态色值；
 ##    数字常驻；只读 API 13 键与越界 {}；HP 保留订阅。
-## C) 14 类物品逐一：ItemInfo 两行逐字（第一行名称 + RunState.get_item_use_hint 第二行）、价值随槽位 value；
+## C) 15 类物品逐一：ItemInfo 两行逐字（第一行名称 + RunState.get_item_use_hint 第二行）、价值随槽位 value；
 ##    种子角标仅 3 种子可见、seed_badge_text 恒「种」、is_seed；图标懒创建 / 回退符号 / 视口 / 绘制顺序。
 ## D) 图标生命周期：初始 0 Icon / 0 SubViewport；逐件创建；同槽换物复用同一 Icon 实例；
 ##    空槽释放 Icon/视口；5 槽最多 5 组件 / 5 视口；非 UPDATE_ALWAYS、一次性渲染；reset_run 清空释放。
-## E) ItemIcon3D：14 配置；4 武器与 carrot/pumpkin 原配置不变；3 种子复用路径且 fill 0.64–0.72 小于收获物；
-##    肥料/医疗包新路径；mushroom/base_core/elite_core 空路径 Fallback 符号 菇/核/强；11 个非空模型路径存在；
+## E) ItemIcon3D：15 配置；4 武器与 carrot/pumpkin 原配置不变；3 种子复用路径且 fill 0.64–0.72 小于收获物；
+##    肥料/医疗包新路径；D-026 蘑菇/基础核心/强化核心/霸主核心 4 个新模型路径；15 个非空模型路径全部存在；
+##    缺失 override 时才回退 2D Fallback 并显示符号 菇/核/强/霸核；未知 item「?」；
 ##    未知 item「?」；缺失 override 安全回退并可在同一实例恢复；幂等/切换清理；fill 通过相机正交尺寸实测。
 ## F) 暂停中商店购买联调（HUD + ShopPanel + Player/PlayerTool）：草叉/喷壶/种子/肥料/步枪/手枪/医疗包；
 ##    不 await 立即检查槽位/图标/选中/ItemInfo/金币；买种自动选中；满格失败不改；基础核心被步枪消耗腾位；
@@ -52,16 +53,16 @@ const ALL_ITEMS: Array[String] = [
 	"pitchfork", "watering_can", "pistol", "rifle",
 	"carrot_seed", "pumpkin_seed", "boss_seed",
 	"carrot", "pumpkin", "mushroom", "base_core", "elite_core",
-	"fertilizer", "medkit",
+	"fertilizer", "medkit", "boss_core",
 ]
 const SEED_ITEMS: Array[String] = ["carrot_seed", "pumpkin_seed", "boss_seed"]
 ## 非枪械物品（AmmoInfo 应隐藏）
 const NON_GUN_ITEMS: Array[String] = [
 	"pitchfork", "watering_can", "carrot_seed", "pumpkin_seed", "boss_seed",
-	"carrot", "pumpkin", "mushroom", "base_core", "elite_core", "fertilizer", "medkit",
+	"carrot", "pumpkin", "mushroom", "base_core", "elite_core", "fertilizer", "medkit", "boss_core",
 ]
-## 空路径走 2D Fallback 的 3 项及其符号
-const FALLBACK_ITEMS := {"mushroom": "菇", "base_core": "核", "elite_core": "强"}
+## D-026：4 个新模型物品；模型缺失/override 缺失时才回退 2D Fallback，符号仍保留
+const D026_NEW_MODEL_SYMBOLS := {"mushroom": "菇", "base_core": "核", "elite_core": "强", "boss_core": "霸核"}
 ## 带价值物品的调试默认值（add_item 省略 value 时）
 const VALUE_DEFAULTS := {"mushroom": 20, "carrot": 45, "pumpkin": 82, "base_core": 150, "elite_core": 450}
 ## 自定义 value 验证（槽位 value 变化 → ItemInfo 第二行价值随之变化）
@@ -74,7 +75,7 @@ const VALUE_ITEM_INFO_TEXT := {
 	"elite_core": "当前物品：强化核心\n价值 324 金 · 可喂霸主南瓜 / 交给阿豆（F）",
 }
 
-## 14 个物品显示名（与 RunState.ITEM_NAMES 一致；逐字核对）
+## 15 个物品显示名（与 RunState.ITEM_NAMES 一致；逐字核对）
 const ITEM_NAMES := {
 	"pitchfork": "草叉",
 	"watering_can": "喷壶",
@@ -90,6 +91,7 @@ const ITEM_NAMES := {
 	"elite_core": "强化核心",
 	"fertilizer": "肥料",
 	"medkit": "医疗包",
+	"boss_core": "霸主核心",
 }
 
 ## ItemInfo 第二行（默认 value；与 RunState.get_item_use_hint 逐字一致）
@@ -108,6 +110,7 @@ const ITEM_HINT_TEXT := {
 	"elite_core": "价值 450 金 · 可喂霸主南瓜 / 交给阿豆（F）",
 	"fertilizer": "左键：对作物施肥（+15 品质，每株最多 2 次）",
 	"medkit": "左键：回复 50 HP",
+	"boss_core": "带回阿豆（F）结算",
 }
 
 ## ItemInfo 完整两行（默认 value）
@@ -126,6 +129,7 @@ const ITEM_INFO_TEXT := {
 	"elite_core": "当前物品：强化核心\n价值 450 金 · 可喂霸主南瓜 / 交给阿豆（F）",
 	"fertilizer": "当前物品：肥料\n左键：对作物施肥（+15 品质，每株最多 2 次）",
 	"medkit": "当前物品：医疗包\n左键：回复 50 HP",
+	"boss_core": "当前物品：霸主核心\n带回阿豆（F）结算",
 }
 
 ## 4 武器原配置（D-024 原值，D-025 不变）
@@ -166,7 +170,7 @@ const SEED_EXPECTED_PATHS := {
 	"pumpkin_seed": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
 	"boss_seed": "res://Assets/Models/Boss/Pumpkin/Pumpkin.glb",
 }
-## 2 个新素材配置
+## D-025/D-026 新素材配置（模型路径 + fill 区间 + 回退符号）
 const NEW_ITEM_CONFIGS := {
 	"fertilizer": {
 		"path": "res://Assets/Models/Items/Fertilizer/FertilizerBag.glb",
@@ -175,6 +179,22 @@ const NEW_ITEM_CONFIGS := {
 	"medkit": {
 		"path": "res://Assets/Models/Items/Medkit/FirstAidKit.glb",
 		"fill_min": 0.76, "fill_max": 0.84, "symbol": "医",
+	},
+	"mushroom": {
+		"path": "res://Assets/Models/Items/Mushroom/Mushrooms.glb",
+		"fill_min": 0.80, "fill_max": 0.94, "symbol": "菇",
+	},
+	"base_core": {
+		"path": "res://Assets/Models/Items/BaseCore/Gem.glb",
+		"fill_min": 0.80, "fill_max": 0.94, "symbol": "核",
+	},
+	"elite_core": {
+		"path": "res://Assets/Models/Items/EliteCore/GemGreen.glb",
+		"fill_min": 0.80, "fill_max": 0.94, "symbol": "强",
+	},
+	"boss_core": {
+		"path": "res://Assets/Models/Items/BossCore/Jewel.glb",
+		"fill_min": 0.80, "fill_max": 0.94, "symbol": "霸核",
 	},
 }
 
@@ -484,6 +504,16 @@ func _test_structure_and_layout() -> void:
 	_expect_bool("Crosshair visible by default", (_hud.get_node("Root/Crosshair") as Control).visible, true)
 	_expect_str("AmmoInfo text empty initially", (_hud.get_node("Root/AmmoInfo") as Label).text, "")
 	_expect_bool("TimerLabel shows formatted run time", (_hud.get_node("Root/TimerLabel") as Label).text.begins_with("用时 "), true)
+	# D-026 新击败 toast：保持单行、完整落在 Toast 标签宽度内（不截断/不溢出）
+	var toast_label := _hud.get_node("Root/Toast") as Label
+	var d026_toast := "霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付"
+	var toast_font := toast_label.get_theme_font("font")
+	var toast_font_size := toast_label.get_theme_font_size("font_size")
+	var d026_toast_width := toast_font.get_string_size(d026_toast, HORIZONTAL_ALIGNMENT_LEFT, -1, toast_font_size).x if toast_font != null else INF
+	var d026_toast_height := toast_font.get_height(toast_font_size) if toast_font != null else INF
+	_expect_bool("D-026 boss-defeat toast matches Toast label width in one line (%.1f <= %.1f)" % [d026_toast_width, toast_rect.size.x], d026_toast_width <= toast_rect.size.x + 0.5, true)
+	_expect_bool("D-026 boss-defeat toast fits Toast label height (%.1f <= %.1f)" % [d026_toast_height, toast_rect.size.y], d026_toast_height <= toast_rect.size.y + 0.5, true)
+	_expect_bool("Toast keeps no autowrap (single line)", toast_label.autowrap_mode == TextServer.AUTOWRAP_OFF, true)
 
 	# 保留元素相对关系
 	_expect_bool("HPBar above TimerLabel", hp_rect.end.y <= timer_rect.position.y + 0.5 and not hp_rect.intersects(timer_rect), true)
@@ -665,7 +695,7 @@ func _test_slot_states_and_styles() -> void:
 	await get_tree().process_frame
 
 
-# ================================================================ C) 14 类物品逐字 ItemInfo / 角标 / 图标回退
+# ================================================================ C) 15 类物品逐字 ItemInfo / 角标 / 图标回退
 
 func _test_item_info_and_badges() -> void:
 	for item_id in ALL_ITEMS:
@@ -673,7 +703,7 @@ func _test_item_info_and_badges() -> void:
 		var value: int = int(VALUE_DEFAULTS.get(item_id, -1))
 		var expected_model: bool = _model_expected(item_id)
 		var expected_seed: bool = SEED_ITEMS.has(item_id)
-		var expected_symbol: String = str(FALLBACK_ITEMS.get(item_id, ""))
+		var expected_symbol: String = _config_symbol(item_id)
 
 		_expect_int("item[%s] add_item returns slot 1 index 0" % item_id, RunState.add_item(item_id, value), 0)
 
@@ -785,13 +815,13 @@ func _test_icon_lifecycle_and_limits() -> void:
 	_expect_bool("lazy: slot1 Icon named Icon exists", _icon_node(1) != null and str(_icon_node(1).name) == "Icon", true)
 	_expect_bool("lazy: empty slots still have no Icon", _icon_node(2) == null and _icon_node(3) == null and _icon_node(4) == null and _icon_node(5) == null, true)
 
-	# 填满 5 格（4 模型 + 1 Fallback）→ 5 组件、4 视口
+	# 填满 5 格（全部 3D 模型）→ 5 组件、5 视口
 	_expect_int("fill: add mushroom slot 1", RunState.add_item("mushroom", 20), 1)
 	_expect_int("fill: add medkit slot 2", RunState.add_item("medkit"), 2)
 	_expect_int("fill: add carrot_seed slot 3", RunState.add_item("carrot_seed"), 3)
 	_expect_int("fill: add watering_can slot 4", RunState.add_item("watering_can"), 4)
 	_expect_int("fill: 5 ItemIcon3D for 5 full slots", _count_icons(_hud), 5)
-	_expect_int("fill: 4 SubViewports (mushroom placeholder has none)", _count_subviewports(_hud), 4)
+	_expect_int("fill: 5 SubViewports (all 5 items are model-backed)", _count_subviewports(_hud), 5)
 	_expect_bool("fill: icon count <= 5", _count_icons(_hud) <= 5, true)
 	_expect_bool("fill: subviewport count <= 5", _count_subviewports(_hud) <= 5, true)
 	var expected_ids := ["pitchfork", "mushroom", "medkit", "carrot_seed", "watering_can"]
@@ -843,7 +873,7 @@ func _test_icon_lifecycle_and_limits() -> void:
 			all_static = false
 	_expect_bool("limits: icon _viewport count <= 5", total_icon_viewports <= 5, true)
 	_expect_int("limits: icon SubViewport count matches tree count", _count_subviewports(_hud), total_icon_viewports)
-	_expect_int("limits: 4 viewport-backed icons", total_icon_viewports, 4)
+	_expect_int("limits: 5 viewport-backed icons", total_icon_viewports, 5)
 	_expect_bool("limits: every icon SubViewport is one-shot UPDATE_ONCE", all_once, true)
 	_expect_bool("limits: no icon SubViewport is UPDATE_ALWAYS", all_not_always, true)
 	_expect_bool("limits: icons do not process every frame", all_static, true)
@@ -862,7 +892,7 @@ func _test_icon_lifecycle_and_limits() -> void:
 			still_one_shot = false
 	_expect_bool("limits: after frames viewports remain one-shot (never UPDATE_ALWAYS)", still_one_shot, true)
 	_expect_int("limits: icon count stays 5 after frames", _count_icons(_hud), 5)
-	_expect_int("limits: subviewport count stays 4 after frames", _count_subviewports(_hud), 4)
+	_expect_int("limits: subviewport count stays 5 after frames", _count_subviewports(_hud), 5)
 
 	# 选格只换高亮/说明，不重建图标/视口
 	_expect_bool("select slot 2 (mushroom)", RunState.select_slot(1), true)
@@ -872,7 +902,7 @@ func _test_icon_lifecycle_and_limits() -> void:
 	_expect_bool("selection keeps icon instances", _icon_instance_ids(_hud) == icon_ids_before, true)
 	_expect_bool("selection keeps SubViewport instances", _subviewport_ids(_hud) == sv_ids_before, true)
 	_expect_int("selection keeps 5 icons", _count_icons(_hud), 5)
-	_expect_int("selection keeps 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_int("selection keeps 5 subviewports", _count_subviewports(_hud), 5)
 
 	# 移除选中的空槽 2（蘑菇）：自动选下一个非空槽（槽 3），Icon 立即移除/无可见视口
 	_expect_bool("select slot 2 before removal", RunState.select_slot(1), true)
@@ -968,18 +998,18 @@ func _test_icon_lifecycle_and_limits() -> void:
 	_expect_int("reset: still 0 icons after frames", _count_icons(_hud), 0)
 	_expect_int("reset: still 0 SubViewports after frames", _count_subviewports(_hud), 0)
 
-	# 同槽非空换物：基础核心（Fallback）→ 买步枪（消耗同槽核心并放回同槽）→ 复用同一 Icon 实例再 setup
+	# 同槽非空换物：基础核心（D-026 新 3D 模型）→ 买步枪（消耗同槽核心并放回同槽）→ 复用同一 Icon 实例再 setup
 	RunState.reset_run()
 	RunState.add_gold(300)
 	_expect_int("same-slot: base_core added to slot 1", RunState.add_item("base_core", 150), 0)
 	await get_tree().process_frame
 	_expect_str("same-slot: slot1 base_core", str(_state(1).get("item_id", "")), "base_core")
-	_expect_bool("same-slot: base_core is fallback icon", bool(_state(1).get("icon_is_fallback", false)), true)
-	_expect_int("same-slot: 0 subviewports before", _count_subviewports(_hud), 0)
+	_expect_bool("same-slot: base_core is 3D icon (not fallback)", bool(_state(1).get("icon_is_fallback", false)), false)
+	_expect_int("same-slot: 1 subviewport before", _count_subviewports(_hud), 1)
 	var core_icon := _icon_node(1)
 	_expect_bool("same-slot: base_core Icon exists", core_icon != null, true)
 	var core_icon_id := core_icon.get_instance_id() if core_icon != null else 0
-	_expect_str("same-slot: base_core fallback symbol 核", (core_icon.get_node("Fallback/Label") as Label).text if core_icon != null and core_icon.get_node_or_null("Fallback/Label") != null else "", "核")
+	_expect_bool("same-slot: base_core fallback hidden", core_icon != null and core_icon.get_node_or_null("Fallback") != null and not (core_icon.get_node("Fallback") as Control).visible, true)
 	_expect_str("same-slot: buy rifle ok", RunState.buy_item("rifle"), "")
 	_expect_int("same-slot: gold 0 after rifle", RunState.gold, 0)
 	var sr := _state(1)
@@ -1000,17 +1030,17 @@ func _test_icon_lifecycle_and_limits() -> void:
 	await get_tree().process_frame
 
 
-# ================================================================ E) ItemIcon3D 组件 / 14 配置
+# ================================================================ E) ItemIcon3D 组件 / 15 配置
 
 func _test_item_icon_component() -> void:
 	_expect_bool("ItemIcon3D script is GDScript", ICON_SCRIPT is GDScript, true)
 	var configs: Dictionary = ICON_SCRIPT.ITEM_CONFIGS
-	_expect_int("ITEM_CONFIGS has 14 entries", configs.size(), 14)
+	_expect_int("ITEM_CONFIGS has 15 entries", configs.size(), 15)
 	var keys: Array = configs.keys()
 	keys.sort()
 	var expected_keys: Array = ALL_ITEMS.duplicate()
 	expected_keys.sort()
-	_expect_bool("ITEM_CONFIGS keys are exactly the 14 item ids", keys == expected_keys, true)
+	_expect_bool("ITEM_CONFIGS keys are exactly the 15 item ids", keys == expected_keys, true)
 	for item_id in ALL_ITEMS:
 		_expect_bool("ITEM_CONFIGS has " + item_id, configs.has(item_id), true)
 		if configs.has(item_id):
@@ -1057,7 +1087,7 @@ func _test_item_icon_component() -> void:
 		_expect_bool("new item %s fill in 0.76..0.84" % str(item_id), new_fill >= float(new_exp["fill_min"]) and new_fill <= float(new_exp["fill_max"]), true)
 		_expect_str("new item %s symbol" % str(item_id), str(new_cfg.get("symbol", "")), str(new_exp["symbol"]))
 
-	# 11 个非空模型路径存在；3 个空路径 = mushroom/base_core/elite_core，符号 菇/核/强
+	# D-026：15 个模型路径全部非空且存在；不再有空路径项；4 个新模型仍保留 fallback 符号
 	var non_empty_ids: Array[String] = []
 	var empty_ids: Array[String] = []
 	for item_id in ALL_ITEMS:
@@ -1065,15 +1095,16 @@ func _test_item_icon_component() -> void:
 			empty_ids.append(item_id)
 		else:
 			non_empty_ids.append(item_id)
-	_expect_int("11 items have non-empty model paths", non_empty_ids.size(), 11)
-	_expect_int("3 items have empty model paths", empty_ids.size(), 3)
+	_expect_int("15 items have non-empty model paths", non_empty_ids.size(), 15)
+	_expect_int("0 items have empty model paths", empty_ids.size(), 0)
 	empty_ids.sort()
-	_expect_str("empty-path items are base_core,elite_core,mushroom", ",".join(empty_ids), "base_core,elite_core,mushroom")
+	_expect_str("no empty-path item ids", ",".join(empty_ids), "")
 	for item_id in non_empty_ids:
 		_expect_bool("model path exists for " + item_id, ResourceLoader.exists(_config_path(item_id)), true)
-	for item_id in ["mushroom", "base_core", "elite_core"]:
-		_expect_bool("fallback item %s path empty" % item_id, _config_path(item_id) == "", true)
-		_expect_str("fallback item %s symbol" % item_id, str((configs.get(item_id, {}) as Dictionary).get("symbol", "")), str(FALLBACK_ITEMS[item_id]))
+	for item_id in D026_NEW_MODEL_SYMBOLS.keys():
+		_expect_bool("D-026 item %s has non-empty path" % item_id, _config_path(item_id) != "", true)
+		_expect_str("D-026 item %s fallback symbol preserved" % item_id, _config_symbol(item_id), str(D026_NEW_MODEL_SYMBOLS[item_id]))
+		_expect_bool("D-026 item %s model path exists" % item_id, ResourceLoader.exists(_config_path(item_id)), true)
 
 	# 逐项 setup：模型项返回 true / 视口 / 一次性；Fallback 项返回 false / 无视口 / 符号
 	for item_id in ALL_ITEMS:
@@ -1154,6 +1185,17 @@ func _test_item_icon_component() -> void:
 	_expect_bool("missing override Fallback visible", missing_fb != null and missing_fb.visible, true)
 	_expect_str("missing override Fallback symbol is known-item symbol", missing_label.text if missing_label != null else "", "枪")
 	_expect_str("missing override item info stays empty for unset item", str(missing_icon.call("get_item_id")), "pistol")
+	# D-026：4 个新模型项在 override 缺失时仍回退到各自符号（菇/核/强/霸核），不建 SubViewport
+	for new_item_id in D026_NEW_MODEL_SYMBOLS.keys():
+		var fallback_icon: Control = ICON_SCRIPT.new()
+		add_child(fallback_icon)
+		_expect_bool("D-026 missing override %s setup returns false" % new_item_id, bool(fallback_icon.call("setup", str(new_item_id), missing_path)), false)
+		_expect_bool("D-026 missing override %s is_fallback" % new_item_id, bool(fallback_icon.call("is_fallback")), true)
+		_expect_bool("D-026 missing override %s no SubViewport" % new_item_id, fallback_icon.call("get_subviewport") == null, true)
+		_expect_str("D-026 missing override %s symbol" % new_item_id, (fallback_icon.get_node("Fallback/Label") as Label).text if fallback_icon.get_node_or_null("Fallback/Label") != null else "", str(D026_NEW_MODEL_SYMBOLS[new_item_id]))
+		remove_child(fallback_icon)
+		fallback_icon.queue_free()
+		await get_tree().process_frame
 	# 同一实例 setup 有效物品：从 Fallback 恢复到模型 + 视口
 	_expect_bool("recovery: setup carrot returns true", bool(missing_icon.call("setup", "carrot")), true)
 	_expect_str("recovery: item id carrot", str(missing_icon.call("get_item_id")), "carrot")
@@ -1163,11 +1205,11 @@ func _test_item_icon_component() -> void:
 	_expect_bool("recovery: SubViewport exists", missing_icon.call("get_subviewport") is SubViewport, true)
 	_expect_int("recovery: exactly one SubViewport", missing_icon.find_children("*", "SubViewport", true, false).size(), 1)
 	_expect_bool("recovery: Fallback hidden", missing_fb != null and not missing_fb.visible, true)
-	# 切换到空路径 Fallback（蘑菇）：旧视口释放、显示「菇」
-	_expect_bool("switch: setup mushroom returns false", bool(missing_icon.call("setup", "mushroom")), false)
+	# 切换到缺失 override（蘑菇）：旧视口释放、显示「菇」
+	_expect_bool("switch: setup mushroom missing override returns false", bool(missing_icon.call("setup", "mushroom", missing_path)), false)
 	_expect_str("switch: item id mushroom", str(missing_icon.call("get_item_id")), "mushroom")
 	_expect_bool("switch: is_fallback true", bool(missing_icon.call("is_fallback")), true)
-	_expect_str("switch: model path empty", str(missing_icon.call("get_model_path")), "")
+	_expect_str("switch: model path is attempted missing override", str(missing_icon.call("get_model_path")), missing_path)
 	_expect_bool("switch: get_model null", missing_icon.call("get_model") == null, true)
 	_expect_bool("switch: SubViewport released", missing_icon.call("get_subviewport") == null and missing_icon.find_children("*", "SubViewport", true, false).size() == 0, true)
 	_expect_bool("switch: Fallback visible", missing_fb != null and missing_fb.visible, true)
@@ -1345,14 +1387,14 @@ func _test_pause_shop_purchase_refresh() -> void:
 	_expect_str("pause[base_core]: slot5 item", str(c5.get("item_id", "")), "base_core")
 	_expect_str("pause[base_core]: slot5 style normal", str(c5.get("style", "")), "normal")
 	_expect_bool("pause[base_core]: slot5 has icon", bool(c5.get("has_icon", false)), true)
-	_expect_bool("pause[base_core]: slot5 icon fallback", bool(c5.get("icon_is_fallback", false)), true)
+	_expect_bool("pause[base_core]: slot5 icon is 3D (not fallback)", bool(c5.get("icon_is_fallback", false)), false)
 	_expect_str("pause[base_core]: slot5 icon_item", str(c5.get("icon_item", "")), "base_core")
 	_expect_int("pause[base_core]: 5 icons", _count_icons(_hud), 5)
-	_expect_int("pause[base_core]: 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_int("pause[base_core]: 5 subviewports", _count_subviewports(_hud), 5)
 	_expect_str("pause[base_core]: ItemInfo stays fertilizer", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["fertilizer"])
 	var core_icon := _icon_node(5)
 	_expect_bool("pause[base_core]: slot5 Icon exists", core_icon != null, true)
-	_expect_str("pause[base_core]: slot5 fallback symbol 核", (core_icon.get_node("Fallback/Label") as Label).text if core_icon != null and core_icon.get_node_or_null("Fallback/Label") != null else "", "核")
+	_expect_bool("pause[base_core]: slot5 fallback hidden while model", core_icon != null and core_icon.get_node_or_null("Fallback") != null and not (core_icon.get_node("Fallback") as Control).visible, true)
 	var core_icon_id := core_icon.get_instance_id() if core_icon != null else 0
 	_expect_str("pause[base_core]: HUD gold still 4930", gold_label.text, "金币 4930")
 	_expect_bool("pause[base_core]: still paused", get_tree().paused, true)
@@ -1378,7 +1420,7 @@ func _test_pause_shop_purchase_refresh() -> void:
 	_expect_bool("pause[full]: icon instances unchanged", _icon_instance_ids(_hud) == icon_ids_before_full, true)
 	_expect_bool("pause[full]: subviewport instances unchanged", _subviewport_ids(_hud) == sv_ids_before_full, true)
 	_expect_int("pause[full]: 5 icons", _count_icons(_hud), 5)
-	_expect_int("pause[full]: 4 subviewports", _count_subviewports(_hud), 4)
+	_expect_int("pause[full]: 5 subviewports", _count_subviewports(_hud), 5)
 	_expect_str("pause[full]: ItemInfo unchanged", str(_hud.call("get_item_info_text")), ITEM_INFO_TEXT["fertilizer"])
 	_expect_bool("pause[full]: still paused", get_tree().paused, true)
 
@@ -1770,6 +1812,11 @@ func _slot_style(slot: int) -> StyleBoxFlat:
 func _config_path(item_id: String) -> String:
 	var configs: Dictionary = ICON_SCRIPT.ITEM_CONFIGS
 	return str((configs.get(item_id, {}) as Dictionary).get("path", ""))
+
+
+func _config_symbol(item_id: String) -> String:
+	var configs: Dictionary = ICON_SCRIPT.ITEM_CONFIGS
+	return str((configs.get(item_id, {}) as Dictionary).get("symbol", ""))
 
 
 func _model_expected(item_id: String) -> bool:

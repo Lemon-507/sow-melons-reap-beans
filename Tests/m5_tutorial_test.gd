@@ -1,6 +1,7 @@
 extends Node
-## D-025 阿豆气泡阶段对话 / 自动首显 / 组 0→1 自动显示（F 直接交付触发）/ 阶段 4 延迟结算 /
-## 自动售货机解锁 / F 直接交付 / 术语与清理 / DevTools 新参数守卫 专项回归测试（15 个测试之一）
+## D-025/D-026 阿豆气泡阶段对话 / 自动首显 / 组 0→1 自动显示（F 直接交付触发）/ 阶段 4 通关
+## （D-026：击败掉霸主核心 → E 拾取 → 阿豆旁 F 交付 → 直接结算）/ 自动售货机解锁 / F 直接交付 /
+## 术语与清理 / DevTools 参数守卫 专项回归测试（15 个测试之一）
 ##
 ## 对应 D-025（5 格实体物品栏、无背包、Tab 与 InventoryPanel/旧 Tab/旧交付面板全删、F 直接交付选中物品）：
 ## 1) 5 组数据：组数 5、组名、句数 3/3/3/3/1、越界行为、无占位符/无旧术语/无基础操作键教学；
@@ -25,9 +26,11 @@ extends Node
 ##    在地块旁不施肥（左键才施肥）；附近有掉落物/成熟作物也按与阿豆距离交付（不要求阿豆是最近对象）；
 ##    地块/掉落物不受影响；GuideNPC.deliver() 旧入口不存在；secondary_interact 直接交付（自身不检查距离）；
 ##    暂停/面板打开时 F 不生效。
-## 6) 阶段 4 全流程：BossPlot 击败后不弹结算、boss_defeated、run_active=false 停表、「!」亮、toast 回阿豆；
-##    E 显示最后一句（按 E 结算 ▸）→ 再按 E 打开 ResultPanel（boss_result_shown、「!」熄灭）；ESC 关闭后可重复；
-##    死亡仍即时失败面板（失败面板不能 ESC 关闭）；DevTools --result 直开路径保留。
+## 6) 阶段 4 全流程（D-026）：BossPlot 击败后不弹结算、boss_defeated、run_active=false 停表、「!」亮、新 toast、
+##    恰好掉 1 个 boss_core（value=-1/ammo=-1）；交付前 E 只显示/轮播最后一句（按 E 继续 ▸）绝不结算；
+##    F 交付 boss_core → 立即 ResultPanel.open（boss_result_shown、! 熄灭、组 4 已读、不折金币、无金币 toast）；
+##    ESC 后可 E 重看最后一句（按 E 结算 ▸）再 E 重开；结算前未看最后一句也可直接 F 交付；ResultPanel 缺失时
+##    只 toast 不消耗；F 距离/暂停/面板保护；死亡仍即时失败面板；DevTools --result/--guide-group=4 调试路径保留。
 ## 7) 自动售货机解锁：南瓜种子←基础核心、霸主种子←强化核心；锁定时 buy_item 拒绝且不扣钱；ShopPanel 锁定
 ##    按钮 disabled + 灰显 + 条件提示原文，解锁后恢复可买；卖核心不重锁；reset 重锁；草叉/喷壶 20 金始终可买；
 ##    步枪 300 金 + 1 基础核心（物品栏内）仍成立。
@@ -37,7 +40,7 @@ extends Node
 ## 9) 术语/清理静态扫描：现行生产脚本（非注释代码行）、场景、活跃测试（不得 preload/load 已删除面板）与现行文档
 ##    （README + docs/{TECH_SPEC,HANDOFF,NEXT_SESSION_PROMPT,VS_PLAN,ARCH_LAYERS,ASSET_LIST,ENVIRONMENT_SLOTS} +
 ##    Assets/Licenses/CREDITS.md）不再残留旧 Tab/旧交付面板/旧 API/旧 HUD/旧提示；现行文档中旧称仅允许出现在
-##    含 `D-025`（或 `历史标注`/`历史说明`/`旧称对照`）的行（整行/表格行级别），其余行必须为现行玩法；
+##    含 `D-025`/`D-026`（或 `历史标注`/`历史说明`/`旧称对照`）的行（整行/表格行级别），其余行必须为现行玩法；
 ##    DECISIONS 旧条目、docs/audits、ART_BIBLE/ART_PIPELINE（旧截图说明）不扫描。
 ##    InventoryPanel 场景/脚本/uid 不存在；Level01 无 InventoryPanel；无 inventory_panel 组；HUD 无旧节点/旧 API；
 ##    InputMap 新动作（hotbar_1..5、drop_item=Q、deliver=F、tool_use、interact、restart）且旧动作/ Tab 全部移除；
@@ -194,9 +197,9 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://docs/ENVIRONMENT_SLOTS.md",
 	"res://Assets/Licenses/CREDITS.md",
 ]
-## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / 历史标注 / 历史说明 / 旧称对照 之一"
+## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025/D-026 取代/历史标注）；表格行同样按整行判定
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -245,7 +248,14 @@ const PROMPT_NORMAL_TEXT := "按 E 与阿豆对话 · 按 F 交付选中物品"
 const PROMPT_CONTINUE_TEXT := "按 E 继续 · 按 F 交付选中物品"
 const PROMPT_SETTLE_TEXT := "按 E 结算 · 按 F 交付选中物品"
 const DELIVER_EMPTY_TOAST_TEXT := "请先选中要交付的物品（1-5 选择物品栏）"
-const DELIVER_NOT_DELIVERABLE_TEXT := "%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）"
+const DELIVER_NOT_DELIVERABLE_TEXT := "%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）"
+## D-026：击败 toast / 组 4 交付前提示 / 结算面板缺失提示（逐字）
+const BOSS_DEFEATED_TOAST_TEXT := "霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付"
+const BOSS_CORE_ITEM_ID := "boss_core"
+const BOSS_CORE_NAME := "霸主核心"
+const HINT_CONTINUE_TEXT := "按 E 继续 ▸"
+const HINT_SETTLE_TEXT := "按 E 结算 ▸"
+const RESULT_PANEL_MISSING_TOAST_TEXT := "结算面板未加载（场景缺少 ResultPanel）"
 
 var _failed: bool = false
 var _ok_count: int = 0
@@ -629,6 +639,11 @@ func _test_group_selection_and_unread() -> void:
 	_expect_bool("unread: boss result shown => false", RunState.has_unread_guide_content(), false)
 	RunState.boss_result_shown = false
 	_expect_bool("unread: phase 4 stays until result shown", RunState.has_unread_guide_content(), true)
+	RunState.guide_met = false
+	RunState.boss_result_shown = true
+	_expect_bool("unread: settlement shown extinguishes ! even if never met (D-026)", RunState.has_unread_guide_content(), false)
+	RunState.boss_result_shown = false
+	_expect_bool("unread: not met + result not shown keeps !", RunState.has_unread_guide_content(), true)
 
 	# reset_run：重置阶段/已读/解锁/通关/物品栏/金币/HP；保留 guide_met / guide_auto_shown
 	_reset_state(true, true)
@@ -874,6 +889,19 @@ func _test_devtools_debug_args() -> void:
 	_expect_int("--grant-items base/elite raise guide group to 3", RunState.get_guide_group(), 3)
 	_expect_bool("--grant-items default base/elite unlock shop items", RunState.is_shop_item_unlocked("pumpkin_seed") and RunState.is_shop_item_unlocked("boss_seed"), true)
 
+	# ---- A2) --grant-items "boss_core"（D-026 第 15 个 item_id：无 value 默认、value=-1、自动选中）----
+	_dev_clear_grants(devtools)
+	RunState.reset_run()
+	devtools.set("_grant_items", ["boss_core"])
+	devtools.call("_apply_dev_overrides")
+	_expect_int("--grant-items grants boss_core", RunState.get_item_count("boss_core"), 1)
+	_expect_str("--grant-items boss_core slot 0", str(RunState.get_slot(0).get("item_id", "")), "boss_core")
+	_expect_int("--grant-items boss_core value -1", int(RunState.get_slot(0).get("value", 0)), -1)
+	_expect_int("--grant-items boss_core ammo -1", int(RunState.get_slot(0).get("ammo", 0)), -1)
+	_expect_int("--grant-items boss_core auto-selected", RunState.get_selected_slot(), 0)
+	_expect_int("--grant-items boss_core keeps guide group 0", RunState.get_guide_group(), 0)
+	_expect_bool("--grant-items boss_core sets no core/mushroom flags", RunState.guide_mushroom_delivered == false and RunState.guide_base_core_obtained == false and RunState.guide_elite_core_obtained == false, true)
+
 	# ---- B) --grant-items via _grant_ops（CLI 顺序）+ --select-slot 最后覆盖（空槽可选）----
 	_dev_clear_grants(devtools)
 	RunState.reset_run()
@@ -976,11 +1004,14 @@ func _test_devtools_debug_args() -> void:
 		_expect_bool("--guide-group=%d elite flag" % group, RunState.guide_elite_core_obtained == (group >= 3), true)
 		_expect_bool("--guide-group=%d boss flag" % group, RunState.boss_defeated == (group >= 4), true)
 		_expect_bool("--guide-group=%d run_active" % group, RunState.run_active == (group < 4), true)
+		_expect_bool("--guide-group=%d does not set boss_result_shown" % group, RunState.boss_result_shown, false)
 		_expect_bool("--guide-group=%d unlocks pumpkin" % group, RunState.is_shop_item_unlocked("pumpkin_seed") == (group >= 2), true)
 		_expect_bool("--guide-group=%d unlocks boss seed" % group, RunState.is_shop_item_unlocked("boss_seed") == (group >= 3), true)
 		_expect_bool("--guide-group=%d does not auto-show bubble" % group, not _bubble.visible and not RunState.guide_auto_shown, true)
 		_expect_bool("--guide-group=%d does not set guide_met" % group, RunState.guide_met, false)
-		_expect_int("--guide-group=%d adds no items" % group, RunState.get_item_count("boss_seed") + RunState.get_item_count("base_core") + RunState.get_item_count("elite_core") + RunState.get_item_count("mushroom"), 0)
+		_expect_int("--guide-group=%d adds no items" % group, RunState.get_item_count("boss_seed") + RunState.get_item_count("base_core") + RunState.get_item_count("elite_core") + RunState.get_item_count("mushroom") + RunState.get_item_count("boss_core"), 0)
+		_expect_bool("--guide-group=%d creates no boss_core pickup" % group, _boss_core_pickups().is_empty(), true)
+		_expect_bool("--guide-group=%d leaves ResultPanel closed" % group, not _result.visible, true)
 
 	_dev_restore(devtools, snapshot)
 	_reset_state(false, false)
@@ -1272,7 +1303,7 @@ func _test_terms_and_static_scan() -> void:
 	_report_offenders("active test preload offender", preload_offenders)
 	_expect_bool("active tests do not preload/load removed inventory panel", preload_offenders.is_empty(), true)
 
-	# d) 现行文档（9 个；DECISIONS/audits/ART_* 不扫）：旧称仅允许出现在含 D-025/历史标注/历史说明/旧称对照 的行
+# d) 现行文档（9 个；DECISIONS/audits/ART_* 不扫）：旧称仅允许出现在含 D-025/D-026/历史标注/历史说明/旧称对照 的行
 	var docs := _read_files(CURRENT_DOC_PATHS)
 	_expect_bool("current docs scan found README", docs.has("res://README.md"), true)
 	_expect_bool("current docs scan found >= 8 current docs", docs.size() >= 8, true)
@@ -1323,9 +1354,9 @@ func _test_terms_and_static_scan() -> void:
 		_expect_bool("shop UI avoids old wording: " + str(old_shop), not shop_text.contains(str(old_shop)), true)
 
 	# RunState 物品表/提示术语（与台词新词对应）
-	for item_id in ["pitchfork", "watering_can", "pistol", "rifle", "carrot_seed", "pumpkin_seed", "boss_seed", "carrot", "pumpkin", "mushroom", "base_core", "elite_core", "fertilizer", "medkit"]:
+	for item_id in ["pitchfork", "watering_can", "pistol", "rifle", "carrot_seed", "pumpkin_seed", "boss_seed", "carrot", "pumpkin", "mushroom", "base_core", "elite_core", "fertilizer", "medkit", "boss_core"]:
 		_expect_bool("ITEM_NAMES has " + str(item_id), RunState.ITEM_NAMES.has(str(item_id)), true)
-	_expect_int("ITEM_NAMES has 14 items", RunState.ITEM_NAMES.size(), 14)
+	_expect_int("ITEM_NAMES has 15 items", RunState.ITEM_NAMES.size(), 15)
 	_expect_str("ITEM_NAMES pitchfork 草叉", str(RunState.ITEM_NAMES.get("pitchfork", "")), "草叉")
 	_expect_str("ITEM_NAMES watering_can 喷壶", str(RunState.ITEM_NAMES.get("watering_can", "")), "喷壶")
 	_expect_str("ITEM_NAMES mushroom 蘑菇", str(RunState.ITEM_NAMES.get("mushroom", "")), "蘑菇")
@@ -1333,6 +1364,12 @@ func _test_terms_and_static_scan() -> void:
 	_expect_str("RunState hint mushroom 20", RunState.get_item_use_hint("mushroom", 20), "价值 20 金 · 交给阿豆（F）")
 	_expect_str("RunState hint base_core 108", RunState.get_item_use_hint("base_core", 108), "价值 108 金 · 可买步枪 / 交给阿豆（F）")
 	_expect_str("RunState hint elite_core 450", RunState.get_item_use_hint("elite_core", 450), "价值 450 金 · 可喂霸主南瓜 / 交给阿豆（F）")
+	_expect_str("RunState hint boss_core exact", RunState.get_item_use_hint("boss_core"), "带回阿豆（F）结算")
+	_expect_bool("boss_core not valued", RunState.is_valued_item("boss_core"), false)
+	_expect_bool("boss_core not coin-deliverable", RunState.is_deliverable("boss_core"), false)
+	_expect_bool("boss_core not in SHOP_ITEMS", RunState.SHOP_ITEMS.has("boss_core"), false)
+	_expect_str("boss_core pickup prompt exact", RunState.format_pickup_prompt("boss_core"), "按 E 拾取 霸主核心")
+	_expect_str("boss_core pickup toast exact", RunState.format_pickup_toast("boss_core"), "拾取 霸主核心")
 	_expect_bool("SHOP_ITEMS sells 草叉 20", int(RunState.SHOP_ITEMS.get("pitchfork", {}).get("price", -1)) == 20, true)
 	_expect_bool("SHOP_ITEMS sells 喷壶 20", int(RunState.SHOP_ITEMS.get("watering_can", {}).get("price", -1)) == 20, true)
 	_expect_bool("SHOP_ITEMS sells 胡萝卜种子 20", int(RunState.SHOP_ITEMS.get("carrot_seed", {}).get("price", -1)) == 20, true)
@@ -1405,9 +1442,26 @@ func _test_cleanup_static() -> void:
 	var bubble_src := FileAccess.get_file_as_string("res://Scripts/ui/SpeechBubble.gd")
 	_expect_bool("GuideNPC/SpeechBubble keep off-camera projection-only hiding logic", guide_src.contains("func is_npc_in_camera_view") and guide_src.contains("_bubble_active and is_npc_in_camera_view()") and guide_src.contains("func _is_bubble_effectively_visible") and bubble_src.contains("is_position_behind"), true)
 	var secondary_region := _function_region(guide_src, "func secondary_interact(")
-	_expect_bool("GuideNPC secondary_interact never pauses/changes mouse/opens panel", secondary_region != "" and not secondary_region.contains("paused = true") and not secondary_region.contains("Input.mouse_mode") and not secondary_region.contains("_open_result_panel") and not secondary_region.contains("open_deliver") and not secondary_region.contains("_shop") and not secondary_region.contains("result_panel") and not secondary_region.contains(OLD_INVENTORY_PANEL), true)
+	_expect_bool("GuideNPC secondary_interact has D-026 boss_core settlement branch before coin delivery", secondary_region != "" and secondary_region.contains("RunState.get_selected_item_id() == BOSS_CORE_ID") and secondary_region.contains("RESULT_PANEL_MISSING_TOAST") and secondary_region.contains("remove_item_at") and secondary_region.contains("mark_guide_group_seen(4)") and secondary_region.contains("result_panel.call(\"open\")") and secondary_region.find("RunState.get_selected_item_id() == BOSS_CORE_ID") < secondary_region.find("RunState.deliver_selected_item()"), true)
+	_expect_bool("GuideNPC secondary_interact missing panel toast leaves core (guarded before remove)", secondary_region.find("RESULT_PANEL_MISSING_TOAST") >= 0 and secondary_region.find("RESULT_PANEL_MISSING_TOAST") < secondary_region.find("remove_item_at"), true)
+	_expect_bool("GuideNPC secondary_interact does not itself pause/change mouse or touch shop/inventory panel", not secondary_region.contains("paused = true") and not secondary_region.contains("Input.mouse_mode") and not secondary_region.contains("_open_result_panel") and not secondary_region.contains("open_deliver") and not secondary_region.contains("_shop") and not secondary_region.contains(OLD_INVENTORY_PANEL), true)
+	var guide_interact_region := _function_region(guide_src, "func interact(")
+	_expect_bool("GuideNPC E opens result only when boss_result_shown true", guide_interact_region.contains("RunState.boss_result_shown") and guide_interact_region.contains("_open_result_panel()"), true)
+	var current_hint_region := _function_region(guide_src, "func _current_hint(")
+	_expect_bool("GuideNPC hint gate uses boss_result_shown", current_hint_region.contains("RunState.boss_result_shown") and current_hint_region.contains("HINT_SETTLE") and current_hint_region.contains("HINT_CONTINUE"), true)
 	_expect_bool("GuideNPC source has new prompts", guide_src.contains("按 E 与%s对话 · 按 F 交付选中物品") and guide_src.contains("按 E 继续 · 按 F 交付选中物品") and guide_src.contains("按 E 结算 · 按 F 交付选中物品"), true)
 	_expect_bool("GuideNPC source has no old prompt wording", not guide_src.contains(OLD_F_DELIVER_CORE) and not guide_src.contains(OLD_DELIVERY_CORE) and not guide_src.contains(OLD_FERTILIZE_HINT) and not guide_src.contains(OLD_TAB), true)
+	# --- BossPlot：D-026 击败掉 1 个霸主核心（不自动结算、旧 toast 删除）---
+	var boss_plot_src := FileAccess.get_file_as_string("res://Scripts/world/BossPlot.gd")
+	var boss_plot_probe := BOSS_PLOT_SCENE.instantiate()
+	var boss_plot_consts := _script_constants(boss_plot_probe)
+	boss_plot_probe.free()
+	_expect_str("BossPlot defeat toast constant exact", str(boss_plot_consts.get("BOSS_DEFEATED_TOAST", "")), BOSS_DEFEATED_TOAST_TEXT)
+	_expect_str("BossPlot boss_core item id", str(boss_plot_consts.get("BOSS_CORE_ITEM_ID", "")), BOSS_CORE_ITEM_ID)
+	_expect_bool("BossPlot drops exactly one boss_core via ItemPickup and guards duplicate defeat", boss_plot_src.contains("_boss_core_spawned") and boss_plot_src.contains("if _boss_core_spawned:") and boss_plot_src.contains("_spawn_boss_core_pickup()") and boss_plot_src.contains("ITEM_PICKUP_SCENE") and boss_plot_src.contains("\"boss_core\""), true)
+	var boss_plot_code := _strip_comment_lines(boss_plot_src)
+	_expect_bool("BossPlot defeat does not open ResultPanel or auto-settle", not boss_plot_code.contains("ResultPanel") and not boss_plot_code.contains("boss_result_shown") and not boss_plot_code.contains("result_panel"), true)
+	_expect_bool("BossPlot source drops old E-settle toast", not boss_plot_src.contains("按 E 结算吧") and not boss_plot_src.contains("回阿豆那里按 E"), true)
 
 	# --- InteractionComponent：E 只找最近 Interactable；旧次级交互/F 路径已删；PlayerController 不再消费 Q ---
 	var interaction_code := _strip_comment_lines(FileAccess.get_file_as_string("res://Scripts/player/InteractionComponent.gd"))
@@ -2268,17 +2322,22 @@ func _test_phase4_flow() -> void:
 	RunState.guide_met = true
 	RunState.run_active = true
 	RunState.run_time = 100.0
-	var player := _new_player_stub(Vector3(0, 0, 1.5))
+	var devtools := get_node_or_null("/root/DevTools")
+	var player := _new_real_player(Vector3(0, 0, 1.5)) as Node3D
 	var npc := _new_npc(false, 0.75)
-	var boss_plot := BOSS_PLOT_SCENE.instantiate()
+	var boss_plot := BOSS_PLOT_SCENE.instantiate() as Node3D
 	boss_plot.position = Vector3(4, 0, 0)
 	add_child(boss_plot)
 	await get_tree().process_frame
+	await get_tree().physics_frame
 	npc.call("refresh_state")
+	var tool: Node = player.get_node("PlayerTool")
 	var title := _result.get_node("Root/Center/Panel/Margin/VBox/Title") as Label
 	var time_label := _result.get_node("Root/Center/Panel/Margin/VBox/TimeLabel") as Label
 	var rating_label := _result.get_node("Root/Center/Panel/Margin/VBox/RatingLabel") as Label
 	var hint := _result.get_node("Root/Center/Panel/Margin/VBox/Hint") as Label
+	if not RunState.mushroom_delivered.is_connected(_on_mushroom_signal):
+		RunState.mushroom_delivered.connect(_on_mushroom_signal)
 
 	# 基线
 	_expect_int("phase4 baseline: group 0", int(npc.call("get_current_group")), 0)
@@ -2291,10 +2350,11 @@ func _test_phase4_flow() -> void:
 	await get_tree().create_timer(0.1).timeout
 	_expect_bool("phase4: HUD timer runs before boss defeat", RunState.run_time > 100.05, true)
 
-	# 击败霸主南瓜：BossPlot.on_boss_defeated() 不打开结算；停表；只置 boss_defeated；toast 回阿豆
+	# 击败霸主南瓜：BossPlot.on_boss_defeated() 不打开结算；停表；掉恰好 1 个霸主核心；新 toast
 	RunState.run_time = 123.0
 	_clear_toast()
 	boss_plot.call("on_boss_defeated")
+	boss_plot.call("on_boss_defeated")  # 重复调用不得再掉核心
 	var stopped_time := RunState.run_time
 	_expect_bool("boss defeat sets boss_defeated", RunState.boss_defeated, true)
 	_expect_bool("boss defeat stops run timer (run_active false)", RunState.run_active, false)
@@ -2302,12 +2362,23 @@ func _test_phase4_flow() -> void:
 	_expect_bool("boss defeat does not pause tree", get_tree().paused, false)
 	_expect_bool("boss defeat does not set boss_result_shown", RunState.boss_result_shown, false)
 	_expect_int("boss defeat sets guide group 4", RunState.get_guide_group(), 4)
-	var defeat_toast := _toast_text()
-	_expect_contains("boss defeat toast mentions 霸主南瓜被击败", defeat_toast, "霸主南瓜被击败")
-	_expect_contains("boss defeat toast points back to 阿豆", defeat_toast, "阿豆")
-	_expect_contains("boss defeat toast mentions E", defeat_toast, "按 E")
-	_expect_contains("boss defeat toast mentions 结算", defeat_toast, "结算")
+	_expect_str("boss defeat toast exact (D-026)", _toast_text(), BOSS_DEFEATED_TOAST_TEXT)
+	_expect_bool("boss defeat toast drops old E-settle wording", not _toast_text().contains("按 E 结算吧"), true)
 	_expect_str("boss plot ritual reset after defeat (D-025 prompt)", str(boss_plot.call("get_prompt", null)), "霸主南瓜地：选中霸主种子按左键种下")
+	# D-026 掉落：恰好 1 个 boss_core ItemPickup，value=-1/ammo=-1，不自动入包
+	var boss_pickups := _boss_core_pickups()
+	_expect_int("boss defeat spawns exactly one boss_core pickup (repeat call included)", boss_pickups.size(), 1)
+	var boss_pickup: Node3D = boss_pickups[0] as Node3D if not boss_pickups.is_empty() else null
+	if boss_pickup != null:
+		_expect_str("boss_core pickup item id", str(boss_pickup.call("get_item_id")), BOSS_CORE_ITEM_ID)
+		_expect_str("boss_core pickup held name", str(boss_pickup.call("get_held_name")), BOSS_CORE_NAME)
+		_expect_int("boss_core pickup value -1", int(boss_pickup.call("get_value")), -1)
+		_expect_int("boss_core pickup ammo -1", int(boss_pickup.call("get_ammo")), -1)
+		_expect_str("boss_core pickup prompt exact", str(boss_pickup.call("get_prompt", player)), "按 E 拾取 霸主核心")
+		_expect_bool("boss_core pickup in item_pickups/interactables groups", boss_pickup.is_in_group("item_pickups") and boss_pickup.is_in_group("interactables"), true)
+		_expect_str("boss_core pickup uses Jewel model visual", str(boss_pickup.call("get_visual_mode")), "model")
+		_expect_bool("boss_core pickup is not visual fallback", bool(boss_pickup.call("is_visual_fallback")), false)
+	_expect_int("boss_core not auto-added to inventory", RunState.get_item_count("boss_core"), 0)
 	await get_tree().create_timer(0.15).timeout
 	_expect("boss defeat stops HUD timer", RunState.run_time, stopped_time, 0.001)
 	npc.call("refresh_state")
@@ -2317,14 +2388,14 @@ func _test_phase4_flow() -> void:
 	_expect_bool("boss defeat: marker visible for phase 4", bool(npc.call("is_marker_visible")), true)
 	_expect_bool("boss defeat: unread true", RunState.has_unread_guide_content(), true)
 
-	# ① 回阿豆按 E：显示阶段 4 的唯一一句（最后一句）；提示“按 E 结算 ▸”；不打开结算；「!」隐藏但 unread 仍 true
+	# ① 交付前在阿豆旁按 E：只显示/轮播最后一句，绝不打开结算；“继续”提示
 	npc.call("interact", player)
 	_expect_bool("phase4 E1: bubble shown", bool(npc.call("is_bubble_visible")), true)
 	_expect_bool("phase4 E1: bubble canvas shown", _bubble.visible, true)
 	_expect_str("phase4 E1: body = phase 4 line 1", _bubble.get_body_text(), TutorialDialogue.get_sentence(4, 0))
-	_expect_str("phase4 E1: hint 按 E 结算 ▸", _bubble.get_hint_text(), "按 E 结算 ▸")
-	_expect_str("phase4 E1: get_bubble_hint settle", str(npc.call("get_bubble_hint")), "按 E 结算 ▸")
-	_expect_str("phase4 E1: prompt settle (D-025 F text)", str(npc.call("get_prompt", player)), PROMPT_SETTLE_TEXT)
+	_expect_str("phase4 E1: hint 按 E 继续 ▸", _bubble.get_hint_text(), HINT_CONTINUE_TEXT)
+	_expect_str("phase4 E1: get_bubble_hint continue", str(npc.call("get_bubble_hint")), HINT_CONTINUE_TEXT)
+	_expect_str("phase4 E1: prompt continue (D-026 gate)", str(npc.call("get_prompt", player)), PROMPT_CONTINUE_TEXT)
 	_expect_int("phase4 E1: index 0", int(npc.call("get_current_sentence_index")), 0)
 	_expect_int("phase4 E1: marks group 4 seen", RunState.guide_group_seen, 4)
 	_expect_bool("phase4 E1: marker hidden while bubble shown", bool(npc.call("is_marker_visible")), false)
@@ -2333,45 +2404,116 @@ func _test_phase4_flow() -> void:
 	_expect_bool("phase4 E1: boss_result_shown still false", RunState.boss_result_shown, false)
 	_expect_bool("phase4 E1: not paused", get_tree().paused, false)
 	_expect_bool("phase4 E1: projected content hidden in headless but logical active", bool(_bubble.call("is_projected_visible")), false)
+	# 气泡显示中连续按 E：仍只轮播最后一句，绝不打开结算（旧“第二次 E 开结算”作废）
+	for press_index in range(3):
+		npc.call("interact", player)
+		_expect_bool("phase4 E-shown[%d]: result stays hidden" % press_index, _result.visible, false)
+		_expect_bool("phase4 E-shown[%d]: tree stays unpaused" % press_index, get_tree().paused, false)
+		_expect_bool("phase4 E-shown[%d]: boss_result_shown false" % press_index, RunState.boss_result_shown, false)
+		_expect_bool("phase4 E-shown[%d]: bubble still shown" % press_index, bool(npc.call("is_bubble_visible")), true)
+		_expect_str("phase4 E-shown[%d]: hint continue" % press_index, str(npc.call("get_bubble_hint")), HINT_CONTINUE_TEXT)
+		_expect_str("phase4 E-shown[%d]: body remains last line" % press_index, _bubble.get_body_text(), TutorialDialogue.get_sentence(4, 0))
 
-	# 走开再回来：「!」重新亮（阶段 4 保持到结算打开）；回来不自动恢复；E 显示最后一句（不前进）
-	player.position = Vector3(0, 0, 6.0)
+	# 走开再回来：交付前「!」仍在（未结算）；回来不自动恢复；E 显示最后一句
+	player.global_position = Vector3(0, 0, 6.0)
 	await get_tree().process_frame
 	npc.call("refresh_state")
 	_expect_bool("phase4 leave: bubble hidden", bool(npc.call("is_bubble_visible")), false)
 	_expect_bool("phase4 leave: marker returns (boss defeated, result not shown)", bool(npc.call("is_marker_visible")), true)
-	_expect_int("phase4 leave: index preserved 0", int(npc.call("get_current_sentence_index")), 0)
+	_expect_str("phase4 leave: prompt normal while bubble hidden", str(npc.call("get_prompt", player)), PROMPT_NORMAL_TEXT)
 	_expect_bool("phase4 leave: result still hidden", _result.visible, false)
-	player.position = Vector3(0, 0, 1.5)
+	player.global_position = Vector3(0, 0, 1.5)
 	await get_tree().process_frame
 	npc.call("refresh_state")
 	_expect_bool("phase4 return: bubble stays hidden", bool(npc.call("is_bubble_visible")), false)
 	_expect_bool("phase4 return: marker still visible before E", bool(npc.call("is_marker_visible")), true)
 	npc.call("interact", player)
-	_expect_bool("phase4 E2: bubble shown again", bool(npc.call("is_bubble_visible")), true)
-	_expect_str("phase4 E2: body = phase 4 line 1 again (no advance)", _bubble.get_body_text(), TutorialDialogue.get_sentence(4, 0))
-	_expect_int("phase4 E2: index stays 0", int(npc.call("get_current_sentence_index")), 0)
-	_expect_bool("phase4 E2: result still hidden", _result.visible, false)
-	_expect_bool("phase4 E2: boss_result_shown still false", RunState.boss_result_shown, false)
+	_expect_bool("phase4 E-return: bubble shown again", bool(npc.call("is_bubble_visible")), true)
+	_expect_str("phase4 E-return: hint continue", _bubble.get_hint_text(), HINT_CONTINUE_TEXT)
+	_expect_str("phase4 E-return: prompt continue", str(npc.call("get_prompt", player)), PROMPT_CONTINUE_TEXT)
+	_expect_bool("phase4 E-return: result still hidden", _result.visible, false)
 
-	# ② 气泡显示中再按 E：隐藏气泡并打开通关结算（ResultPanel.open → boss_result_shown、「!」熄灭）
-	npc.call("interact", player)
-	_expect_bool("phase4 E3: result opens", _result.visible, true)
-	_expect_bool("phase4 E3: tree paused by result", get_tree().paused, true)
-	_expect_bool("phase4 E3: bubble hidden logically", bool(npc.call("is_bubble_visible")), false)
-	_expect_bool("phase4 E3: bubble canvas hidden", _bubble.visible, false)
-	_expect_bool("phase4 E3: ResultPanel.open sets boss_result_shown", RunState.boss_result_shown, true)
-	_expect_bool("phase4 E3: run_active stays false", RunState.run_active, false)
-	_expect_bool("phase4 E3: marker hidden after result shown", bool(npc.call("is_marker_visible")), false)
-	_expect_bool("phase4 E3: unread false after result shown", RunState.has_unread_guide_content(), false)
-	_expect_int("phase4 E3: group seen 4", RunState.guide_group_seen, 4)
-	_expect_str("phase4 E3: result title 通关！", title.text, "通关！")
-	_expect_str("phase4 E3: result time uses stopped run_time", time_label.text, "用时：02:03")
-	_expect_str("phase4 E3: result rating S for 123s", rating_label.text, "评级：S")
-	_expect_contains("phase4 E3: result hint has restart", hint.text, "按 R 重开整局")
-	_expect_contains("phase4 E3: result hint has ESC close", hint.text, "ESC 暂时关闭")
+	# E 拾取霸主核心（必须先拾取；不自动入包、不自动选中）
+	_expect_int("phase4: add medkit for auto-select check", RunState.add_item("medkit"), 0)
+	_clear_toast()
+	if boss_pickup != null:
+		boss_pickup.call("interact", player)
+	_expect_int("phase4: boss_core picked into first free slot 1", RunState.get_item_count("boss_core"), 1)
+	_expect_str("phase4: picked boss_core slot 1", str((RunState.get_slot(1) as Dictionary).get("item_id", "")), "boss_core")
+	_expect_int("phase4: boss_core pickup does not auto-select (medkit still selected)", RunState.get_selected_slot(), 0)
+	_expect_str("phase4: boss_core pickup toast exact", _toast_text(), "拾取 霸主核心")
+	_expect_bool("phase4: boss_core pickup leaves item_pickups group", _boss_core_pickups().is_empty(), true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect_bool("phase4: picked boss_core pickup freed", boss_pickup == null or not is_instance_valid(boss_pickup), true)
+	RunState.select_slot(1)
+	_expect_str("phase4: selected boss_core", RunState.get_selected_item_id(), "boss_core")
+	_expect_str("phase4: HUD ItemInfo boss_core exact", str(_hud.call("get_item_info_text")), "当前物品：霸主核心\n带回阿豆（F）结算")
 
-	# ③ ESC 关闭结算：可继续走；可重复（E 显示最后一句 → E 再开结算）
+	# F 距离/暂停保护：不在阿豆 2.8m 内或商店暂停时不生效
+	player.global_position = Vector3(0, 0, 3.0)
+	_clear_toast()
+	_expect_bool("phase4: F boss_core out of guide range returns false", bool(tool.call("debug_deliver")), false)
+	_expect_int("phase4: out-of-range F keeps boss_core", RunState.get_item_count("boss_core"), 1)
+	_expect_bool("phase4: out-of-range F does not open result", _result.visible, false)
+	_expect_str("phase4: out-of-range F shows no toast", _toast_text(), "")
+	player.global_position = Vector3(0, 0, 1.5)
+	await get_tree().physics_frame
+	_shop.call("open")
+	_expect_bool("phase4: shop open pauses", get_tree().paused, true)
+	_clear_toast()
+	_expect_bool("phase4: F boss_core while shop open returns false", bool(tool.call("debug_deliver")), false)
+	_expect_int("phase4: shop-paused F keeps boss_core", RunState.get_item_count("boss_core"), 1)
+	_expect_bool("phase4: shop-paused F does not set boss_result_shown", RunState.boss_result_shown, false)
+	_expect_str("phase4: shop-paused F shows no toast", _toast_text(), "")
+	_shop.call("close")
+	_expect_bool("phase4: shop close unpauses", get_tree().paused, false)
+
+	# ResultPanel 缺失：toast 提示、不消耗核心、不加金币、不结算、不暂停
+	_result.remove_from_group("result_panel")
+	_clear_toast()
+	_expect_bool("phase4: F boss_core missing ResultPanel handled", bool(tool.call("debug_deliver")), true)
+	_expect_str("phase4: missing ResultPanel toast exact", _toast_text(), RESULT_PANEL_MISSING_TOAST_TEXT)
+	_expect_int("phase4: missing panel keeps boss_core", RunState.get_item_count("boss_core"), 1)
+	_expect_int("phase4: missing panel keeps gold 0", RunState.gold, 0)
+	_expect_bool("phase4: missing panel keeps boss_result_shown false", RunState.boss_result_shown, false)
+	_expect_bool("phase4: missing panel keeps result hidden", _result.visible, false)
+	_expect_bool("phase4: missing panel keeps tree unpaused", get_tree().paused, false)
+	_result.add_to_group("result_panel")
+	_expect_bool("phase4: ResultPanel restored to group", _result.is_in_group("result_panel"), true)
+
+	# ② F 交付霸主核心：立即打开 ResultPanel、boss_result_shown=true、组 4 已读、! 熄灭、不折金币、不发金币 toast
+	RunState.add_gold(7)
+	_clear_toast()
+	var gold_before_f := RunState.gold
+	var mushroom_signals_before_f := _mushroom_signals
+	_expect_bool("phase4 F boss_core handled", bool(tool.call("debug_deliver")), true)
+	_expect_int("phase4 F: boss_core removed", RunState.get_item_count("boss_core"), 0)
+	_expect_int("phase4 F: medkit kept", RunState.get_item_count("medkit"), 1)
+	_expect_int("phase4 F: auto-selects next non-empty slot 0 (medkit)", RunState.get_selected_slot(), 0)
+	_expect_str("phase4 F: selected item medkit", RunState.get_selected_item_id(), "medkit")
+	_expect_bool("phase4 F: result opens immediately", _result.visible, true)
+	_expect_bool("phase4 F: tree paused by result", get_tree().paused, true)
+	_expect_bool("phase4 F: bubble hidden logically", bool(npc.call("is_bubble_visible")), false)
+	_expect_bool("phase4 F: bubble canvas hidden", _bubble.visible, false)
+	_expect_bool("phase4 F: ResultPanel.open sets boss_result_shown", RunState.boss_result_shown, true)
+	_expect_bool("phase4 F: run_active stays false", RunState.run_active, false)
+	_expect_bool("phase4 F: marker hidden after settlement", bool(npc.call("is_marker_visible")), false)
+	_expect_bool("phase4 F: unread false after settlement", RunState.has_unread_guide_content(), false)
+	_expect_int("phase4 F: group seen 4", RunState.guide_group_seen, 4)
+	_expect_int("phase4 F: group 4", RunState.get_guide_group(), 4)
+	_expect_int("phase4 F: boss_core not converted to gold", RunState.gold, gold_before_f)
+	_expect_bool("phase4 F: no mushroom_delivered signal", _mushroom_signals == mushroom_signals_before_f, true)
+	_expect_bool("phase4 F: guide_mushroom_delivered stays false", RunState.guide_mushroom_delivered, false)
+	_expect_str("phase4 F: no coin delivery toast", _toast_text(), "")
+	_expect_bool("phase4 F: no '交付 霸主核心' gold toast", not _toast_text().contains("交付 霸主核心"), true)
+	_expect_str("phase4 F: result title 通关！", title.text, "通关！")
+	_expect_str("phase4 F: result time uses stopped run_time", time_label.text, "用时：02:03")
+	_expect_str("phase4 F: result rating S for 123s", rating_label.text, "评级：S")
+	_expect_contains("phase4 F: result hint has restart", hint.text, "按 R 重开整局")
+	_expect_contains("phase4 F: result hint has ESC close", hint.text, "ESC 暂时关闭")
+
+	# ③ ESC 关闭结算：已结算后恢复「按 E 结算」；E 重看最后一句，再 E 重开结算
 	_result.call("_unhandled_input", _action_event("ui_cancel"))
 	_expect_bool("phase4 ESC: result closes", _result.visible, false)
 	_expect_bool("phase4 ESC: tree unpaused", get_tree().paused, false)
@@ -2380,10 +2522,13 @@ func _test_phase4_flow() -> void:
 	_expect_bool("phase4 ESC: bubble stays hidden", bool(npc.call("is_bubble_visible")), false)
 	_expect_bool("phase4 ESC: marker stays hidden (already settled)", bool(npc.call("is_marker_visible")), false)
 	_expect_bool("phase4 ESC: unread stays false", RunState.has_unread_guide_content(), false)
+	_expect_str("phase4 ESC: prompt normal while bubble hidden", str(npc.call("get_prompt", player)), PROMPT_NORMAL_TEXT)
 	npc.call("interact", player)
 	_expect_bool("phase4 repeat: E shows last sentence again", bool(npc.call("is_bubble_visible")), true)
 	_expect_str("phase4 repeat: body = phase 4 line 1", _bubble.get_body_text(), TutorialDialogue.get_sentence(4, 0))
-	_expect_str("phase4 repeat: hint 按 E 结算 ▸", _bubble.get_hint_text(), "按 E 结算 ▸")
+	_expect_str("phase4 repeat: hint 按 E 结算 ▸", _bubble.get_hint_text(), HINT_SETTLE_TEXT)
+	_expect_str("phase4 repeat: get_bubble_hint settle", str(npc.call("get_bubble_hint")), HINT_SETTLE_TEXT)
+	_expect_str("phase4 repeat: prompt settle", str(npc.call("get_prompt", player)), PROMPT_SETTLE_TEXT)
 	_expect_bool("phase4 repeat: result still hidden", _result.visible, false)
 	_expect_bool("phase4 repeat: not paused", get_tree().paused, false)
 	npc.call("interact", player)
@@ -2391,16 +2536,111 @@ func _test_phase4_flow() -> void:
 	_expect_bool("phase4 repeat: paused again", get_tree().paused, true)
 	_expect_bool("phase4 repeat: boss_result_shown still true", RunState.boss_result_shown, true)
 	_expect_str("phase4 repeat: result title 通关！", title.text, "通关！")
+	_expect_bool("phase4 repeat: reopen needs no boss_core", RunState.get_item_count("boss_core") == 0, true)
 	_result.call("_unhandled_input", _action_event("ui_cancel"))
 	_expect_bool("phase4 repeat: ESC closes again", _result.visible, false)
 	_expect_bool("phase4 repeat: unpaused again", get_tree().paused, false)
 
-	# 清理阶段 4 场景
+	# 清理主场景
 	await _cleanup([npc, player, boss_plot])
 	_result.call("close")
 	_reset_state(false, true)
 
-	# ④ 死亡仍即时失败面板（不因延迟结算改动）；失败面板不能 ESC 关闭
+	# ④ 未看最后一句也可直接 F 交付：用 DevTools --deliver-item 帧路径验证；交付后组 4 视为已读、直接结算
+	_reset_state(true, true)
+	RunState.guide_met = false
+	RunState.run_active = true
+	RunState.run_time = 55.0
+	RunState.guide_group_seen = 3
+	player = _new_real_player(Vector3(0, 0, 1.5)) as Node3D
+	npc = _new_npc(false, 0.75)
+	boss_plot = BOSS_PLOT_SCENE.instantiate() as Node3D
+	boss_plot.position = Vector3(4, 0, 0)
+	add_child(boss_plot)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	npc.call("refresh_state")
+	boss_plot.call("on_boss_defeated")
+	await get_tree().process_frame
+	npc.call("refresh_state")
+	_expect_int("direct-F baseline: group seen still 3 (no E)", RunState.guide_group_seen, 3)
+	_expect_int("direct-F baseline: group 4", RunState.get_guide_group(), 4)
+	_expect_bool("direct-F baseline: guide_met still false (never E)", RunState.guide_met, false)
+	_expect_bool("direct-F baseline: bubble hidden", bool(npc.call("is_bubble_visible")), false)
+	_expect_bool("direct-F baseline: marker visible", bool(npc.call("is_marker_visible")), true)
+	var direct_pickups := _boss_core_pickups()
+	_expect_int("direct-F: boss_core pickup exists", direct_pickups.size(), 1)
+	if not direct_pickups.is_empty():
+		(direct_pickups[0] as Node3D).call("interact", player)
+	_expect_int("direct-F: boss_core picked", RunState.get_item_count("boss_core"), 1)
+	RunState.select_slot(RunState.find_item_slot("boss_core"))
+	_expect_bool("direct-F: group still seen 3 before F", RunState.guide_group_seen == 3, true)
+	_clear_toast()
+	if devtools != null:
+		var saved_frame := int(devtools.get("_frame_count"))
+		var saved_auto_deliver := bool(devtools.get("_auto_deliver_item"))
+		var saved_capture := int(devtools.get("_capture_frame"))
+		var saved_show_result := bool(devtools.get("_show_result"))
+		devtools.set("_frame_count", 15)
+		devtools.set("_auto_deliver_item", true)
+		devtools.set("_capture_frame", 60)
+		devtools.set("_show_result", false)
+		devtools.call("_process", 0.0)
+		var deliver_flag_consumed := bool(devtools.get("_auto_deliver_item"))
+		devtools.set("_frame_count", saved_frame)
+		devtools.set("_auto_deliver_item", saved_auto_deliver)
+		devtools.set("_capture_frame", saved_capture)
+		devtools.set("_show_result", saved_show_result)
+		_expect_bool("direct-F: DevTools --deliver-item consumed", deliver_flag_consumed, false)
+	else:
+		_expect_bool("direct-F: DevTools autoload present", false, true)
+	_expect_bool("direct-F: result opens from F without viewing last sentence", _result.visible, true)
+	_expect_bool("direct-F: paused", get_tree().paused, true)
+	_expect_bool("direct-F: boss_result_shown true", RunState.boss_result_shown, true)
+	_expect_int("direct-F: group 4 marked seen by delivery", RunState.guide_group_seen, 4)
+	_expect_bool("direct-F: unread false", RunState.has_unread_guide_content(), false)
+	_expect_bool("direct-F: marker hidden", bool(npc.call("is_marker_visible")), false)
+	_expect_bool("direct-F: bubble hidden", bool(npc.call("is_bubble_visible")), false)
+	_expect_int("direct-F: boss_core removed", RunState.get_item_count("boss_core"), 0)
+	_expect_int("direct-F: gold unchanged", RunState.gold, 0)
+	_expect_str("direct-F: no coin toast", _toast_text(), "")
+	_expect_str("direct-F: result title", title.text, "通关！")
+	_expect_str("direct-F: result time 00:55", time_label.text, "用时：00:55")
+	_expect_str("direct-F: result rating S", rating_label.text, "评级：S")
+	_result.call("_unhandled_input", _action_event("ui_cancel"))
+	await _cleanup([npc, player, boss_plot])
+	_result.call("close")
+	_reset_state(false, true)
+
+	# ⑤ DevTools --guide-group=4 调试路径：只置标记，不生成核心；E 不再足以结算
+	_reset_state(true, true)
+	RunState.guide_met = true
+	if devtools != null:
+		devtools.call("_apply_guide_group", 4)
+	_expect_bool("guide-group=4 debug: boss_defeated true", RunState.boss_defeated, true)
+	_expect_bool("guide-group=4 debug: boss_result_shown false", RunState.boss_result_shown, false)
+	_expect_bool("guide-group=4 debug: no boss_core item granted", RunState.get_item_count("boss_core") == 0, true)
+	_expect_int("guide-group=4 debug: no boss_core pickup spawned", _boss_core_pickups().size(), 0)
+	player = _new_player_stub(Vector3(0, 0, 1.5)) as Node3D
+	npc = _new_npc(false, 0.75)
+	await get_tree().process_frame
+	npc.call("refresh_state")
+	npc.call("refresh_state")
+	_expect_bool("guide-group=4 debug: marker visible", bool(npc.call("is_marker_visible")), true)
+	npc.call("interact", player)
+	_expect_bool("guide-group=4 debug: E shows bubble", bool(npc.call("is_bubble_visible")), true)
+	_expect_str("guide-group=4 debug: hint continue", _bubble.get_hint_text(), HINT_CONTINUE_TEXT)
+	_expect_bool("guide-group=4 debug: result hidden after first E", _result.visible, false)
+	npc.call("interact", player)
+	npc.call("interact", player)
+	_expect_bool("guide-group=4 debug: E never settles", _result.visible, false)
+	_expect_bool("guide-group=4 debug: boss_result_shown stays false", RunState.boss_result_shown, false)
+	_expect_bool("guide-group=4 debug: tree stays unpaused", get_tree().paused, false)
+	_expect_bool("guide-group=4 debug: unread stays true", RunState.has_unread_guide_content(), true)
+	await _cleanup([npc, player])
+	_reset_state(false, true)
+
+	# ⑥ 死亡仍即时失败面板（不因延迟结算改动）；失败面板不能 ESC 关闭
 	RunState.reset_run()
 	RunState.guide_met = true
 	get_tree().paused = false
@@ -2432,8 +2672,7 @@ func _test_phase4_flow() -> void:
 	RunState.reset_health()
 	RunState.guide_met = true
 
-	# ⑤ DevTools --result 直开路径保留（模拟 --result 第 18 帧分支）
-	var devtools := get_node_or_null("/root/DevTools")
+	# ⑦ DevTools --result 直开路径保留（模拟 --result 第 18 帧分支）
 	_expect_bool("devtools exists for --result check", devtools != null, true)
 	if devtools != null:
 		var saved_show := bool(devtools.get("_show_result"))
@@ -2455,9 +2694,10 @@ func _test_phase4_flow() -> void:
 		devtools.set("_show_result", saved_show)
 		devtools.set("_frame_count", saved_frame)
 		devtools.set("_capture_frame", saved_capture)
+	if RunState.mushroom_delivered.is_connected(_on_mushroom_signal):
+		RunState.mushroom_delivered.disconnect(_on_mushroom_signal)
 	_reset_state(false, true)
 	_expect_bool("phase4 tests leave result hidden", _result.visible, false)
-
 
 # ================================================================ 5a) 回归：蘑菇提示 / InputMap / 旧 API / HUD
 
@@ -2848,6 +3088,15 @@ func _toast_text() -> String:
 	return str(_hud.get_node("Root/Toast").text)
 
 
+## D-026：当前场景里 boss_core 的 ItemPickup（通常应为 0 或 1 个）
+func _boss_core_pickups() -> Array:
+	var found: Array = []
+	for pickup in get_tree().get_nodes_in_group("item_pickups"):
+		if pickup != null and pickup.has_method("get_item_id") and str(pickup.call("get_item_id")) == BOSS_CORE_ITEM_ID:
+			found.append(pickup)
+	return found
+
+
 func _join(parts: Array) -> String:
 	var out: Array[String] = []
 	for part in parts:
@@ -3002,7 +3251,7 @@ func _unique_strings(items: Array) -> Array[String]:
 
 
 ## 扫描文件字典：返回 "path:line: [命中] 行内容" 列表；.gd 可 strip_comments（只查非注释代码行）；
-## allow_history 仅用于现行文档（整行含 D-025/历史标注等才豁免）。
+## allow_history 仅用于现行文档（整行含 D-025/D-026/历史标注等才豁免）。
 func _scan_files(files: Dictionary, literals: Array, tokens: Array, strip_comments: bool, allow_history: bool) -> Array[String]:
 	var offenders: Array[String] = []
 	var paths := files.keys()

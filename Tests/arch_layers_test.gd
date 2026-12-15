@@ -9,6 +9,8 @@ extends Node
 ## 单独用「非实体 UI 守卫」检查（CanvasLayer / 纯 Label 无按钮 / mouse_filter=IGNORE / 无 dialogue_panel 组）。
 ## D-025：Tab 物品栏/InventoryPanel 全删；阿豆 F 改为直接交付（secondary_interact；旧 deliver() 已删）；
 ## 核心/蘑菇/掉落物统一为 E 拾取。本测试只做结构/静态契约（拾取行为在 m5_inventory/m3_economy 等覆盖）。
+## D-026：蘑菇/基础核心/强化核心/霸主核心模型替换、ViewModel 全 15 item_id 配置、HUD/ItemIcon3D 15 配置、
+## GuideNPC 霸主核心 F 交付结算分支与 boss_result_shown 闸门契约。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -20,6 +22,8 @@ const GUIDE_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
 const SPEECH_BUBBLE_SCENE := preload("res://Scenes/UI/SpeechBubble.tscn")
 const COREPICKUP_SCENE := preload("res://Scenes/Props/CorePickup.tscn")
 const ITEMPICKUP_SCENE := preload("res://Scenes/Props/ItemPickup.tscn")
+const PLAYER_SCENE := preload("res://Scenes/Player/Player.tscn")
+const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
 
 var _failed: bool = false
 
@@ -41,6 +45,7 @@ func _ready() -> void:
 	_check_speech_bubble_contract(SPEECH_BUBBLE_SCENE)
 	_check_inventory_panel_removed()
 	_check_visual_orientation()
+	_check_d026_contracts()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -126,6 +131,8 @@ func _check_boss_plot_contract(scene: PackedScene) -> void:
 	var plot_script := plot.get_script() as GDScript
 	var constants: Dictionary = plot_script.get_script_constant_map() if plot_script != null else {}
 	_expect(is_equal_approx(float(constants.get("EMERGE_DELAY", 0.0)), 5.0), "BossPlot EMERGE_DELAY=5.0s（破土等待数值不变）")
+	_expect(str(constants.get("BOSS_DEFEATED_TOAST", "")) == "霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付", "BossPlot 击败 toast 逐字（D-026）")
+	_expect(str(constants.get("BOSS_CORE_ITEM_ID", "")) == "boss_core", "BossPlot 掉落物 item_id = boss_core（第 15 个物品）")
 	for method_name in ["plant_boss_seed", "feed_elite_core", "water_crop", "fertilize_crop", "get_prompt", "interact", "on_boss_defeated", "debug_advance_ritual"]:
 		_expect(plot.has_method(method_name), "BossPlot 提供方法 " + method_name + "()")
 	_expect(str(plot.call("get_prompt", null)) == "霸主南瓜地：选中霸主种子按左键种下", "BossPlot 空地提示逐字（左键种下，不再按 E）")
@@ -141,6 +148,7 @@ func _check_boss_plot_contract(scene: PackedScene) -> void:
 		not interact_body.contains("_ritual") and not interact_body.contains("remove_item_at") and not interact_body.contains("add_item"),
 		"BossPlot.interact(E) 只提示，不改 _ritual、不消耗物品"
 	)
+	_expect(source.contains("_boss_core_spawned") and source.contains("_spawn_boss_core_pickup") and source.contains("ITEM_PICKUP_SCENE"), "BossPlot 击败只生成 1 个 boss_core ItemPickup（_boss_core_spawned 幂等守卫）")
 	plot.queue_free()
 
 
@@ -179,6 +187,16 @@ func _check_mushroom_contract(scene: PackedScene) -> void:
 		str(mushroom.call("get_prompt", null)) == "按 E 拾取 蘑菇（价值 20 金）",
 		"Mushroom.tscn 拾取提示逐字：按 E 拾取 蘑菇（价值 20 金）（实际 \"%s\"）" % str(mushroom.call("get_prompt", null))
 	)
+	# D-026：旧程序化 Stem/Cap 占位不再是正常外观；Visual 运行时加载 Mushrooms.glb（AABB 归一）
+	_expect(mushroom.get_node_or_null("Visual/Stem") == null and mushroom.get_node_or_null("Visual/Cap") == null, "Mushroom.tscn 不再内置旧 Stem/Cap 占位节点")
+	if visual != null:
+		_expect(visual.get_node_or_null("Model") != null, "Mushroom Visual 运行时载入 Model 枢轴")
+	_expect(str(mushroom.call("get_visual_mode")) == "model", "Mushroom 正常环境显示新模型（visual_mode=model）")
+	_expect(str(mushroom.call("get_model_path")) == "res://Assets/Models/Items/Mushroom/Mushrooms.glb", "Mushroom 模型路径 = Mushrooms.glb")
+	_expect(not bool(mushroom.call("is_visual_fallback")), "Mushroom 正常环境不走 fallback")
+	var mushroom_source := FileAccess.get_file_as_string("res://Scripts/world/Mushroom.gd")
+	_expect(mushroom_source.contains("_try_load_model") and mushroom_source.contains("_build_fallback_visual") and mushroom_source.contains("_attach_normalized"), "Mushroom.gd 具备模型加载/AABB 归一/程序化回退安全路径")
+	_expect(not FileAccess.get_file_as_string("res://Scenes/Props/Mushroom.tscn").contains("Stem") and not FileAccess.get_file_as_string("res://Scenes/Props/Mushroom.tscn").contains("Mesh_cap"), "Mushroom.tscn 源文件已移除旧占位网格/节点")
 	mushroom.queue_free()
 
 
@@ -210,8 +228,20 @@ func _check_core_pickup_contract(scene: PackedScene) -> void:
 		"CorePickup 强化核心拾取提示逐字（实际 \"%s\"）" % str(elite.call("get_prompt", null))
 	)
 	_expect(elite.is_in_group("cores") and elite.is_in_group("interactables"), "CorePickup 强化核心同样加入 cores/interactables 组")
+	# D-026：Visual 新模型（Gem / GemGreen），旧青/橙金球只作为缺失回退；强化视觉约 1.3×
+	_expect(core.get_node_or_null("Mesh") == null and core.get_node_or_null("Visual") != null, "CorePickup 场景改为 Visual 节点（旧 Mesh 占位移除）")
+	_expect(str(core.call("get_visual_mode")) == "model" and str(core.call("get_model_path")) == "res://Assets/Models/Items/BaseCore/Gem.glb", "CorePickup 基础核心加载 Gem.glb")
+	_expect(str(elite.call("get_visual_mode")) == "model" and str(elite.call("get_model_path")) == "res://Assets/Models/Items/EliteCore/GemGreen.glb", "CorePickup 强化核心加载 GemGreen.glb")
+	_expect(not bool(core.call("is_visual_fallback")) and not bool(elite.call("is_visual_fallback")), "CorePickup 正常环境不走旧发光球回退")
+	var core_script := core.get_script() as GDScript
+	var core_consts: Dictionary = core_script.get_script_constant_map() if core_script != null else {}
+	_expect(is_equal_approx(float(core_consts.get("ELITE_SCALE", 0.0)), 1.3), "CorePickup ELITE_SCALE=1.3（0.32→0.416，视觉约 1.3×）")
+	_expect(is_equal_approx(float(core_consts.get("TARGET_SIZE_NORMAL", 0.0)) * float(core_consts.get("ELITE_SCALE", 0.0)), float(core_consts.get("TARGET_SIZE_ELITE", -1.0))), "CorePickup 强化目标尺寸 = 基础 × ELITE_SCALE")
+	_expect(ResourceLoader.exists("res://Assets/Models/Items/BaseCore/Gem.glb") and ResourceLoader.exists("res://Assets/Models/Items/EliteCore/GemGreen.glb"), "CorePickup 两件新核心模型文件存在")
 	# 静态守卫：删除自动吸附/自动入包（无 ATTACT/PICKUP 半径常数；_physics_process 只旋转视觉；只有 interact 才入栏/销毁）
 	var source := FileAccess.get_file_as_string("res://Scripts/world/CorePickup.gd")
+	_expect(source.contains("_try_load_model") and source.contains("_build_fallback_visual") and source.contains("_attach_normalized"), "CorePickup.gd 具备新模型加载/归一/旧球回退路径")
+	_expect(not _function_body(source, "_apply_kind_visual").contains("material_override"), "CorePickup 新模型不强行 material_override 旧颜色")
 	_expect(not source.contains("ATTRACT_RADIUS") and not source.contains("PICKUP_RADIUS"), "CorePickup.gd 已删除自动吸附常数 ATTRACT_RADIUS/PICKUP_RADIUS")
 	var physics_body := _function_body(source, "_physics_process")
 	_expect(
@@ -257,8 +287,58 @@ func _check_item_pickup_contract(scene: PackedScene) -> void:
 		str(pickup.call("get_prompt", null)) == "按 E 拾取 手枪",
 		"ItemPickup 非价值物品提示逐字（不含价值；实际 \"%s\"）" % str(pickup.call("get_prompt", null))
 	)
+	# D-026：15 个 item_id 全部有非空 GLB 视觉；4 个新模型路径/符号/尺寸配置；霸主核心 value/ammo=-1
+	var ip_script := pickup.get_script() as GDScript
+	var ip_consts: Dictionary = ip_script.get_script_constant_map() if ip_script != null else {}
+	var ip_configs: Dictionary = ip_consts.get("VISUAL_CONFIGS", {})
+	_expect_int("ItemPickup VISUAL_CONFIGS has 15 items", ip_configs.size(), 15)
+	var ip_new_paths := {
+		"mushroom": "res://Assets/Models/Items/Mushroom/Mushrooms.glb",
+		"base_core": "res://Assets/Models/Items/BaseCore/Gem.glb",
+		"elite_core": "res://Assets/Models/Items/EliteCore/GemGreen.glb",
+		"boss_core": "res://Assets/Models/Items/BossCore/Jewel.glb",
+	}
+	var ip_missing: Array[String] = []
+	var ip_empty_paths: Array[String] = []
+	var ip_builtin_keys: Array[String] = []
+	for item_id in RunState.ITEM_NAMES.keys():
+		var cfg: Dictionary = ip_configs.get(item_id, {})
+		if cfg.is_empty():
+			ip_missing.append(str(item_id))
+			continue
+		if str(cfg.get("path", "")).is_empty():
+			ip_empty_paths.append(str(item_id))
+		if cfg.has("builtin"):
+			ip_builtin_keys.append(str(item_id))
+		_expect_bool("ItemPickup model path exists for " + str(item_id), ResourceLoader.exists(str(cfg.get("path", ""))), true)
+	_expect_bool("ItemPickup VISUAL_CONFIGS covers all 15 items (missing %s)" % str(ip_missing), ip_missing.is_empty(), true)
+	_expect_bool("ItemPickup has no empty visual paths (empty %s)" % str(ip_empty_paths), ip_empty_paths.is_empty(), true)
+	_expect_bool("ItemPickup dropped builtin config keys (found %s)" % str(ip_builtin_keys), ip_builtin_keys.is_empty(), true)
+	for new_id in ip_new_paths.keys():
+		var new_cfg: Dictionary = ip_configs.get(new_id, {})
+		_expect_str("ItemPickup %s model path" % str(new_id), str(new_cfg.get("path", "")), str(ip_new_paths[new_id]))
+		_expect_bool("ItemPickup %s symbol non-empty" % str(new_id), not str(new_cfg.get("symbol", "")).is_empty(), true)
+		_expect_bool("ItemPickup %s size > 0" % str(new_id), float(new_cfg.get("size", 0.0)) > 0.0, true)
+	_expect_bool("ItemPickup boss_core symbol 霸核", str((ip_configs.get("boss_core", {}) as Dictionary).get("symbol", "")) == "霸核", true)
+	var ip_base_size := float((ip_configs.get("base_core", {}) as Dictionary).get("size", 0.0))
+	var ip_elite_size := float((ip_configs.get("elite_core", {}) as Dictionary).get("size", 0.0))
+	_expect_bool("ItemPickup elite_core visually 1.2–1.35× base_core (%.2f)" % (ip_elite_size / maxf(ip_base_size, 0.001)), ip_base_size > 0.0 and ip_elite_size / ip_base_size >= 1.2 and ip_elite_size / ip_base_size <= 1.35, true)
+	pickup.call("setup", {"item_id": "boss_core", "name": "霸主核心", "value": -1, "ammo": -1})
+	_expect_str("ItemPickup boss_core prompt exact", str(pickup.call("get_prompt", null)), "按 E 拾取 霸主核心")
+	_expect_int("ItemPickup boss_core stores value -1", int(pickup.call("get_value")), -1)
+	_expect_int("ItemPickup boss_core stores ammo -1", int(pickup.call("get_ammo")), -1)
+	_expect_str("ItemPickup boss_core visual mode model", str(pickup.call("get_visual_mode")), "model")
+	var boss_pickup_model := pickup.get_node_or_null("Visual/Model")
+	_expect_bool("ItemPickup boss_core loads Jewel", boss_pickup_model != null and boss_pickup_model.get_child_count() > 0 and str(boss_pickup_model.get_child(0).name).contains("Jewel"), true)
+	var unknown_pickup := scene.instantiate() as Node3D
+	add_child(unknown_pickup)
+	unknown_pickup.call("setup", {"item_id": "not_a_real_item", "name": "?", "value": -1, "ammo": -1})
+	_expect_str("ItemPickup unknown item falls back safely", str(unknown_pickup.call("get_visual_mode")), "fallback")
+	_expect_bool("ItemPickup unknown item is_visual_fallback", bool(unknown_pickup.call("is_visual_fallback")), true)
+	unknown_pickup.queue_free()
 	# 静态守卫：无自动吸附常数/逻辑；E 交互才入栏并销毁；暂停不响应；不创建碰撞/物理体
 	var source := FileAccess.get_file_as_string("res://Scripts/world/ItemPickup.gd")
+	_expect(not source.contains("_build_builtin") and not source.contains("_build_core_model") and not source.contains("_build_mushroom_model") and not source.contains("\"builtin\""), "ItemPickup.gd 已移除蘑菇/核心内置造型正常路径")
 	_expect(not source.contains("ATTRACT_RADIUS") and not source.contains("PICKUP_RADIUS"), "ItemPickup.gd 无自动吸附常数")
 	_expect(source.contains("func interact(") and _function_body(source, "interact").contains("add_item") and _function_body(source, "interact").contains("queue_free"), "ItemPickup.interact(E) 才入栏并销毁")
 	_expect(_function_body(source, "interact").contains("paused"), "ItemPickup.interact 在暂停时不响应")
@@ -294,11 +374,19 @@ func _check_guide_contract(scene: PackedScene) -> void:
 	_expect(str(guide_consts.get("PROMPT_NORMAL", "")) == "按 E 与%s对话 · 按 F 交付选中物品", "GuideNPC.PROMPT_NORMAL 逐字：按 E 与%s对话 · 按 F 交付选中物品")
 	_expect(str(guide_consts.get("PROMPT_CONTINUE", "")) == "按 E 继续 · 按 F 交付选中物品", "GuideNPC.PROMPT_CONTINUE 逐字：按 E 继续 · 按 F 交付选中物品")
 	_expect(str(guide_consts.get("PROMPT_SETTLE", "")) == "按 E 结算 · 按 F 交付选中物品", "GuideNPC.PROMPT_SETTLE 逐字：按 E 结算 · 按 F 交付选中物品")
+	_expect(str(guide_consts.get("DELIVER_NOT_DELIVERABLE_TOAST", "")) == "%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）", "GuideNPC 不可交付列表含霸主核心（D-026）")
+	_expect(str(guide_consts.get("RESULT_PANEL_MISSING_TOAST", "")) == "结算面板未加载（场景缺少 ResultPanel）", "GuideNPC 结算面板缺失 toast 逐字")
+	_expect(str(guide_consts.get("BOSS_CORE_ID", "")) == "boss_core", "GuideNPC 霸主核心分支常量 boss_core")
 	# D-025 静态守卫：无 InventoryPanel/旧交付面板引用；阻挡面板只认 shop_panel/result_panel；组 0→1 由蘑菇交付信号驱动
 	var guide_source := FileAccess.get_file_as_string("res://Scripts/world/GuideNPC.gd")
 	_expect(not guide_source.contains("InventoryPanel") and not guide_source.contains("inventory_panel"), "GuideNPC.gd 不再引用 InventoryPanel/inventory_panel")
 	_expect(not guide_source.contains("open_deliver") and not guide_source.contains("func deliver("), "GuideNPC.gd 不再有旧交付面板入口 open_deliver()/deliver()")
 	_expect(guide_source.contains("mushroom_delivered"), "GuideNPC 组 0→1 自动显示监听 RunState.mushroom_delivered")
+	var secondary_body := _function_body(guide_source, "secondary_interact")
+	_expect(secondary_body.contains("RunState.get_selected_item_id() == BOSS_CORE_ID") and secondary_body.contains("RunState.remove_item_at") and secondary_body.contains("RunState.mark_guide_group_seen(4)") and secondary_body.contains("result_panel.call(\"open\")"), "GuideNPC.secondary_interact 含霸主核心交付→结算分支")
+	_expect(secondary_body.find("RunState.get_selected_item_id() == BOSS_CORE_ID") < secondary_body.find("RunState.deliver_selected_item()"), "GuideNPC 霸主核心分支先于金币交付判断")
+	_expect(secondary_body.find("RESULT_PANEL_MISSING_TOAST") < secondary_body.find("RunState.remove_item_at"), "GuideNPC ResultPanel 缺失时先 toast、不消耗核心")
+	_expect(_function_body(guide_source, "interact").contains("RunState.boss_result_shown") and _function_body(guide_source, "_current_hint").contains("RunState.boss_result_shown"), "GuideNPC E 开结算与组 4 提示均以 boss_result_shown 为闸门")
 	var blocking_body := _function_body(guide_source, "_blocking_panel_open")
 	_expect(
 		blocking_body.contains("shop_panel") and blocking_body.contains("result_panel") and not blocking_body.contains("inventory"),
@@ -460,6 +548,108 @@ func _check_visual_orientation() -> void:
 	boss.queue_free()
 
 
+## D-026：ViewModel 扩展到全部 15 个 item_id（模型路径/朝向/缩放/位置配置 + 实际切换 + 纯视觉守卫）；
+## ItemIcon3D 15 配置与 HUD boss_core 3D 图标接线。
+func _check_d026_contracts() -> void:
+	var vm_script := load("res://Scripts/player/ViewModel.gd") as GDScript
+	var vm_consts: Dictionary = vm_script.get_script_constant_map() if vm_script != null else {}
+	var models: Dictionary = vm_consts.get("TOOL_MODELS", {})
+	var expected_paths := {
+		"pitchfork": "res://Assets/Models/Weapons/Pitchfork/Pitchfork.glb",
+		"watering_can": "res://Assets/Models/Weapons/WateringCan/WaterCan.glb",
+		"pistol": "res://Assets/Models/Weapons/Pistol/Pistol.glb",
+		"rifle": "res://Assets/Models/Weapons/AssaultRifle/Assault_Rifle.glb",
+		"carrot_seed": "res://Assets/Models/Crops/Carrot/Carrot.glb",
+		"pumpkin_seed": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
+		"boss_seed": "res://Assets/Models/Boss/Pumpkin/Pumpkin.glb",
+		"carrot": "res://Assets/Models/Crops/Carrot/Carrot.glb",
+		"pumpkin": "res://Assets/Models/Crops/Pumpkin/Pumpkin.glb",
+		"mushroom": "res://Assets/Models/Items/Mushroom/Mushrooms.glb",
+		"base_core": "res://Assets/Models/Items/BaseCore/Gem.glb",
+		"elite_core": "res://Assets/Models/Items/EliteCore/GemGreen.glb",
+		"boss_core": "res://Assets/Models/Items/BossCore/Jewel.glb",
+		"fertilizer": "res://Assets/Models/Items/Fertilizer/FertilizerBag.glb",
+		"medkit": "res://Assets/Models/Items/Medkit/FirstAidKit.glb",
+	}
+	_expect_int("ViewModel TOOL_MODELS has 15 item ids", models.size(), 15)
+	var vm_missing: Array[String] = []
+	for item_id in RunState.ITEM_NAMES.keys():
+		var cfg: Dictionary = models.get(item_id, {})
+		if cfg.is_empty():
+			vm_missing.append(str(item_id))
+			continue
+		_expect_str("ViewModel %s model path" % str(item_id), str(cfg.get("path", "")), str(expected_paths.get(item_id, "?")))
+		_expect_bool("ViewModel %s model file exists" % str(item_id), ResourceLoader.exists(str(cfg.get("path", ""))), true)
+		if RunState.TOOL_ITEM_IDS.has(item_id):
+			_expect_bool("ViewModel tool %s keeps recoil key" % str(item_id), cfg.has("recoil") and cfg.has("scale"), true)
+		else:
+			for field in ["scale", "normalize", "yaw", "pitch", "roll", "center", "target_center", "offset", "recoil"]:
+				_expect_bool("ViewModel non-tool %s has field %s" % [str(item_id), str(field)], cfg.has(field), true)
+			_expect_bool("ViewModel non-tool %s uses center placement" % str(item_id), bool(cfg.get("center", false)), true)
+			_expect_bool("ViewModel non-tool %s recoil=false" % str(item_id), bool(cfg.get("recoil", true)), false)
+			_expect_bool("ViewModel non-tool %s normalize target > 0" % str(item_id), float(cfg.get("normalize", 0.0)) > 0.0, true)
+	_expect_bool("ViewModel TOOL_MODELS covers all 15 items (missing %s)" % str(vm_missing), vm_missing.is_empty(), true)
+	var vm_source := FileAccess.get_file_as_string("res://Scripts/player/ViewModel.gd")
+	_expect_bool("ViewModel is read-only pure visual", vm_source.contains("RunState.get_selected_item_id()") and not vm_source.contains("RunState.add_item") and not vm_source.contains("RunState.remove_item") and not vm_source.contains("RunState.select_slot") and not vm_source.contains("RunState.deliver_selected_item") and not vm_source.contains("RunState.buy_item") and not vm_source.contains("tool_used.emit"), true)
+
+	# 实际切换：每个 item_id 都显示对应模型；挂点下同时只有 1 个模型；空槽/未知隐藏
+	var player := PLAYER_SCENE.instantiate() as Node3D
+	add_child(player)
+	var vm: Node = player.get_node("Head/Camera3D/ViewModel")
+	var mount: Node = vm.get_node("Mount")
+	var switch_failures: Array[String] = []
+	for item_id in RunState.ITEM_NAMES.keys():
+		RunState.reset_run()
+		RunState.add_item(str(item_id))
+		RunState.select_slot(0)
+		vm.call("_process", 0.0)
+		var shown_model := vm.call("get_displayed_model") as Node3D
+		var cfg: Dictionary = models.get(str(item_id), {})
+		var shows_ok := str(vm.call("get_current_item_id")) == str(item_id) and bool(vm.call("is_model_visible")) and shown_model != null and shown_model.get_parent() == mount and mount.get_child_count() == 1 and shown_model.find_children("*", "MeshInstance3D", true, false).size() > 0 and bool(vm.call("is_recoil_enabled")) == bool(cfg.get("recoil", false))
+		if not shows_ok:
+			switch_failures.append(str(item_id))
+	_expect_bool("ViewModel displays exactly one model for all 15 item ids (failed: %s)" % str(switch_failures), switch_failures.is_empty(), true)
+	RunState.reset_run()
+	vm.call("_process", 0.0)
+	_expect_bool("ViewModel hides on empty selection", vm.call("get_displayed_model") == null and mount.get_child_count() == 0 and not bool(vm.call("is_model_visible")), true)
+	vm.call("_switch_tool", "not_a_real_item")
+	_expect_bool("ViewModel hides on unknown item", vm.call("get_displayed_model") == null and mount.get_child_count() == 0 and not bool(vm.call("is_model_visible")), true)
+	_expect_bool("ViewModel unknown config empty", (vm.call("get_config", "not_a_real_item") as Dictionary).is_empty(), true)
+	player.queue_free()
+
+	# ItemIcon3D 15 配置：4 个新模型路径/符号，全部非空路径存在
+	var icon_script := load("res://Scripts/ui/ItemIcon3D.gd") as GDScript
+	var icon_consts: Dictionary = icon_script.get_script_constant_map() if icon_script != null else {}
+	var icon_configs: Dictionary = icon_consts.get("ITEM_CONFIGS", {})
+	_expect_int("ItemIcon3D ITEM_CONFIGS has 15 item ids", icon_configs.size(), 15)
+	var icon_missing: Array[String] = []
+	for new_id in ["mushroom", "base_core", "elite_core", "boss_core"]:
+		var cfg: Dictionary = icon_configs.get(new_id, {})
+		if cfg.is_empty() or str(cfg.get("path", "")) != str(expected_paths[new_id]):
+			icon_missing.append(str(new_id))
+		_expect_bool("ItemIcon3D %s path exists" % str(new_id), ResourceLoader.exists(str(cfg.get("path", ""))), true)
+	_expect_bool("ItemIcon3D brand-new 4 model paths match expected (bad: %s)" % str(icon_missing), icon_missing.is_empty(), true)
+	_expect_bool("ItemIcon3D mushroom/base_core/elite_core/boss_core symbols preserved", str((icon_configs.get("mushroom", {}) as Dictionary).get("symbol", "")) == "菇" and str((icon_configs.get("base_core", {}) as Dictionary).get("symbol", "")) == "核" and str((icon_configs.get("elite_core", {}) as Dictionary).get("symbol", "")) == "强" and str((icon_configs.get("boss_core", {}) as Dictionary).get("symbol", "")) == "霸核", true)
+
+	# HUD 接线：layer 10 + 5 槽 + 霸主核心 3D 图标（Jewel，不 fallback）
+	var hud := HUD_SCENE.instantiate() as CanvasLayer
+	add_child(hud)
+	RunState.reset_run()
+	_expect_bool("HUD layer 10 preserved", hud.layer == 10, true)
+	_expect_bool("HUD 5 slot panels preserved", hud.get_node_or_null("Root/ItemBar/ItemSlot1") != null and hud.get_node_or_null("Root/ItemBar/ItemSlot5") != null, true)
+	_expect_int("HUD add boss_core slot 0", RunState.add_item("boss_core"), 0)
+	var boss_icon := hud.get_node_or_null("Root/ItemBar/ItemSlot1/Icon")
+	_expect_bool("HUD creates 3D boss_core icon", boss_icon != null, true)
+	if boss_icon != null:
+		_expect_str("HUD boss_core icon item id", str(boss_icon.call("get_item_id")), "boss_core")
+		_expect_bool("HUD boss_core icon not fallback", bool(boss_icon.call("is_fallback")), false)
+		_expect_str("HUD boss_core icon model path", str(boss_icon.call("get_model_path")), "res://Assets/Models/Items/BossCore/Jewel.glb")
+		_expect_int("HUD boss_core icon one SubViewport", boss_icon.find_children("*", "SubViewport", true, false).size(), 1)
+	_expect_int("HUD one boss_core icon uses exactly one SubViewport", hud.find_children("*", "SubViewport", true, false).size(), 1)
+	hud.queue_free()
+	RunState.reset_run()
+
+
 func _has_collision(node: Node) -> bool:
 	if node == null:
 		return false
@@ -501,3 +691,15 @@ func _expect(condition: bool, label: String) -> void:
 	if not condition:
 		_failed = true
 	print("[arch_layers_test] %s %s" % ["OK  " if condition else "FAIL", label])
+
+
+func _expect_bool(label: String, actual: bool, expected: bool) -> void:
+	_expect(actual == expected, "%s: %s (expected %s)" % [label, str(actual), str(expected)])
+
+
+func _expect_int(label: String, actual: int, expected: int) -> void:
+	_expect(actual == expected, "%s: %d (expected %d)" % [label, actual, expected])
+
+
+func _expect_str(label: String, actual: String, expected: String) -> void:
+	_expect(actual == expected, "%s: %s (expected %s)" % [label, actual, expected])

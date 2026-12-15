@@ -1,5 +1,5 @@
 extends Node
-## M4-S3 通关结算回归测试（D-023：open() 置 boss_result_shown；ESC 后可重复 open；失败不置；reset 清标记）
+## M4-S3 通关结算回归测试（D-023/D-026：open() 置 boss_result_shown；ESC 后可重复 open；失败不置；reset 清标记）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m4_result_test.tscn -Frames 300 -NoImport
@@ -7,6 +7,8 @@ extends Node
 ## 覆盖：评级阈值（S≤6:00 / A≤8:00 / B≤12:00 / C）、通关面板打开（暂停/停表/文案/置 boss_result_shown/
 ## 阶段 4「!」熄灭）、ESC 关闭后再次 open() 仍可用（可重复结算）、open_failure() 不置 boss_result_shown 且
 ## 不可 ESC 关闭、reset_run 清 boss_* 标记并保留 guide_met/guide_auto_shown、关闭恢复。
+## D-026：正常通关由 GuideNPC 在 F 交付霸主核心后立即调用 open()（本测试仍直接验证 open() 语义/可重复）；
+## reset_run 清 boss_core 等全部单局数据。
 ## D-025：reset_run 还会清空 5 格物品栏/选中槽/金币/HP/计时并恢复 run_active；面板打开/关闭不改动物品栏
 ## （武器就是物品栏里的选中物品，通关流程不再有 owned_tools 等旧字段）。
 
@@ -44,7 +46,7 @@ func _test_rating() -> void:
 	_expect_str("rating 15:00 -> C", RunState.compute_rating(), "C")
 
 
-## D-023：通关结算由阿豆处第二次按 E 调 open()；成功打开即置 boss_result_shown（「!」熄灭）
+## D-023/D-026：open() 由阿豆处 F 交付霸主核心（或调试路径）调用；成功打开即置 boss_result_shown（「!」熄灭）
 func _test_panel_open_sets_flag() -> void:
 	RunState.reset_run()
 	RunState.guide_met = true
@@ -151,6 +153,7 @@ func _test_reset_clears_flag() -> void:
 	RunState.add_item("pistol")
 	RunState.add_item("carrot_seed")
 	RunState.add_item("fertilizer")
+	RunState.add_item("boss_core")
 	RunState.select_slot(2)
 	RunState.guide_met = true
 	RunState.guide_auto_shown = true
@@ -164,6 +167,7 @@ func _test_reset_clears_flag() -> void:
 	_expect_bool("pre-reset: phase4 unread off (result shown)", RunState.has_unread_guide_content(), false)
 	_expect_int("pre-reset: selected slot 2", RunState.get_selected_slot(), 2)
 	_expect_bool("pre-reset: inventory not empty", RunState.has_free_slot(), true)
+	_expect_int("pre-reset: boss_core held", RunState.get_item_count("boss_core"), 1)
 
 	RunState.reset_run()
 	_expect_bool("reset clears boss_defeated", RunState.boss_defeated, false)
@@ -184,6 +188,7 @@ func _test_reset_clears_flag() -> void:
 	_expect_int("reset clears pistol", RunState.get_item_count("pistol"), 0)
 	_expect_int("reset clears carrot_seed", RunState.get_item_count("carrot_seed"), 0)
 	_expect_int("reset clears fertilizer", RunState.get_item_count("fertilizer"), 0)
+	_expect_int("reset clears boss_core", RunState.get_item_count("boss_core"), 0)
 
 
 func _all_slots_empty() -> bool:

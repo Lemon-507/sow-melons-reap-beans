@@ -11,8 +11,9 @@ extends Node
 ## - E（Plot.interact）绝不推进仪式、不消耗；空地/已种下/待投喂三种阶段都验证。
 ## - 顺序/阶段文案：未浇水先施肥、未施肥先投喂、重复浇水、空场地浇水、未选对物品。
 ## - 5s 破土（4.9s 不出、再 0.2s 破土）；BOSS HP 3000；击败后地块复位。
-## - D-023（保留）：击败后**不打开 ResultPanel**（不暂停）、boss_defeated=true、run_active=false（停表）、
-##   boss_result_shown 仍为 false、阶段 4 的「!」亮、toast 提示回阿豆；第二次按 E 打开结算留给 m5_tutorial_test。
+## - D-026：击败后**不打开 ResultPanel**（不暂停）、boss_defeated=true、run_active=false（停表）、
+##   boss_result_shown 仍为 false、阶段 4 的「!」亮、新 toast 引导拾取霸主核心并回阿豆按 F 交付；
+##   同时生成恰好 1 个 boss_core ItemPickup（value=-1/ammo=-1、不自动入包）；交付结算留给 m5_tutorial_test。
 ## 每段开始前 RunState.reset_run() 并显式设置 guide 标记/选中物品；结束恢复 paused/mouse 并清理节点。
 
 const BOSS_PLOT_SCENE := preload("res://Scenes/Props/BossPlot.tscn")
@@ -234,7 +235,23 @@ func _test_ritual_steps() -> void:
 	var defeat_toast := _toast_text()
 	_expect_contains("defeat toast: boss defeated", defeat_toast, "霸主南瓜被击败")
 	_expect_contains("defeat toast: back to guide (阿豆)", defeat_toast, "阿豆")
-	_expect_contains("defeat toast: press E to settle", defeat_toast, "按 E")
+	_expect_contains("defeat toast: pickup boss core", defeat_toast, "拾取霸主核心")
+	_expect_contains("defeat toast: press F at 阿豆", defeat_toast, "按 F 交付")
+	_expect_str("defeat toast exact (D-026)", defeat_toast, "霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付")
+	_expect_bool("defeat toast drops old E-settle wording", not defeat_toast.contains("按 E"), true)
+	# D-026：击败生成恰好 1 个霸主核心掉落物（不自动拾取、不折金币）
+	var boss_core_pickups := 0
+	var picked_boss_visual_mode := ""
+	for pickup in get_tree().get_nodes_in_group("item_pickups"):
+		if pickup != null and pickup.has_method("get_item_id") and str(pickup.call("get_item_id")) == "boss_core":
+			boss_core_pickups += 1
+			_expect_str("defeat boss_core pickup prompt", str(pickup.call("get_prompt", _player)), "按 E 拾取 霸主核心")
+			_expect_int("defeat boss_core pickup value -1", int(pickup.call("get_value")), -1)
+			_expect_int("defeat boss_core pickup ammo -1", int(pickup.call("get_ammo")), -1)
+			picked_boss_visual_mode = str(pickup.call("get_visual_mode"))
+	_expect_int("defeat spawns exactly one boss_core pickup", boss_core_pickups, 1)
+	_expect_str("defeat boss_core pickup uses Jewel model", picked_boss_visual_mode, "model")
+	_expect_int("defeat boss_core not auto-picked", RunState.get_item_count("boss_core"), 0)
 	# 阶段 4 最后一句被显示（组 4 记为已读）后「!」仍亮：boss_defeated 且尚未打开结算
 	RunState.mark_guide_group_seen()
 	_expect_int("guide group seen becomes 4", RunState.guide_group_seen, 4)
