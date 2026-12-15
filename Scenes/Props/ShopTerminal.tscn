@@ -1,13 +1,6 @@
-[gd_scene format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Scripts/world/ShopTerminal.gd" id="1_script"]
-
-[sub_resource type="StandardMaterial3D" id="Mat_shop"]
-albedo_color = Color(0.95, 0.8, 0.15, 1)
-
-[sub_resource type="BoxMesh" id="Mesh_shop"]
-material = SubResource("Mat_shop")
-size = Vector3(0.8, 2, 0.4)
 
 [sub_resource type="BoxShape3D" id="Shape_shop"]
 size = Vector3(0.8, 2, 0.4)
@@ -15,9 +8,7 @@ size = Vector3(0.8, 2, 0.4)
 [node name="ShopTerminal" type="Node3D"]
 script = ExtResource("1_script")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-mesh = SubResource("Mesh_shop")
+[node name="Visual" type="Node3D" parent="."]
 
 [node name="Body" type="StaticBody3D" parent="."]
 
