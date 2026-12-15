@@ -1,9 +1,9 @@
-# HANDOFF — 现状快照（2026-12-15，D-030 后）
+# HANDOFF — 现状快照（2026-12-15，D-031 后）
 
 > 给下一位执行 AI：先读本文件，再读 `docs/NEXT_SESSION_PROMPT.md`（可直接粘贴给新会话的完整启动上下文）。
 > 项目：Sow Melons, Reap Beans! — 作品集/求职展示用垂直切片（Godot 4.8，单关）。
 > 工作区（唯一根目录）：`D:\GameDev\sow-melons-reap-beans`；旧仓只读：`D:\GameDev\sow-melons`（tag v0.5.0，HEAD f3ac1f8）。
-> 更新：2026-12-15（D-030 后）。D-030 = Boss 招式中度重做（一阶段 冲撞↔地刺（删除拍地）、二阶段 固定循环 地刺→孢子弹幕→震地 + 转阶段 SHIFT 1.0s/强化萝卜怪 ×2、震地 3.0s 仅两座高台安全 + HUD 屏幕中间字幕、地刺按表面判定/跳跃不免疫/可上高台 + Antler 地刺美术（CC-BY 3.0）、孢子弹幕 7.5 m/s + 0.8s 扇形前摇、HUD `Root/BossWarning`、Monster 近战垂直容差、Credits 19 条）；D-029 = M5 游戏外壳（MainMenu 主场景、ESC PauseMenu、设置/操作说明/制作名单、Master/Music/SFX 音频总线与 GameSettings）+ M4 缩减关闭（光照/雾/后处理跳过）；D-028 = 用户亲手定稿 Level01 最终布局（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机朝向 180°）+ 永久取消环境套件/HDRI/新美术素材导入；D-027 = 自动售货机 `ShopTerminal` 接入 Vending Machine 美术资源（J-Toastie，CC-BY 3.0，现已提交 `e00f16e`/`b34868e`/`7bd12f8`；D-027 的 `(2,0,12)` / `-63.4°` / 2 张 `m3_d027_*` 仅历史）；当前权威口径以本文件 + `DECISIONS.md` D-030 + `README.md` 为准。D-025~D-030 既有提交均留在本地、未推送、未 force push；GitHub 推送由用户自行处理（本机认证失败）。
+> 更新：2026-12-15（D-031 后）。D-031 = 自动售货机 9 项描述改版（S01–S06、S08、S09 只改描述；S07 步枪新增价格展示 `300金且物品栏内至少有一个基础核心` 并改描述；名称/实际价格/解锁提示/顺序/购买规则不变）+ 阿豆 `GROUP_LINES` 5 组 16 句（4/5/3/3/1；组 0 扩为 4 句、组 1 扩为 5 句；组名/触发/API/气泡与阶段逻辑不变；不改玩法/机制/数值/素材/许可）；D-030 = Boss 招式中度重做（一阶段 冲撞↔地刺（删除拍地）、二阶段 固定循环 地刺→孢子弹幕→震地 + 转阶段 SHIFT 1.0s/强化萝卜怪 ×2、震地 3.0s 仅两座高台安全 + HUD 屏幕中间字幕、地刺按表面判定/跳跃不免疫/可上高台 + Antler 地刺美术（CC-BY 3.0）、孢子弹幕 7.5 m/s + 0.8s 扇形前摇、HUD `Root/BossWarning`、Monster 近战垂直容差、Credits 19 条；D-031 后已复跑探针 239×2）；D-029 = M5 游戏外壳（MainMenu 主场景、ESC PauseMenu、设置/操作说明/制作名单、Master/Music/SFX 音频总线与 GameSettings）+ M4 缩减关闭（光照/雾/后处理跳过）；D-028 = 用户亲手定稿 Level01 最终布局（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机朝向 180°）+ 永久取消环境套件/HDRI/新美术素材导入；D-027 = 自动售货机 `ShopTerminal` 接入 Vending Machine 美术资源（J-Toastie，CC-BY 3.0，现已提交 `e00f16e`/`b34868e`/`7bd12f8`；D-027 的 `(2,0,12)` / `-63.4°` / 2 张 `m3_d027_*` 仅历史）；当前权威口径以本文件 + `DECISIONS.md` D-031 + `README.md` 为准。D-025~D-031 既有提交均留在本地、未推送、未 force push；GitHub 推送由用户自行处理（本机认证失败）。
 
 ## 里程碑状态
 
@@ -14,11 +14,11 @@
 | M2 美术管线 Spike | ✅ 四件套（枪/作物 4 阶段/萝卜怪/VFX+音效）+ 三层拆分（D-008）+ 试玩修复 + 风格冻结（路线 B，ART_BIBLE） |
 | M3 资产量产 | 🚧 进行中：武器链/BOSS/普通南瓜/宇航员/飞船/医疗包/肥料/D-026 四件新素材/自动售货机 Vending Machine 已接入；D-015/017/018/019/020/021/023/024/025 均已完成；**D-026 四件新素材替换 + 全物品第一人称手持 + 霸主核心通关；D-027 自动售货机外观接入 ✅；D-028 最终布局与售货机朝向 180° + 环境套件/HDRI 永久取消 ✅** |
 | M4 Art Pass | ✅ **按缩减范围关闭（D-029）**：D-028 布局定稿保留（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机背靠飞船正面 -Z）；**光照/雾/后处理跳过（不做）**；**环境套件/HDRI 永久取消、不导入新美术素材**；只保留现有灰盒物块与已接入 Prop |
-| M5 打磨 / M6 包装 | 🚧 渐进中：D-021 阿豆、D-023 气泡/解锁、D-024 HUD 优化、D-025 5 格物品栏、D-026 霸主核心通关与 15 项全手持、D-027 自动售货机外观、D-028 最终布局、**D-029 游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单/音频总线）**、**D-030 Boss 招式中度重做（一阶段拍地→地刺、二阶段固定循环 + 震地、强化萝卜怪 ×2、孢子 7.5 m/s、Antler 地刺美术、HUD 震地字幕、Credits 19 条）**已落地；正式音乐/音效素材、NPC 动画待定；自动保留按钮以后再加；其余打磨、M6 包装、正式音频素材未开始 |
+| M5 打磨 / M6 包装 | 🚧 渐进中：D-021 阿豆、D-023 气泡/解锁、D-024 HUD 优化、D-025 5 格物品栏、D-026 霸主核心通关与 15 项全手持、D-027 自动售货机外观、D-028 最终布局、**D-029 游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单/音频总线）**、**D-030 Boss 招式中度重做（一阶段拍地→地刺、二阶段固定循环 + 震地、强化萝卜怪 ×2、孢子 7.5 m/s、Antler 地刺美术、HUD 震地字幕、Credits 19 条）**、**D-031 自动售货机 9 项新描述/步枪价格展示文本 + 阿豆 5 组 16 句（4/5/3/3/1）**已落地；正式音乐/音效素材、NPC 动画待定；自动保留按钮以后再加；其余打磨、M6 包装、正式音频素材未开始 |
 
-## 当前玩法规则（D-030 现状；D-019 数值不变）
+## 当前玩法规则（D-031 现状；D-019 数值不变）
 
-- **设定（D-023）**：货船「瓜豆号」坠毁 → 重新搜集足够多的能源才能启动飞船 → 科研计划正常进行 → 基础核心 / 南瓜 / 套种 / 强化核心 → 霸主种子不在科研计划内 → 击败霸主南瓜 → 取得霸主核心交给阿豆 → 能源够了回家。保留船名「瓜豆号」、说话人标题「阿豆 · 货船「瓜豆号」」（`TutorialDialogue.SHIP_NAME` / `get_speaker_title()`；气泡名字标只显示“阿豆”）。
+- **设定（D-023；D-031 台词更新）**：货船「瓜豆号」坠毁 → 重新搜集足够多的能源才能启动飞船 → 这个星球具有特殊环境，部分作物种下后不及时收割会变异，可从变异作物收集能源 → 基础核心 / 南瓜 / 套种 / 强化核心 → 霸主种子可能极度危险，但事到如今只能种下 → 击败霸主南瓜 → 取得霸主核心交给阿豆 → 能源够了回家。保留船名「瓜豆号」、说话人标题「阿豆 · 货船「瓜豆号」」（`TutorialDialogue.SHIP_NAME` / `get_speaker_title()`；气泡名字标只显示“阿豆”）。D-031 仅改台词文本，不改机制。
 - **命名 / 术语**：作物 = **胡萝卜** / **南瓜**；怪物 = **萝卜怪** / **强化萝卜怪**；核心 = **基础核心** / **强化核心** / **霸主核心**；自动售货机（可简称售货机）；工具 = **喷壶**；BOSS 正名 **霸主南瓜**；NPC = **阿豆**（`GUIDE_NAME`）；库存 = **物品栏**（5 格，无背包）。内部标识符 / 文件名 / 节点名 / 组名不改；旧称只留在 DECISIONS 旧条目与带 `D-025`/`D-026`/`历史标注` 的取代关系段。
 - **开局（D-025）**：0 金、HP 100、**5 格全空、selected=0、无草叉/喷壶/任何武器/种子**；初始不自带工具；草叉/喷壶在自动售货机各 20 金出售。标题 **"Sow Melons, Reap Beans!" 保留**；project/export/exe/目录名不改。
 - **键位（D-026）**：
@@ -56,7 +56,7 @@
 | `medkit` | 医疗包 | 自动售货机 30 金；左键 +50 HP（满血拒绝不消耗，成功消耗） | -1 |
 | `boss_core` | 霸主核心 | **D-026**：击败霸主南瓜后掉落 1 个，E 拾取（满 5 格失败留地、不自动拾取）；带回阿豆旁按 F 交付直接通关；**不折金币、不进自动售货机、无价值、不在金币可交付集/价值物品表**；左键只提示；丢弃/拾取保留 -1/-1 | value=-1 / ammo=-1 |
 
-- **自动售货机 9 项（顺序固定；可重复购买、不检查已拥有；不出售 boss_core）**：① 草叉 20 / ② 喷壶 20 / ③ 胡萝卜种子 20 / ④ 南瓜种子 30（基础核心解锁）/ ⑤ 霸主种子 250（强化核心解锁）/ ⑥ 手枪 150 / ⑦ 步枪 300 / ⑧ 肥料 10 / ⑨ 医疗包 30。`buy_item` 校验顺序：未知→锁定→步枪核心→金币→非步枪满格；步枪需 5 格内 1 个 `base_core` 并消耗价值最低者（同值任取；原 5 格全满也可买，消耗腾位放步枪）；非步枪满 5 格拒绝且不扣钱；成功扣钱 + 放第一个空槽 + 自动选中新槽 + emit `inventory_changed` 一次；错误原文：`未知商品`、lock_hint 原文、`需要 1 个基础核心（放在物品栏内）才能购买步枪`、`金币不足（需要 %d 金）`、`物品栏已满（5/5），无法购买（先丢弃或交付一件物品）`；成功提示 `已购买：%s`。解锁：南瓜种子←首次获得基础核心；霸主种子←首次获得强化核心；永久（卖核心不重锁；reset 重锁）。
+- **自动售货机 9 项（顺序固定；可重复购买、不检查已拥有；不出售 boss_core）**：① 草叉 20 / ② 喷壶 20 / ③ 胡萝卜种子 20 / ④ 南瓜种子 30（基础核心解锁）/ ⑤ 霸主种子 250（强化核心解锁）/ ⑥ 手枪 150 / ⑦ 步枪 300 / ⑧ 肥料 10 / ⑨ 医疗包 30。`buy_item` 校验顺序：未知→锁定→步枪核心→金币→非步枪满格；步枪需 5 格内 1 个 `base_core` 并消耗价值最低者（同值任取；原 5 格全满也可买，消耗腾位放步枪）；非步枪满 5 格拒绝且不扣钱；成功扣钱 + 放第一个空槽 + 自动选中新槽 + emit `inventory_changed` 一次；错误原文：`未知商品`、lock_hint 原文、`需要 1 个基础核心（放在物品栏内）才能购买步枪`、`金币不足（需要 %d 金）`、`物品栏已满（5/5），无法购买（先丢弃或交付一件物品）`；成功提示 `已购买：%s`。解锁：南瓜种子←首次获得基础核心；霸主种子←首次获得强化核心；永久（卖核心不重锁；reset 重锁）。**D-031：9 项描述与步枪价格展示文本（`price_text`）更新；上述名称/价格/校验/核心消耗/错误与成功文案/规则均不变。**
 - **左键（选中物品；`PlayerTool.debug_use_tool()` 共用入口）**：见上表；距离：喷壶/肥料 2.0m；种子/霸主种子/强化核心 2.5m；空槽/暂停 → false 无动作无提示。强化核心只消耗选中的那一枚（`BossPlot.feed_elite_core()` 校验当前选中物）；基础核心不能投喂；霸主种子只认最近 `boss_plots`；普通种子遇霸主地由 PlayerTool 拒绝；普通种子 2.5m 内无地块 `靠近地块 2.5m 内才能种植`；霸主种子无地 `靠近霸主南瓜地 2.5m 内才能使用霸主种子`；强化核心无地 `靠近霸主南瓜地 2.5m 内才能投喂强化核心`；浇水/施肥无地块 `靠近地块 2m 内才能浇水` / `靠近作物 2m 内才能施肥`；医疗包满血 `生命值已满，不需要使用医疗包`（不消耗）；**boss_core 左键 toast `霸主核心：带回阿豆（F）结算`（不消耗）**。
 - **E（`InteractionComponent` 最近 Interactable）**：阿豆对话、自动售货机、成熟收获、地面拾取（蘑菇/核心/霸主核心/`ItemPickup`）。普通地块 E 只在 `_crop.can_harvest()` 时收获（成熟/预警胡萝卜、成熟南瓜），其余只 toast 提示、不改状态、不消耗；**霸主地 E 永远只提示、不推进/不消耗**；E 不再种植/套种/投喂。`GuideNPC` 的 E 规则：D-026 交付前只显示/轮播组 4 最后一句、不打开结算；仅当 `boss_result_shown=true` 且气泡有效可见时才 E 重开结算。
 - **作物物品化（D-025）**：E 收获成功 → 胡萝卜 45 / 南瓜 60×品质倍率（care 80→82、100→90、40→65）入第一个空槽、不自动选中、不加金币；满 5 格拒绝（`物品栏已满（5/5），无法收获（先丢弃或交付一件物品）`）且作物保持原状态；混种不可收获；成功 toast `提前收割 胡萝卜：价值 45 金（已放入物品栏）` / `收获 南瓜：价值 %d 金 · 品质 %d（已放入物品栏）`；`harvested` 信号值/品质语义不变；`get_crop_status_text()` 成熟南瓜追加 ` · 可收获（品质 %d，价值 %d 金）`。
@@ -74,6 +74,21 @@
 - **武器**：草叉 10 伤害/2.2m/0.6s；手枪 150 金（15 伤害/6 发/只能点按/换弹 1.2s）；步枪 300 金 + 1 个基础核心（15 伤害/30 发/0.2s 可长按/换弹 1.6s；强化核心不能买步枪）；弹药存槽位 `item.ammo`（`RunState.set_slot_ammo` 静默改，不 emit）；`AmmoInfo` 只在选中手枪/步枪时显示（`%s %d/%d` / `换弹中…`），其余 13 类与空槽隐藏。
 - **肥料 / 医疗包**：肥料 10 金 / 每次 +15 品质（每株最多 2 次；成功才消耗选中 1 个）；医疗包 30 金 / +50 HP（满血拒绝不消耗；上限 100；成功消耗选中 1 个）；care = clamp(40 + 水 20 + min(肥次数×15,30) + 无虫 20, 0, 100)；品质倍率统一 `CropGrowth.quality_multiplier()`。
 - **经济闭环（D-026 新流程）**：采蘑菇（E 拾取）→ F 交付阿豆卖钱（20/朵）→ 买草叉/喷壶/种子 → 选种左键种植/套种 → 喷壶左键浇水 / 肥料左键施肥 → 击杀萝卜怪/强化萝卜怪 → 核心 E 拾取 → 买手枪 → 解锁南瓜种子 → 套种得强化核心 → 解锁霸主种子 → 买步枪（消耗基础核心）→ 选物品左键完成霸主仪式 → 击败霸主南瓜 → **E 拾取霸主核心** → 回阿豆 **F 交付** → 直接结算回家。收割的胡萝卜/南瓜是物品，可 F 交付换金币。
+
+## D-031 自动售货机文本改版与阿豆台词更新（用户拍板，2026-12-15）
+
+- **范围/未变**：只改自动售货机 9 项商品描述、步枪价格展示文本与阿豆 `GROUP_LINES`；名称、实际价格、解锁提示、顺序、`buy_item`、核心消耗、错误/成功文案全部不变；不改 Boss/D-030/D-029、关卡/玩法数值/机制、HUD/ItemInfo/物品使用提示/操作行/菜单/设置/音频、`ShopPanel` 布局/按钮/关闭/暂停逻辑、`ShopPanel.tscn`、`GuideNPC.gd`、`SpeechBubble`、`RunState` 阶段逻辑、素材/许可；测试仍 15 个、不增不删。
+- **自动售货机 9 项新描述（逐字）**：S01 `pitchfork` 草叉 20 `反正是用来对付作物的`（价格展示不变 `20 金`）；S02 `watering_can` 喷壶 20 `给作物浇水，快快长高`（`20 金`）；S03 `carrot_seed` 胡萝卜种子 20 `在这个星球上，胡萝卜似乎产生了意想不到的变化……`（`20 金`）；S04 `pumpkin_seed` 南瓜种子 30 `南瓜一般不会变异，但万一跟胡萝卜种在一起……？`（`30 金`；lock_hint 不变）；S05 `boss_seed` 霸主种子 250 `好吧，这是不一般的南瓜`（`250 金`；lock_hint 不变）；S06 `pistol` 手枪 150 `七步之内，枪有准又快`（`150 金`）；S07 `rifle` 步枪 300（实际不变）`我建议最终boss前带上这个`（新增 `300金且物品栏内至少有一个基础核心`）；S08 `fertilizer` 肥料 10 `作物施点肥能卖更贵一些`（`10 金`）；S09 `medkit` 医疗包 30 `紧急状态下使用`（`30 金`）。
+- **价格展示**：`RunState.SHOP_ITEMS` 仅 `rifle` 增加可选 `"price_text"`；`ShopPanel._item_text` 非空 `price_text` 优先，否则 `"%d 金" % price`；格式 `"%s    %s    —  %s"`，锁定时追加 `"    · %s" % lock_hint`。步枪按钮逐字 `步枪    300金且物品栏内至少有一个基础核心    —  我建议最终boss前带上这个`；草叉 `草叉    20 金    —  反正是用来对付作物的`。步枪仍 300 金，购买仍需物品栏内至少 1 个基础核心并消耗价值最低者 1 个。
+- **阿豆台词**：组名、触发、最高组、`GUIDE_NAME`/`SHIP_NAME`/只读 API、气泡提示（`按 E 继续 ▸` 等）、交付 toast 不变；句数 **4/5/3/3/1**（组 0 4 句、组 1 5 句、组 2/3 各 3 句、组 4 1 句，共 16 句；原 3/3/3/3/1 共 13 句）。逐字：
+  - 组 0：① `咳……船员！我是阿豆。我们的飞船不小心坠毁了，我们必须重新搜集足够多的能源才能启动飞船！` ② `这个星球具有特殊的环境，部分作物如果种下之后不及时收割，会发生变异！我们或许可以从这些变异的作物里收集能源……` ③ `先去采点蘑菇给我，我给你钱之后，可以去自动售货机换种子种地。` ④ `最好再买一些防身的东西，比如草叉。`
+  - 组 1：① `好了，现在赶紧去自动售货机买点胡萝卜种子吧！` ② `种下胡萝卜种子后，需要用喷壶给它浇水。如果不这么做，它会停止生长。` ③ `也可以给它施肥，提高它的品质，这样能卖更多钱。` ④ `植物周围偶尔会出现害虫，用任意一种武器杀死它！不然植物也会停止生长。` ⑤ `胡萝卜成熟后可以直接收获，不过我不建议你那么做。或许你可以等它变异后击败它，看看会发生什么！`
+  - 组 2：① `是的是的，就是这个！基础核心里面蕴含着宝贵的能源，但还不够……` ② `自动售货机现在已经解锁了南瓜种子，你赶紧去种一下。它不会变异，但如果在同一块地上先种南瓜再种胡萝卜，或许会发生意想不到的事情……` ③ `也可以顺带用这些核心升级一下你的武器哦！`
+  - 组 3：① `这个核心蕴藏着远超基础核心的能量，但怎么还是不够，难道……` ② `霸主种子解锁了，但种下它可能发生一些极度危险的事……` ③ `可事到如今也只能这样了，种下霸主种子，浇水，施肥，然后用强化核心激活它吧！`
+  - 组 4：① `干得漂亮，船员！能源够了，我们可以回家了！`
+- **文案注记（不改文案、不改机制）**：用户已明确“不浇水/不杀害虫会停止生长”的设定下一次再改；本轮只改文本，不改机制，也不改这两句的措辞、不补写新句；新流程仍未明确提示购买喷壶（组 0 第 4 句只提到草叉），按用户文本保留；后续设定调整另行决策。
+- **测试/验收（D-031）**：15/15 PASS、断言总数 **9537**、0 FAIL（m3_combat 147→148、m3_coplant 464→465、m5_inventory 1927→1936、m5_tutorial 1829→1856，m3_economy 仍 539，其余不变）；`check` PASS（0 project errors、1 条证书噪声）；真实窗口 `Tests/_tmp/d031_text_probe`（不入 git）两分辨率各 **134 checks / 0 failed**；D-030 回归探针 `d030_boss_probe` 两分辨率各 **239 checks / 0 failed**（Boss + D-029 PauseMenu/Settings/Credits 19 条/MainMenu/音频总线冒烟）；日志仅证书噪声、0 SCRIPT ERROR；截图 7 张 `m5_d031_*`（2 张自动售货机 1920/1280 + 5 张阿豆：组 0 第 4 句、组 1 第 2/4 句、组 2 第 1 句、组 3 第 2 句）。
+- **提交（本地，默认不推送）**：`02ff737`（feat(m5)：RunState.gd / ShopPanel.gd / TutorialDialogue.gd）· `376bf10`（test(m5)：Tests/*.gd）· docs 收尾（本文件所在提交，含 7 张 `m5_d031_*` 截图）。下一步编号 D-032。
 
 ## D-028 最终 Level01 布局与环境套件永久取消（用户亲手设计，2026-12-15）
 
@@ -102,7 +117,7 @@
 - **探针**：2 个网格节点、5 surfaces、2383 tris、4 材质（VendingMachine_Albedo / Metal / Numbers / Black）、1 贴图、0 动画；原始 GLB 世界 AABB 约 2.17×3.21×1.09m。
 - **场景**：根 `Node3D` + `Visual`（空容器）+ `Body`（StaticBody3D）+ `Shape`（BoxShape3D 0.8×2.0×0.4，y=1）；旧黄色 `Mesh`/`BoxMesh` 已移除；碰撞层/位置/尺寸与交互距离 2.5m 不变。
 - **运行时（D-027 基础；D-028 朝向更新）**：`_ready()` 保留提示 `自动售货机：按 E 打开（购买种子/武器/补给）` 后加载模型；`_try_load_model`（exists + load + instantiate + 类型检查）→ `_collect_mesh_aabb`（含节点变换）→ `Visual/Model` 枢轴；高度归一到 **2.0m**、底部 y=0、水平居中原点；模型正面局部 +Z 绕 Y 旋转 **180.0°**（D-028），背靠飞船、正面朝世界 -Z；D-028 实测 AABB 1.353×0.677m（未旋转 footprint，高度 2.0m）。模型缺失/失败构建 `FallbackBox`（旧黄盒尺寸/位置、无碰撞、不报错），重建后恢复模型；只读接口 `get_visual_mode()` / `get_model_path()` / `is_visual_fallback()` / `get_visual_node()`。`interact()` 逻辑未变。
-- **验收（D-030 当前）**：`arch_layers_test` 845 断言（含 D-027/D-028 ShopTerminal 契约、D-029 外壳契约与 D-030 Boss 招式/Antler/HUD BossWarning/许可契约）；全量 15/15 PASS、**9499** 断言；D-030 探针各 239 checks / 0 failed；D-029 探针各 89 checks / 0 failed（历史标注）；布局基线 D-028 探针各 146 checks / 0 failed、D-027 当时 29 checks 仅历史；当前截图 5 张 `m5_d030_*`（旧 `m5_d029_*`、`m4_d028_*`、`m3_d027_*` 历史）。
+- **验收（D-031 当前）**：`arch_layers_test` 845 断言（含 D-027/D-028 ShopTerminal 契约、D-029 外壳契约与 D-030 Boss 招式/Antler/HUD BossWarning/许可契约；D-031 未改 arch 断言）；全量 15/15 PASS、**9537** 断言；D-031 探针各 134 checks / 0 failed；D-030 回归探针各 239 checks / 0 failed；D-029 探针各 89 checks / 0 failed（历史标注）；布局基线 D-028 探针各 146 checks / 0 failed、D-027 当时 29 checks 仅历史；当前截图 7 张 `m5_d031_*`（旧 `m5_d030_*`、`m5_d029_*`、`m4_d028_*`、`m3_d027_*` 历史）。
 
 ## HUD（D-025/D-026/D-030；`Scenes/UI/HUD.tscn` + `Scripts/ui/HUD.gd`；逻辑画布 1152×648，1280×720/1920×1080 等比缩放）
 
@@ -141,23 +156,39 @@
 - **D-029 菜单参数**：`--keep-menu`（`-KeepMenu`）保留 MainMenu、不应用开发覆盖，帧计数/截图照常；`--open-menu=<pause|settings|controls|credits>`（`-OpenMenu`）在 Level01 第 8 帧打开 PauseMenu（若未打开）及对应子面板；无 pause_menu/未知值 WARNING 跳过；未知值在 `--shot` 下 WARNING。默认 `--shot`（不带 `-Scene`/`-KeepMenu`）会由真实主场景 MainMenu 旁路到 Level01；等待期间不计数、不应用覆盖、不打印覆盖 ERROR，Level01 ready 后才应用并开始计数；`-Scene` 探针行为保持；MainMenu 换场景用延后调用避免 `_ready` 中 remove_child busy。`dev.ps1` 新增 `-KeepMenu`/`-OpenMenu`，保持 UTF-8 BOM。
 - **D-030 Boss 参数**：`--boss-telegraph=<charge|spikes|spores|quake>`（`-BossTelegraph`，第 16 帧；slam 删除、未知值 WARNING 跳过；spikes=表面红圈+地刺 HUD 字幕、quake=全地面红区+高台安全标记+震地 HUD 字幕、spores=5 条扇形前摇、charge=红线）；`--boss-phase2`（`-BossPhase2`）调 `debug_enter_phase_two()` 走 D-030 转阶段（SHIFT/召唤/重置/新 toast）；`DevTools.BOSS_TELEGRAPH_VALUES`。
 
-## 验收基线（2026-12-15，D-030 后）
+## 验收基线（2026-12-15，D-031 后）
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check                          # 期望 RESULT: PASS (0 project errors)
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames 900 -NoImport
 ```
 
-当前：`check` PASS（0 project errors、1 条证书噪声）；**15/15 测试 PASS、断言总数 9499 / 0 FAIL**（分项：m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=315、m4_result=68、m5_run_flow=220、m5_tutorial=1829、m5_inventory=1927、m5_hud=2521、arch_layers=845；以上为 2026-12-15 全量复跑结果）。测试文件仍 15 个、不增删，D-030 适配（D-029 的 8993、D-028 的 8699、D-027 的 8692、D-026 的 8654、D-025 的 7991 断言仅历史；D-030 增量：m4_boss +266、arch_layers +170、m5_hud +43、m5_tutorial +27，见 TECH_SPEC §8）。
+当前：`check` PASS（0 project errors、1 条证书噪声）；**15/15 测试 PASS、断言总数 9537 / 0 FAIL**（分项：m1=16、m2_growth=94、m2_plot=177、m3_combat=148、m3_economy=539、m3_coplant=465、m3_loop=226、m4_ritual=111、m4_boss=315、m4_result=68、m5_run_flow=220、m5_tutorial=1856、m5_inventory=1936、m5_hud=2521、arch_layers=845；以上为 2026-12-15 全量复跑结果）。测试文件仍 15 个、不增删，D-031 适配（D-030 的 9499、D-029 的 8993、D-028 的 8699、D-027 的 8692、D-026 的 8654、D-025 的 7991 断言仅历史；D-031 增量：m3_combat +1、m3_coplant +1、m5_inventory +9、m5_tutorial +27，见 TECH_SPEC §8）。
 测试名（15）：m1_movement / m2_growth / m2_plot / m3_combat / m3_economy / m3_coplant / m3_loop / m4_ritual / m4_boss / m4_result / m5_run_flow / m5_tutorial / m5_inventory / m5_hud / arch_layers。
-- **D-030 真实窗口验收**：探针 `Tests/_tmp/d030_boss_probe`（不入 git；真实窗口加载真实 Level01/Player/BossPlot/GuideNPC/PauseMenu；真实 E/F/ESC 键事件）：**1280×720：239 checks / 0 failed；1920×1080：239 checks / 0 failed**；覆盖 一阶段 charge→spikes、地刺 0.8s/3 点/15 伤害/表面红圈/Antler/跳跃不免疫/走出红圈/PlatformA 顶面地刺、二阶段 SHIFT/2 只强化萝卜怪/新 toast/固定循环/1.8s 破绽、震地 3.0s 红区（红 4 片/绿 2 片）+ 字幕逐字 3.0s + 跳起 4m/可伤害/落地 y 恢复/各场景伤害（两座高台 0、地面/台阶/掩体/跳起 50）/不伤精英/不绕过 0.35s 无敌帧、孢子 5 发 7.5 m/s/扇形前摇、强化萝卜怪近战垂直容差、击败→掉核→E→交付前 E 不结算→F 结算→ESC 后 E 重看/重开、D-029 PauseMenu/Settings/Credits 19 条/MainMenu/音频总线冒烟；perf 1280×720 three_antlers avg_fps 312.5 / draw_calls 118 / primitives 10508、quake_warning_overlay avg_fps 309.3 / draw_calls 125 / primitives 9752；1920×1080 three_antlers avg_fps 315.8 / draw_calls 111 / primitives 4582、quake avg_fps 309.3 / draw_calls 118 / primitives 3826；活动粒子 0；日志仅证书白名单噪声、0 SCRIPT ERROR。
+- **D-031 真实窗口验收**：探针 `Tests/_tmp/d031_text_probe`（不入 git；真实窗口加载真实 Level01/HUD/ShopPanel/GuideNPC/SpeechBubble；真实 E/F 与真实鼠标点击）：**1280×720：134 checks / 0 failed；1920×1080：134 checks / 0 failed**；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖 9 项新描述/步枪价格展示文本可见且不截断（锁定与全解锁两态）、锁定/真实鼠标购买/金币不足/ESC/关闭按钮、步枪 300 金与 1 个基础核心消耗/金币不足原文；阿豆 5 组 16 句逐字与真实 E/F 翻页/循环/触发/组名/提示。
+- **D-030 回归探针（历史/回归；D-031 后复跑）**：`Tests/_tmp/d030_boss_probe` 两分辨率各 **239 checks / 0 failed**（D-030 Boss 全量 + D-029 PauseMenu/Settings/Credits 19 条/MainMenu/音频总线冒烟；日志仅证书噪声、0 SCRIPT ERROR）。
+- **D-030 真实窗口验收（历史/回归；D-031 后复跑同为 239/0）**：探针 `Tests/_tmp/d030_boss_probe`（不入 git；真实窗口加载真实 Level01/Player/BossPlot/GuideNPC/PauseMenu；真实 E/F/ESC 键事件）：**1280×720：239 checks / 0 failed；1920×1080：239 checks / 0 failed**；覆盖 一阶段 charge→spikes、地刺 0.8s/3 点/15 伤害/表面红圈/Antler/跳跃不免疫/走出红圈/PlatformA 顶面地刺、二阶段 SHIFT/2 只强化萝卜怪/新 toast/固定循环/1.8s 破绽、震地 3.0s 红区（红 4 片/绿 2 片）+ 字幕逐字 3.0s + 跳起 4m/可伤害/落地 y 恢复/各场景伤害（两座高台 0、地面/台阶/掩体/跳起 50）/不伤精英/不绕过 0.35s 无敌帧、孢子 5 发 7.5 m/s/扇形前摇、强化萝卜怪近战垂直容差、击败→掉核→E→交付前 E 不结算→F 结算→ESC 后 E 重看/重开、D-029 PauseMenu/Settings/Credits 19 条/MainMenu/音频总线冒烟；perf 1280×720 three_antlers avg_fps 312.5 / draw_calls 118 / primitives 10508、quake_warning_overlay avg_fps 309.3 / draw_calls 125 / primitives 9752；1920×1080 three_antlers avg_fps 315.8 / draw_calls 111 / primitives 4582、quake avg_fps 309.3 / draw_calls 118 / primitives 3826；活动粒子 0；日志仅证书白名单噪声、0 SCRIPT ERROR。
 - **D-029 真实窗口验收（历史标注；D-030 后制作名单 19 条）**：探针 `Tests/_tmp/d029_menu_probe`（不入 git，持久根驱动 + 真实鼠标/键盘）：**1280×720：89 checks / 0 failed；1920×1080：89 checks / 0 failed**；覆盖 MainMenu 标题/按钮/真实点击开始→Level01 可移动、真实 ESC 暂停/继续、三路音量真实滑条/AudioServer dB/GameSettings 一致、全屏开/关恢复、恢复默认、操作说明 12 行、制作名单 18 条（D-029 当时；D-030 起 19 条）、子面板/ShopPanel/失败面板 ESC 优先级、R 重开、暂停→返回主菜单、5 图标/5 SubViewport `UPDATE_ONCE`；perf：1280 avg_fps 322.6 / Engine fps 107 / draw_calls 130 / primitives 23506；1920 avg_fps 326.1 / Engine fps 115 / draw_calls 130 / primitives 24082；活动粒子 0；日志仅证书白名单噪声、0 SCRIPT ERROR。
 - **D-028 真实窗口验收（历史标注）**：探针 `Tests/_tmp/d028_layout_probe`（不入 git）：**1280×720：146 checks / 0 failed；1920×1080：146 checks / 0 failed**；真实窗口/真实键鼠验证最终布局/Cover 缺失/售货机 180° 朝向与 AABB/碰撞/新位置 E 开 9 项面板/ESC、开局蘑菇 3 朵不卡障碍、阿豆组 0、新 BossPlot 位置与霸主核心全流程、旧功能回归；perf avg_fps 300.0 / Engine fps 102–136 / draw calls 113–115 / primitives 5034 / 活动粒子 0；5 图标 5 SubViewport 全 `UPDATE_ONCE`；日志仅证书白名单噪声、0 SCRIPT ERROR；D-029 后其计数为历史基线。
 - **D-027 真实窗口验收（历史标注）**：探针 `Tests/_tmp/d027_shop_probe`（不入 git）：**1280×720：29 checks / 0 failed；1920×1080：29 checks / 0 failed**；D-027 当时验证 ShopTerminal 旧位置模型/碰撞/提示/E 面板/ESC/回退；旧位置/朝向由 D-028 取代。
 - **D-026 真实窗口验收（历史标注）**：探针 `Tests/_tmp/d026_window_probe`（不入 git）：**1280×720：121 checks / 0 failed；1920×1080：121 checks / 0 failed**；perf：探针 avg_fps 300.0、Engine fps 95–139、draw calls 121–123、primitives 5130、活动粒子 0；5 个新模型图标时 5 个 SubViewport 全部 `UPDATE_ONCE`、无 `UPDATE_ALWAYS`；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖：真实键鼠下 1-5 选格、Tab 无效、阿豆组 0 E 气泡；世界蘑菇/CorePickup 新模型；HUD 5 个 3D 图标（四新模型+医疗包）；ViewModel 实际切换全部 11 个非工具物品 + 空槽隐藏；真实商店点击购买/ESC、真实左键种植/浇水/施肥/医疗包、真实 E 收获、Q 丢枪→E 拾回、F 交付蘑菇组 0→1；真实左键霸主仪式四步→击败掉核→新 toast→无结算→满格 E 失败→E 拾取→交付前 E 不结算→F 交付立即结算→`!` 熄灭→ESC 后 E 重看/重开；`--guide-group=4` 只置标记且 E 不再结算。
-- **历史标注**：D-026 当时 8654 断言、D-027 当时 8692 断言（D-028 后 8699）、D-028 当时 146 checks / 146 checks（D-029 后 8993、89 checks ×2；D-030 后 9499、239 checks ×2）；D-025 当时 15/15 PASS、7991 断言、真实窗口 114 checks / 0 failed、截图 9 张；D-024 3448 断言、D-023 2637 断言 —— 均仅历史。
+- **历史标注**：D-026 当时 8654 断言、D-027 当时 8692 断言（D-028 后 8699）、D-028 当时 146 checks / 146 checks（D-029 后 8993、89 checks ×2；D-030 后 9499、239 checks ×2）；D-025 当时 15/15 PASS、7991 断言、真实窗口 114 checks / 0 failed、截图 9 张；D-024 3448 断言、D-023 2637 断言 —— 均仅历史；D-031 后当前为 9537 断言、D-031 探针 134 checks ×2、7 张 `m5_d031_*` 截图。
 
-## D-030 截图（5 张；当前；已落盘 `docs/images/`；旧截图不重拍）
+## D-031 截图（7 张；当前；已落盘 `docs/images/`；旧截图不重拍）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m5_d031_shop_texts -Resolution "1920x1080" -PlayerPos "-5.269635,1.05,8.0" -Yaw 180 -Interact -ShotFrames 90
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m5_d031_shop_texts_1280 -Resolution "1280x720" -PlayerPos "-5.269635,1.05,8.0" -Yaw 180 -Interact -ShotFrames 90
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m5_d031_dialogue_g0 -Resolution "1920x1080" -Tutorial -InteractCount 3 -Yaw 58 -ShotFrames 90
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m5_d031_dialogue_g1_water -Resolution "1920x1080" -GuideGroup 1 -InteractCount 2 -Yaw 58 -ShotFrames 90
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m5_d031_dialogue_g1_pests -Resolution "1920x1080" -GuideGroup 1 -InteractCount 4 -Yaw 58 -ShotFrames 90
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m5_d031_dialogue_g2 -Resolution "1920x1080" -GuideGroup 2 -InteractCount 1 -Yaw 58 -ShotFrames 90
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m5_d031_dialogue_g3 -Resolution "1920x1080" -GuideGroup 3 -InteractCount 2 -Yaw 58 -ShotFrames 90
+```
+
+`m5_d031_shop_texts.png`（1920×1080：自动售货机全 9 项新描述 + 步枪价格展示文本）、`m5_d031_shop_texts_1280.png`（1280×720 同内容，验证不截断/不溢出）、`m5_d031_dialogue_g0.png`（组 0 第 4 句“最好再买一些防身的东西，比如草叉。”）、`m5_d031_dialogue_g1_water.png`（组 1 第 2 句 喷壶/停止生长）、`m5_d031_dialogue_g1_pests.png`（组 1 第 4 句 害虫）、`m5_d031_dialogue_g2.png`（组 2 第 1 句 基础核心能源）、`m5_d031_dialogue_g3.png`（组 3 第 2 句 霸主种子危险）。真实窗口探针命令（直接调引擎，`--shot-frames=999999` 关闭 DevTools 自动截图、探针自行退出）：`tools/engine/godot.exe --path . --windowed --resolution 1280x720 res://Tests/_tmp/d031_text_probe.tscn --log-file logs/qa_d031_text_probe_1280.log -- --shot=res://Tests/_tmp/qa_d031_text_probe_ignore.png --shot-frames=999999`（1920×1080 同理；两分辨率各 134 checks / 0 failed）。探针 `Tests/_tmp/d031_text_probe` 与临时文件均不入 git；对话截图使用既有 DevTools `-InteractCount`/`-GuideGroup`/`-Tutorial`/`-Yaw` 参数，未修改对话系统。
+
+## D-030 截图（5 张；历史标注；D-031 后保留为历史；已落盘 `docs/images/`；旧截图不重拍）
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Scene res://Tests/_tmp/d030_shot_spikes_antlers.tscn -Name m5_d030_spikes_antlers -Resolution "1920x1080" -ShotFrames 90
@@ -239,30 +270,34 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d026_boss_s
 - **`--shot` 抑制自动气泡**：headless（`check`/测试）与 `--shot` 默认跳过自动冒泡；`--tutorial`/`-Tutorial` 强制；拍气泡需阿豆入镜（`-Yaw 58`）；`--guide-group` 只置标记不自动冒泡；组 4 交付前 E 只轮播，`-InteractCount 2` 不再结算；`--interact-count` 遇暂停停止；`--guide-group=4` 不生成核心、不自动结算；`--result` 调试直开。
 - **`ResultPanel`**：`open()` 置 `boss_result_shown=true`、暂停、鼠标可见、`run_active=false`；ESC 关闭后保留可重复打开；失败面板不可 ESC；R 重开接线先 `set_input_as_handled()` 再 `_restart_run()`（避免重载后旧节点 `get_viewport()` null 的 SCRIPT ERROR）；`HUD.gd` 调试行仅在 `_debug.visible` 时读 `is_sprinting`（假玩家桩不报错）；headless 下 `Input.mouse_mode` 不可观测（真实窗口探针验证）。
 - **真实窗口探针经验**：`--shot` 帧触发与真实 200–300 FPS 下 toast 计时使用 delta，探针用 `DevTools` 帧号触发击败以保留新 toast；截图前确保玩家/镜头朝向、Toast 与掉落物不重叠（`d026_boss_drop_probe` 用 pitch -42 把 Jewel 移到 toast 上方）；普通截图 `--shot` 默认 600 帧兜底，探针完成应早于该帧。
-- **测试仍 15 个文件**：断言总数 9499 / 分项见 TECH_SPEC §8（m4_boss 315、m5_run_flow 220、m5_tutorial 1829、m5_hud 2521、arch_layers 845，其余不变）；D-029 的 8993、D-028 的 8699、D-027 的 8692、D-026 的 8654、D-025 的 7991、旧 3448/2637 仅历史。D-030 改动后必须重新统计各测试 OK 数与总数，不得沿用旧数或保留旧行为断言。
+- **测试仍 15 个文件**：断言总数 9537 / 分项见 TECH_SPEC §8（m3_combat 148、m3_coplant 465、m4_boss 315、m5_run_flow 220、m5_tutorial 1856、m5_inventory 1936、m5_hud 2521、arch_layers 845，其余不变）；D-030 的 9499、D-029 的 8993、D-028 的 8699、D-027 的 8692、D-026 的 8654、D-025 的 7991、旧 3448/2637 仅历史。D-031 改动后必须重新统计各测试 OK 数与总数，不得沿用旧数或保留旧行为断言。
+- **D-031 文本/价格展示注意**：`SHOP_ITEMS` 仅 `rifle` 有 `price_text`；`ShopPanel._item_text` 只把它当价格展示，实际扣费/核心校验仍走 `RunState.buy_item`（`price` 仍 300；需栏内 1 个基础核心并消耗价值最低者）。阿豆台词 4/5/3/3/1，组 0 为 4 句、组 1 为 5 句；测试锁定关键短语与仅少量原有级别整句（`D031_G0_LINE3`/`D031_G1_LINE2`/组 4 结尾），不要新增对全部 16 句的逐字锁定。`HISTORY_MARKERS` 已含 `D-031`。用户已计划下次调整“不浇水/不杀害虫会停止生长”设定；本轮只改文本、未改机制，也未新增喷壶购买提示（组 0 第 4 句只提草叉）；后续按新决策处理。
 
 ## 下一步（建议顺序）
 
-1. **用户试玩 D-030 + 外壳回归**（无参数 `dev.ps1 run`）：主菜单 → 开始游戏 → 完成霸主仪式打 Boss（重点：一阶段冲撞↔地刺只走位/跳跃不免疫；二阶段 地刺→孢子弹幕→震地 循环、震地 3.0s 字幕与站高台节奏、强化萝卜怪 ×2、孢子 0.8s 扇形前摇后 7.5 m/s）；ESC 暂停/继续、设置（三路音量/全屏/恢复默认）、操作说明、制作名单（19 条含 Antler）、返回主菜单/退出；顺带复核 D-028 布局、售货机正面 -Z、BossPlot 新位置、D-026/D-025/D-023/D-019 玩法与占位 SFX；不要擅自改数值。
-2. **用户处理 GitHub 推送**：D-025（`d31f442`/`8ba7c35`/`26d9f89`）、D-026（`3c81cf4`/`292b094`/`8be218e`）、D-027（`e00f16e`/`b34868e`/`7bd12f8`）、D-028（`7025af0`/`bec0ca4`/`f6cee95`）与 D-029（`27ca304`/`ede2930`/`fcd4539`）、D-030（feat/test/docs）均未从本环境推送；用户处理认证后自行 `git push origin main`（不得 force push、不改写历史）。
+1. **用户试玩 D-031 + 回归**（无参数 `dev.ps1 run`）：自动售货机 9 项新描述与步枪价格展示 `300金且物品栏内至少有一个基础核心`、实际购买 300 金且消耗 1 个基础核心；阿豆 5 组 16 句（4/5/3/3/1）：开局 4 句、首次 F 交付蘑菇触发组 1 共 5 句（含喷壶/停止生长/害虫）、首次基础核心触发组 2、首次强化核心触发组 3、击败霸主触发组 4；确认价格/购买/解锁/核心消耗与 D-030 Boss、D-029 外壳、D-028 布局、D-026/D-025/D-023/D-019 玩法未被改动。用户已明确“不浇水/不杀害虫会停止生长”的设定下一次再改；本轮不要擅自改机制；并等用户决定是否补喷壶购买提示。
+2. **用户处理 GitHub 推送**：D-025（`d31f442`/`8ba7c35`/`26d9f89`）、D-026（`3c81cf4`/`292b094`/`8be218e`）、D-027（`e00f16e`/`b34868e`/`7bd12f8`）、D-028（`7025af0`/`bec0ca4`/`f6cee95`）、D-029（`27ca304`/`ede2930`/`fcd4539`）、D-030（`2ba2d40`/`4b42750`/docs）与 D-031（`02ff737`/`376bf10`/docs）均未从本环境推送；用户处理认证后自行 `git push origin main`（不得 force push、不改写历史）。
 3. **正式音乐 / 音效素材（M5 后续）**：当前 Music 总线留空、4 个占位 SFX 继续用；用户提供正式素材到 `Assets/_inbox` + `SOURCE.txt` 后，按许可（CC0/明确 CC-BY）、CREDITS、Music 播放器与测试/探针另行接入；本轮未下载/未接入正式音频。
 4. **遗留微调（可选）**：图标观感参数（四个新模型的 yaw/fill/exposure、ViewModel 非工具 target_center/normalize、boss_core 手持朝向）与自动售货机 `TARGET_HEIGHT`/`MODEL_YAW_DEGREES` 按实拍微调，只改对应常量并同步被测试锁定字段/区间；`ShopPanel` 无滚动（如未来加商品再评估）；菜单字体大小/间距若需微调改对应 `.tscn`，保持节点名与测试契约。
 5. **以后再加（D-022 Q6）**：自动保留按钮；买回/容量/拖拽不做（使用/丢弃已由 D-025 提供）。
-6. **阿豆台词（用户可改）**：只改 `Scripts/systems/TutorialDialogue.gd`（`GROUP_NAMES`/`GROUP_LINES`/`GUIDE_NAME`/`SHIP_NAME`）；测试只锁组结构/触发/关键短语 → check + 全量 15 测试 → commit。
+6. **阿豆台词（用户可改）**：只改 `Scripts/systems/TutorialDialogue.gd`（`GROUP_NAMES`/`GROUP_LINES`/`GUIDE_NAME`/`SHIP_NAME`）；当前 5 组 16 句（4/5/3/3/1）；测试只锁组结构/触发/关键短语与少量原有级别整句（`D031_G0_LINE3`/`D031_G1_LINE2`/组 4 结尾），改到关键短语/句数/组名/触发时才需同步 `m5_tutorial_test`；check + 全量 15 测试 → commit。
 7. **可选 NPC 动画**：待定；默认静态 Idle；Idle 循环/靠近 Wave 由逻辑信号 + VisualController 驱动（D-008）。
 8. **M4 已关闭（缩减范围，D-029）**：D-028 布局不可重摆；光照/雾/后处理跳过、不做；环境套件/HDRI/新美术素材导入永久取消（D-028），不再列出待下载；`LevelArtRoot.tscn` 保留为未使用历史文件、不实例化。
-9. **M5/M6**：正式音频/音乐、NPC 动画、可选动画/VFX/界面细节 → `build_exe.ps1` 实测、README/录屏/GIF、Release、许可清单定稿。D-019 肥料（10 金/+15）仍是待调参项。**下一步决策编号 D-031**（待用户任务：M5 后续/音频/动画/手感等）。
+9. **M5/M6**：正式音频/音乐、NPC 动画、可选动画/VFX/界面细节 → `build_exe.ps1` 实测、README/录屏/GIF、Release、许可清单定稿。D-019 肥料（10 金/+15）仍是待调参项。**下一步决策编号 D-032**（待用户任务；含用户计划中的“不浇水/不杀害虫停止生长”设定调整与是否补喷壶购买提示——另行决策，本轮未做）。
 
 ## 红线
 
 旧仓只读；不开 GUI 编辑器；不联网下载素材；只收 CC0/明确 CC-BY；`.ps1` UTF-8 BOM、其余 UTF-8 无 BOM；每节点 check PASS → 中文 commit → 中文四问汇报（做了什么/现在能玩/下一步/需要用户做什么）；不擅自扩范围/改数值；标题与工程/exe/目录名不改；历史审计与 DECISIONS 旧条目原文不改；二进制资产不进 git；旧物品栏/旧交付面板/旧对话面板/旧 `deliver()` 入口均已删除（D-025），勿再引用；`Tab` 已删除、无任何效果（D-025）；无背包、无任何交付面板；`boss_core` 只作通关任务物品、不折金币、不进自动售货机；**D-028 最终 Level01 布局不可重摆（用户亲手定稿）；环境套件/HDRI/新美术素材导入永久取消，只用现有灰盒物块与已接入 Prop，不再处理 `_inbox` 环境素材；不改 `ShopTerminal` 的 Body/Shape/位置/180° 朝向（D-027 接入，D-028 定稿）；BossPlot plot_id 场景覆盖保留**；**D-029 菜单外壳/音频总线契约：MainMenu 主场景、PauseMenu + ESC 优先级、三共享面板、`--keep-menu`/`--open-menu`、Master/Music/SFX 总线、GameSettings 配置（非存档）、HUD 操作行不变；不新增正式音频/音乐素材（Music 留空）；Credits 必须保持 CREDITS.md 19 条逐字（D-030 起，含 Antler 署名）**；**D-030 Boss 契约：一阶段 ATTACKS_P1=[charge,spikes]、二阶段 ATTACKS_P2=[spikes,spores,quake]、SHIFT 1.0s、震地 3.0s/50/仅两座高台安全/字幕逐字、地刺表面判定/跳跃不免疫、Antler 仅地刺视觉（CC-BY 3.0，必须署名）、Credits 19 条；不新增/删除测试文件（15 个）；不再下载新素材（Antler 是用户已下载资产接入）**；不新增关卡/存档/联机/新武器/新作物/新数值；所有 HUD 控件 `mouse_filter=IGNORE`、layer 10/9 不变；三层架构/纯视觉 D-008 不变；`project.godot` 编辑器格式重排不得提交。
 
+**D-031 红线**：只改 9 项商品描述/步枪 `price_text` 与 `GROUP_LINES` 文本；不改商品名称/实际价格/顺序/解锁/购买/核心消耗/错误与成功文案；不改 HUD/ItemInfo/物品使用提示/Boss/关卡/玩法数值/机制/美术/许可；不改 D-029/D-030 代码；不新增/删除测试文件（15 个）；不改历史 DECISIONS 旧条目/旧审计/旧截图；二进制资产不入 git；`.ps1` UTF-8 BOM；执行会话不开 GUI 编辑器；不 push/force；本轮未改“不浇水/不杀害虫停止生长”机制、未补喷壶购买提示。
+
 ## 文档索引
 
-`docs/VS_PLAN.md`（里程碑/范围/D-029/D-030 验收摘要）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵/DevTools 参数/D-030 探针与截图）· `docs/DECISIONS.md`（D-001~D-030；D-025 = 5 格实体物品栏重构；D-026 = 新素材/全物品手持/霸主核心通关；D-027 = 自动售货机 Vending Machine 外观；D-028 = Level01 最终布局/售货机 180°/永久取消环境套件；D-029 = 游戏外壳/音频总线/M4 缩减关闭；D-030 = Boss 招式中度重做/震地/Antler/HUD BossWarning/Credits 19 条）· `docs/ARCH_LAYERS.md`（三层拆分/迁移状态/UI 元素说明；D-029 MainMenu/PauseMenu/面板/GameSettings/总线；D-030 Boss/BossVisual/新信号/BossWarning）· `docs/ART_BIBLE.md`（已冻结风格 B；D-028 HDRI 计划取消）· `docs/ART_PIPELINE.md`（资产管线）· `docs/ASSET_LIST.md`（到货/来源/许可；D-027 Vending Machine；D-028 环境套件/HDRI 取消；D-029 无新素材；D-030 Antler 地刺视觉）· `docs/ENVIRONMENT_SLOTS.md`（历史插槽说明；D-028 永久取消）· `docs/images/`（验收截图；D-030 为 `m5_d030_*` 5 张，D-029 的 `m5_d029_*`、D-028 及更早为历史）。
+`docs/VS_PLAN.md`（里程碑/范围/D-029/D-030/D-031 验收摘要）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵/DevTools 参数/D-031/D-030 探针与截图）· `docs/DECISIONS.md`（D-001~D-031；D-025 = 5 格实体物品栏重构；D-026 = 新素材/全物品手持/霸主核心通关；D-027 = 自动售货机 Vending Machine 外观；D-028 = Level01 最终布局/售货机 180°/永久取消环境套件；D-029 = 游戏外壳/音频总线/M4 缩减关闭；D-030 = Boss 招式中度重做/震地/Antler/HUD BossWarning/Credits 19 条；D-031 = 自动售货机 9 项新描述/步枪价格展示文本 + 阿豆 5 组 16 句）· `docs/ARCH_LAYERS.md`（三层拆分/迁移状态/UI 元素说明；D-029 MainMenu/PauseMenu/面板/GameSettings/总线；D-030 Boss/BossVisual/新信号/BossWarning；D-031 ShopPanel 价格展示与 TutorialDialogue 数据）· `docs/ART_BIBLE.md`（已冻结风格 B；D-028 HDRI 计划取消）· `docs/ART_PIPELINE.md`（资产管线）· `docs/ASSET_LIST.md`（到货/来源/许可；D-027 Vending Machine；D-028 环境套件/HDRI 取消；D-029 无新素材；D-030 Antler 地刺视觉）· `docs/ENVIRONMENT_SLOTS.md`（历史插槽说明；D-028 永久取消）· `docs/images/`（验收截图；D-031 为 `m5_d031_*` 7 张当前，D-030 的 `m5_d030_*` 5 张、D-029 的 `m5_d029_*`、D-028 及更早为历史）。
 
 ## 最近提交
 
+D-031（本地，默认不推送）：`02ff737`（feat(m5): D-031 商店商品描述与步枪价格展示文本调整、阿豆台词更新）· `376bf10`（test(m5): D-031 适配商店/阿豆文案断言并重算全量断言）· docs 交接收尾（本文件所在提交，含 7 张 `m5_d031_*` 截图）。
 D-030（本地，默认不推送）：`2ba2d40`（feat(m5): D-030 Boss 招式中度重做（一阶段拍地→地刺、二阶段固定循环与震地、强化萝卜怪×2、孢子弹幕提速、Antler 地刺美术、HUD 震地字幕））· `4b42750`（test(m5): D-030 适配 Boss 招式/地刺表面/震地/强化萝卜怪/子弹幕/HUD 字幕/Antler 契约测试并重算全量断言）· docs 交接收尾（本文件所在提交）。
 D-029（本地，默认不推送）：`27ca304`（feat(m5): D-029 游戏外壳 MainMenu/PauseMenu/设置/操作说明/制作名单 + 音频总线/GameSettings）· `ede2930`（test(m5): D-029 菜单/设置/音频/启动流程测试并重算全量断言）· docs 交接收尾（本文件所在提交）。
 D-028（本地，默认不推送）：`7025af0`（feat(m4): D-028 用户重排 Level01 并调整售货机朝向 180°）· `bec0ca4`（test(m4): D-028 更新基线/朝向断言并重算全量断言）· docs 交接收尾（f6cee95）。
