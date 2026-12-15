@@ -11,6 +11,7 @@ extends Node
 ## 核心/蘑菇/掉落物统一为 E 拾取。本测试只做结构/静态契约（拾取行为在 m5_inventory/m3_economy 等覆盖）。
 ## D-026：蘑菇/基础核心/强化核心/霸主核心模型替换、ViewModel 全 15 item_id 配置、HUD/ItemIcon3D 15 配置、
 ## GuideNPC 霸主核心 F 交付结算分支与 boss_result_shown 闸门契约。
+## D-027：ShopTerminal 接入 Vending Machine 模型（逻辑/Visual/碰撞三层、AABB 归一、朝向、缺失回退）。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -22,6 +23,7 @@ const GUIDE_SCENE := preload("res://Scenes/Props/GuideNPC.tscn")
 const SPEECH_BUBBLE_SCENE := preload("res://Scenes/UI/SpeechBubble.tscn")
 const COREPICKUP_SCENE := preload("res://Scenes/Props/CorePickup.tscn")
 const ITEMPICKUP_SCENE := preload("res://Scenes/Props/ItemPickup.tscn")
+const SHOP_TERMINAL_SCENE := preload("res://Scenes/Props/ShopTerminal.tscn")
 const PLAYER_SCENE := preload("res://Scenes/Player/Player.tscn")
 const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 	_check_mushroom_contract(MUSHROOM_SCENE)
 	_check_core_pickup_contract(COREPICKUP_SCENE)
 	_check_item_pickup_contract(ITEMPICKUP_SCENE)
+	_check_shop_terminal_contract(SHOP_TERMINAL_SCENE)
 	_check_common(GUIDE_SCENE, "GuideNPC.tscn")
 	_check_guide_contract(GUIDE_SCENE)
 	_check_speech_bubble_contract(SPEECH_BUBBLE_SCENE)
@@ -351,6 +354,81 @@ func _check_item_pickup_contract(scene: PackedScene) -> void:
 	var ready_body := _function_body(source, "_ready")
 	_expect(ready_body.contains("add_to_group(ITEM_PICKUP_GROUP)"), "ItemPickup._ready 加入 item_pickups 组")
 	pickup.queue_free()
+
+
+## 自动售货机（D-027：ShopTerminal 接入 Vending Machine 模型）：
+## Interactable 逻辑根 + Visual 运行时模型（AABB 高度归一到 2.0m/底部 y=0/朝向出生点）+ 原 Body/Shape 碰撞不变；
+## 模型缺失时回退旧黄色长方体；E 仍打开 shop_panel。
+func _check_shop_terminal_contract(scene: PackedScene) -> void:
+	_expect(ResourceLoader.exists("res://Scenes/Props/ShopTerminal.tscn") and ResourceLoader.exists("res://Scripts/world/ShopTerminal.gd"), "ShopTerminal 场景与脚本存在")
+	var shop: Node = scene.instantiate()
+	add_child(shop)
+	_expect(shop is Interactable, "ShopTerminal 继承 Interactable（E 交互）")
+	_expect(shop.is_in_group("interactables"), "ShopTerminal 加入 interactables 组")
+	_expect_str(
+		"ShopTerminal prompt exact",
+		str(shop.call("get_prompt", null)),
+		"自动售货机：按 E 打开（购买种子/武器/补给）"
+	)
+	var visual := shop.get_node_or_null("Visual") as Node3D
+	_expect(visual != null, "ShopTerminal.tscn 有 Visual 子节点")
+	_expect(visual != null and not _has_collision(visual), "ShopTerminal Visual 层不含碰撞体")
+	_expect(shop.get_node_or_null("Visual/Model") != null, "ShopTerminal 正常环境加载 Visual/Model")
+	_expect(shop.get_node_or_null("Visual/FallbackBox") == null, "ShopTerminal 正常环境不显示 FallbackBox")
+	# 旧占位 Mesh/BoxMesh 已从场景移除；碰撞 Body/Shape 保持原位/原尺寸
+	var scene_source := FileAccess.get_file_as_string("res://Scenes/Props/ShopTerminal.tscn")
+	_expect(scene_source.contains('name="Visual"') and not scene_source.contains('name="Mesh"') and not scene_source.contains("BoxMesh"), "ShopTerminal.tscn 移除旧 Mesh/BoxMesh 并保留 Visual")
+	var body := shop.get_node_or_null("Body") as StaticBody3D
+	var shape := shop.get_node_or_null("Body/Shape") as CollisionShape3D
+	_expect(body != null and shape != null, "ShopTerminal 保留 Body/Shape 碰撞")
+	var box := shape.shape as BoxShape3D if shape != null else null
+	_expect(box != null, "ShopTerminal Shape 为 BoxShape3D")
+	if box != null:
+		_expect(box.size.is_equal_approx(Vector3(0.8, 2.0, 0.4)), "ShopTerminal 碰撞尺寸保持 0.8×2.0×0.4（实际 %s）" % str(box.size))
+	if shape != null:
+		_expect(shape.position.is_equal_approx(Vector3(0, 1, 0)), "ShopTerminal 碰撞中心保持 y=1")
+	_expect(_has_blocking_body(shop), "ShopTerminal 仍是物理阻挡体（Body/Shape）")
+	# D-027 模型/常量/归一/朝向
+	var constants: Dictionary = {}
+	var script := shop.get_script() as GDScript
+	if script != null:
+		constants = script.get_script_constant_map()
+	_expect_str("ShopTerminal MODEL_PATH constant", str(constants.get("MODEL_PATH", "")), "res://Assets/Models/Props/VendingMachine/VendingMachine.glb")
+	_expect(absf(float(constants.get("TARGET_HEIGHT", 0.0)) - 2.0) < 0.001, "ShopTerminal TARGET_HEIGHT=2.0")
+	_expect(absf(float(constants.get("MODEL_YAW_DEGREES", 999.0)) - (-63.4)) < 0.01, "ShopTerminal MODEL_YAW_DEGREES=-63.4（朝出生点）")
+	_expect_bool("ShopTerminal model file exists", ResourceLoader.exists("res://Assets/Models/Props/VendingMachine/VendingMachine.glb"), true)
+	_expect_str("ShopTerminal visual mode model", str(shop.call("get_visual_mode")), "model")
+	_expect_str("ShopTerminal loaded model path", str(shop.call("get_model_path")), "res://Assets/Models/Props/VendingMachine/VendingMachine.glb")
+	_expect_bool("ShopTerminal is_visual_fallback false", bool(shop.call("is_visual_fallback")), false)
+	var model := shop.get_node_or_null("Visual/Model") as Node3D
+	_expect(model != null and model.get_child_count() > 0, "ShopTerminal Visual/Model 已实例化模型内容")
+	var model_aabb := _world_mesh_aabb(shop)
+	_expect(absf(model_aabb.size.y - 2.0) < 0.03, "ShopTerminal 模型 AABB 高度≈2.0m（实际 %.3f）" % model_aabb.size.y)
+	_expect(absf(model_aabb.position.y) < 0.03, "ShopTerminal 模型底部贴地 y≈0（实际 %.3f）" % model_aabb.position.y)
+	var model_center := model_aabb.position + model_aabb.size * 0.5
+	_expect(absf(model_center.x) < 0.05 and absf(model_center.z) < 0.05, "ShopTerminal 模型水平居中原点（实际 x=%.3f z=%.3f）" % [model_center.x, model_center.z])
+	_expect(model_aabb.size.x > 1.0 and model_aabb.size.x < 1.6 and model_aabb.size.z > 0.6 and model_aabb.size.z < 1.7, "ShopTerminal 归一后水平包围盒合理（%.3f × %.3f，含 -63.4° 朝向投影）" % [model_aabb.size.x, model_aabb.size.z])
+	_expect(shop.find_children("*", "MeshInstance3D", true, false).size() >= 2, "ShopTerminal Vending Machine 含机身与玻璃网格")
+	# 模型缺失 → 旧黄盒回退（安全，不报错），再重建恢复模型
+	shop.call("_build_visual", "res://Assets/Models/Props/VendingMachine/__d027_missing__.glb")
+	_expect_str("ShopTerminal missing model falls back", str(shop.call("get_visual_mode")), "fallback")
+	_expect_bool("ShopTerminal fallback flag true", bool(shop.call("is_visual_fallback")), true)
+	_expect_str("ShopTerminal fallback loaded path empty", str(shop.call("get_model_path")), "")
+	var fallback := shop.get_node_or_null("Visual/FallbackBox") as MeshInstance3D
+	_expect(fallback != null and fallback.mesh is BoxMesh, "ShopTerminal 模型缺失时构建 FallbackBox")
+	if fallback != null and fallback.mesh is BoxMesh:
+		var fallback_mesh := fallback.mesh as BoxMesh
+		_expect(fallback_mesh.size.is_equal_approx(Vector3(0.8, 2.0, 0.4)), "ShopTerminal 回退黄盒尺寸 0.8×2.0×0.4")
+		_expect(fallback.position.is_equal_approx(Vector3(0, 1, 0)), "ShopTerminal 回退黄盒中心 y=1")
+	_expect(visual != null and not _has_collision(visual), "ShopTerminal 回退视觉不含碰撞体")
+	shop.call("_build_visual")
+	_expect_str("ShopTerminal rebuild model after fallback", str(shop.call("get_visual_mode")), "model")
+	var source := FileAccess.get_file_as_string("res://Scripts/world/ShopTerminal.gd")
+	_expect(source.contains("_try_load_model") and source.contains("_attach_normalized") and source.contains("_build_fallback_visual"), "ShopTerminal.gd 具备模型加载/AABB 归一/回退安全路径")
+	_expect(source.contains("ResourceLoader.exists") and source.contains("ResourceLoader.load") and source.contains("instantiate()"), "ShopTerminal.gd 运行时安全加载模型（exists/load/instantiate）")
+	_expect(_function_body(source, "interact").contains("shop_panel"), "ShopTerminal.interact 仍打开 shop_panel")
+	shop.queue_free()
+
 
 ## NPC 阿豆（D-021；D-023 改为气泡阶段对话；D-025：F = 直接交付当前选中物品，旧交付面板/deliver() 全删）：
 ## Interactable 逻辑根 + 交互组 + E 气泡对话 / F 直接交付（secondary_interact）+
@@ -672,6 +750,28 @@ func _has_blocking_body(node: Node) -> bool:
 		if _has_blocking_body(child):
 			return true
 	return false
+
+
+## 统计子树中所有 MeshInstance3D 的世界空间合并 AABB（含节点变换；用于验证模型归一/贴地/居中）。
+func _world_mesh_aabb(root: Node3D) -> AABB:
+	var min_v := Vector3(INF, INF, INF)
+	var max_v := Vector3(-INF, -INF, -INF)
+	var found := false
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			if mi.mesh != null:
+				var box: AABB = mi.global_transform * mi.get_aabb()
+				min_v = Vector3(minf(min_v.x, box.position.x), minf(min_v.y, box.position.y), minf(min_v.z, box.position.z))
+				max_v = Vector3(maxf(max_v.x, box.end.x), maxf(max_v.y, box.end.y), maxf(max_v.z, box.end.z))
+				found = true
+		for child in node.get_children():
+			stack.append(child)
+	if not found:
+		return AABB()
+	return AABB(min_v, max_v - min_v)
 
 
 ## 截取 GDScript 源码中某个顶层函数的函数体（直到下一个顶层 func 之前），供静态契约守卫使用。

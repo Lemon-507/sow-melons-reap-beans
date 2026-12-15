@@ -40,7 +40,7 @@ extends Node
 ## 9) 术语/清理静态扫描：现行生产脚本（非注释代码行）、场景、活跃测试（不得 preload/load 已删除面板）与现行文档
 ##    （README + docs/{TECH_SPEC,HANDOFF,NEXT_SESSION_PROMPT,VS_PLAN,ARCH_LAYERS,ASSET_LIST,ENVIRONMENT_SLOTS} +
 ##    Assets/Licenses/CREDITS.md）不再残留旧 Tab/旧交付面板/旧 API/旧 HUD/旧提示；现行文档中旧称仅允许出现在
-##    含 `D-025`/`D-026`（或 `历史标注`/`历史说明`/`旧称对照`）的行（整行/表格行级别），其余行必须为现行玩法；
+##    含 `D-025`/`D-026`/`D-027`（或 `历史标注`/`历史说明`/`旧称对照`）的行（整行/表格行级别），其余行必须为现行玩法；
 ##    DECISIONS 旧条目、docs/audits、ART_BIBLE/ART_PIPELINE（旧截图说明）不扫描。
 ##    InventoryPanel 场景/脚本/uid 不存在；Level01 无 InventoryPanel；无 inventory_panel 组；HUD 无旧节点/旧 API；
 ##    InputMap 新动作（hotbar_1..5、drop_item=Q、deliver=F、tool_use、interact、restart）且旧动作/ Tab 全部移除；
@@ -197,9 +197,9 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://docs/ENVIRONMENT_SLOTS.md",
 	"res://Assets/Licenses/CREDITS.md",
 ]
-## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025/D-026 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / 历史标注 / 历史说明 / 旧称对照 之一"
+## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025/D-026/D-027 取代/历史标注）；表格行同样按整行判定
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -1303,7 +1303,7 @@ func _test_terms_and_static_scan() -> void:
 	_report_offenders("active test preload offender", preload_offenders)
 	_expect_bool("active tests do not preload/load removed inventory panel", preload_offenders.is_empty(), true)
 
-# d) 现行文档（9 个；DECISIONS/audits/ART_* 不扫）：旧称仅允许出现在含 D-025/D-026/历史标注/历史说明/旧称对照 的行
+# d) 现行文档（9 个；DECISIONS/audits/ART_* 不扫）：旧称仅允许出现在含 D-025/D-026/D-027/历史标注/历史说明/旧称对照 的行
 	var docs := _read_files(CURRENT_DOC_PATHS)
 	_expect_bool("current docs scan found README", docs.has("res://README.md"), true)
 	_expect_bool("current docs scan found >= 8 current docs", docs.size() >= 8, true)
@@ -3234,7 +3234,7 @@ func _line_has_term(line: String, term: String) -> bool:
 	return line.contains(term)
 
 
-## 现行文档旧称豁免：整行必须显式含 HISTORY_MARKERS 之一（D-025 取代/历史标注）；表格行同样按整行判定
+## 现行文档旧称豁免：整行必须显式含 HISTORY_MARKERS 之一（D-025/D-026/D-027 取代/历史标注）；表格行同样按整行判定
 func _is_history_line(line: String) -> bool:
 	for marker in HISTORY_MARKERS:
 		if line.contains(str(marker)):
