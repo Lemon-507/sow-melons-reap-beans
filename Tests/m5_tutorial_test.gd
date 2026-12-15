@@ -197,9 +197,9 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://docs/ENVIRONMENT_SLOTS.md",
 	"res://Assets/Licenses/CREDITS.md",
 ]
-## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025/D-026/D-027 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / 历史标注 / 历史说明 / 旧称对照 之一"
+## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025/D-026/D-027/D-028/D-029 取代/历史标注）；表格行同样按整行判定
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -771,11 +771,11 @@ func _test_devtools_flags() -> void:
 	_expect_bool("devtools no --shot: auto drop off", bool(devtools.get("_auto_drop_item")), false)
 	_expect_bool("devtools no --shot: auto ritual off", bool(devtools.get("_auto_ritual")), false)
 	_expect_bool("devtools no --shot: auto use tool off", bool(devtools.get("_auto_use_tool")), false)
-	# 静态：_ready 在无 --shot 时先 set_process(false)+return，之后才可能 call_deferred("_apply_dev_overrides")
+	# 静态：_ready 在无 --shot 时先 set_process(false)+return，之后才可能安排延迟覆盖（D-029 改为等待场景就绪）
 	var src := FileAccess.get_file_as_string("res://Scripts/autoload/DevTools.gd")
 	var no_shot_idx := src.find("if _shot_path.is_empty():")
 	var stop_idx := src.find("set_process(false)")
-	var apply_idx := src.find("call_deferred(\"_apply_dev_overrides\")")
+	var apply_idx := src.find("call_deferred(\"_try_apply_pending_overrides\")")
 	_expect_bool("DevTools source guards no-shot before applying any override", no_shot_idx >= 0 and stop_idx > no_shot_idx and apply_idx > stop_idx, true)
 	if not (no_shot_idx >= 0 and stop_idx > no_shot_idx and apply_idx > stop_idx):
 		print("[m5_tutorial_test]   devtools guard indexes: no_shot=%d stop=%d apply=%d" % [no_shot_idx, stop_idx, apply_idx])
@@ -797,6 +797,26 @@ func _test_devtools_flags() -> void:
 	_expect_bool("devtools restored: not suppressed", bool(devtools.call("is_tutorial_suppressed")), false)
 	devtools.set("_shot_path", saved_shot)
 	devtools.set("_force_tutorial", saved_force)
+
+	# D-029：菜单旁路/菜单打开参数（仅 --shot 生效；无 --shot 默认零副作用）
+	_expect_bool("D-029 devtools is_shot_mode method", devtools.has_method("is_shot_mode"), true)
+	_expect_bool("D-029 devtools should_skip_menu method", devtools.has_method("should_skip_menu"), true)
+	_expect_bool("D-029 devtools no --shot: is_shot_mode false", bool(devtools.call("is_shot_mode")), false)
+	_expect_bool("D-029 devtools no --shot: should_skip_menu false", bool(devtools.call("should_skip_menu")), false)
+	_expect_bool("D-029 devtools no --shot: keep-menu default false", bool(devtools.get("_keep_menu")), false)
+	_expect_str("D-029 devtools no --shot: open-menu default empty", str(devtools.get("_open_menu")), "")
+	_expect_bool("D-029 devtools no --shot: pending overrides false", bool(devtools.get("_pending_overrides")), false)
+	for marker in ["func is_shot_mode(", "func should_skip_menu(", "const KEEP_MENU_ARG := \"--keep-menu\"", "const OPEN_MENU_ARG := \"--open-menu=\"", "_open_pause_menu_panel(", "_frame_count == 8", "scene.is_in_group(\"main_menu\")", "_try_apply_pending_overrides"]:
+		_expect_bool("D-029 DevTools source has " + marker, src.contains(marker), true)
+	devtools.set("_shot_path", "res://Tests/_tmp/dummy.png")
+	devtools.set("_keep_menu", false)
+	_expect_bool("D-029 devtools shot mode true", bool(devtools.call("is_shot_mode")), true)
+	_expect_bool("D-029 devtools shot without keep-menu skips menu", bool(devtools.call("should_skip_menu")), true)
+	devtools.set("_keep_menu", true)
+	_expect_bool("D-029 devtools shot with keep-menu keeps menu", bool(devtools.call("should_skip_menu")), false)
+	devtools.set("_keep_menu", false)
+	devtools.set("_shot_path", saved_shot)
+	_expect_bool("D-029 devtools restored: not shot", bool(devtools.call("is_shot_mode")), bool(saved_shot != ""))
 
 	# GuideNPC 场景默认配置（不自动冒泡、新提示逐字）
 	var guide_probe := GUIDE_SCENE.instantiate()
@@ -1481,6 +1501,10 @@ func _test_cleanup_static() -> void:
 		_expect_int("Level01 SpeechBubble layer 9", (level.get_node("SpeechBubble") as CanvasLayer).layer, 9)
 	_expect_bool("Level01 has HUD/ShopPanel/ResultPanel", level.get_node_or_null("HUD") != null and level.get_node_or_null("ShopPanel") != null and level.get_node_or_null("ResultPanel") != null, true)
 	_expect_bool("Level01 HUD is CanvasLayer layer 10", level.get_node_or_null("HUD") is CanvasLayer and (level.get_node("HUD") as CanvasLayer).layer == 10, true)
+	var level_pause: Node = level.get_node_or_null("PauseMenu")
+	_expect_bool("D-029 Level01 has PauseMenu instance", level_pause != null, true)
+	_expect_bool("D-029 Level01 PauseMenu hidden CanvasLayer layer 40 ALWAYS", level_pause is CanvasLayer and (level_pause as CanvasLayer).layer == 40 and not (level_pause as CanvasLayer).visible and level_pause.process_mode == Node.PROCESS_MODE_ALWAYS, true)
+	_expect_bool("D-029 Level01 PauseMenu has shared subpanels", level_pause != null and level_pause.find_child("SettingsPanel", true, false) != null and level_pause.find_child("ControlsPanel", true, false) != null and level_pause.find_child("CreditsPanel", true, false) != null, true)
 	_expect_bool("Level01 has GuideNPC/ShopTerminal/CrashedShip/BossPlot", level.get_node_or_null("Props/GuideNPC") != null and level.get_node_or_null("Props/ShopTerminal") != null and level.get_node_or_null("Props/CrashedShip") != null and level.get_node_or_null("Props/BossPlot") != null, true)
 	_expect_bool("Level01 D-028 baseline Player (0,1.05,13)", (level.get_node("Player") as Node3D).position.is_equal_approx(Vector3(0, 1.05, 13)), true)
 	_expect_bool("Level01 D-028 baseline ShopTerminal (-5.269635,0,10.200746)", (level.get_node("Props/ShopTerminal") as Node3D).position.is_equal_approx(Vector3(-5.269635, 0, 10.200746)), true)

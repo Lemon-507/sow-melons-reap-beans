@@ -26,6 +26,11 @@ const ITEMPICKUP_SCENE := preload("res://Scenes/Props/ItemPickup.tscn")
 const SHOP_TERMINAL_SCENE := preload("res://Scenes/Props/ShopTerminal.tscn")
 const PLAYER_SCENE := preload("res://Scenes/Player/Player.tscn")
 const HUD_SCENE := preload("res://Scenes/UI/HUD.tscn")
+const MAIN_MENU_SCENE := preload("res://Scenes/UI/MainMenu.tscn")
+const PAUSE_MENU_SCENE := preload("res://Scenes/UI/PauseMenu.tscn")
+const SETTINGS_PANEL_SCENE := preload("res://Scenes/UI/SettingsPanel.tscn")
+const CONTROLS_PANEL_SCENE := preload("res://Scenes/UI/ControlsPanel.tscn")
+const CREDITS_PANEL_SCENE := preload("res://Scenes/UI/CreditsPanel.tscn")
 
 var _failed: bool = false
 
@@ -49,6 +54,8 @@ func _ready() -> void:
 	_check_inventory_panel_removed()
 	_check_visual_orientation()
 	_check_d026_contracts()
+	_check_d029_ui_contracts()
+	_check_d029_audio_settings_contracts()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -807,3 +814,280 @@ func _expect_int(label: String, actual: int, expected: int) -> void:
 
 func _expect_str(label: String, actual: String, expected: String) -> void:
 	_expect(actual == expected, "%s: %s (expected %s)" % [label, actual, expected])
+
+
+func _expect_float(label: String, actual: float, expected: float, tolerance: float) -> void:
+	_expect(absf(actual - expected) <= tolerance, "%s: %.5f (expected %.5f ± %.5f)" % [label, actual, expected, tolerance])
+
+
+# ================================================================ D-029 M5 游戏外壳 / 设置 / 音频 / 启动契约
+
+func _check_d029_ui_contracts() -> void:
+	var project_text := FileAccess.get_file_as_string("res://project.godot")
+	_expect_bool("D-029 project main scene is MainMenu", project_text.contains("run/main_scene=\"res://Scenes/UI/MainMenu.tscn\""), true)
+	_expect_bool("D-029 project registers GameSettings autoload", project_text.contains("GameSettings=\"*res://Scripts/autoload/GameSettings.gd\""), true)
+	_expect_bool("D-029 GameSettings autoload exists", get_node_or_null("/root/GameSettings") != null, true)
+
+	# ---- MainMenu ----
+	var main_menu: Node = MAIN_MENU_SCENE.instantiate()
+	add_child(main_menu)
+	_expect_bool("D-029 MainMenu is CanvasLayer", main_menu is CanvasLayer, true)
+	if main_menu is CanvasLayer:
+		_expect_int("D-029 MainMenu layer 40", (main_menu as CanvasLayer).layer, 40)
+	_expect_bool("D-029 MainMenu group main_menu", main_menu.is_in_group("main_menu"), true)
+	_expect_str("D-029 MainMenu title exact", _node_text_at(main_menu, "Root/Title"), "Sow Melons, Reap Beans!")
+	var main_buttons := {
+		"StartButton": "开始游戏",
+		"SettingsButton": "设置",
+		"ControlsButton": "操作说明",
+		"CreditsButton": "制作名单",
+		"QuitButton": "退出游戏",
+	}
+	for button_name in main_buttons.keys():
+		_expect_str("D-029 MainMenu %s text" % str(button_name), _node_text_at(main_menu, "Root/Buttons/" + str(button_name)), str(main_buttons[button_name]))
+	var main_connections := {
+		"StartButton": "start_game",
+		"SettingsButton": "open_settings",
+		"ControlsButton": "open_controls",
+		"CreditsButton": "open_credits",
+		"QuitButton": "quit_game",
+	}
+	for button_name in main_connections.keys():
+		_expect_bool("D-029 MainMenu %s connected" % str(button_name), _button_connected(main_menu, str(button_name), str(main_connections[button_name])), true)
+	for panel_name in ["SettingsPanel", "ControlsPanel", "CreditsPanel"]:
+		var subpanel := main_menu.get_node_or_null("Root/" + panel_name)
+		_expect_bool("D-029 MainMenu %s exists" % panel_name, subpanel != null, true)
+		_expect_bool("D-029 MainMenu %s hidden initially" % panel_name, subpanel != null and not subpanel.visible, true)
+	var main_src := FileAccess.get_file_as_string("res://Scripts/ui/MainMenu.gd")
+	_expect_bool("D-029 MainMenu start resets run", main_src.contains("RunState.reset_run()"), true)
+	_expect_bool("D-029 MainMenu start unpauses", main_src.contains("get_tree().paused = false"), true)
+	_expect_bool("D-029 MainMenu start targets Level01", main_src.contains("res://Scenes/World/Level01.tscn"), true)
+	_expect_bool("D-029 MainMenu auto-skip guarded by current_scene==self", main_src.contains("get_tree().current_scene == self") and main_src.contains("should_skip_menu"), true)
+	_expect_bool("D-029 MainMenu ESC closes subpanels via handled guard", main_src.contains("_handle_escape_pressed") and main_src.contains("is_subpanel_open"), true)
+	remove_child(main_menu)
+	main_menu.free()
+
+	# ---- PauseMenu ----
+	var pause_menu: Node = PAUSE_MENU_SCENE.instantiate()
+	add_child(pause_menu)
+	_expect_bool("D-029 PauseMenu is CanvasLayer", pause_menu is CanvasLayer, true)
+	if pause_menu is CanvasLayer:
+		_expect_int("D-029 PauseMenu layer 40", (pause_menu as CanvasLayer).layer, 40)
+	_expect_bool("D-029 PauseMenu group pause_menu", pause_menu.is_in_group("pause_menu"), true)
+	_expect_int("D-029 PauseMenu process_mode ALWAYS", pause_menu.process_mode, Node.PROCESS_MODE_ALWAYS)
+	_expect_bool("D-029 PauseMenu initially hidden", not pause_menu.visible, true)
+	_expect_str("D-029 PauseMenu title exact", _node_text_at(pause_menu, "Root/Title"), "已暂停")
+	_expect_str("D-029 PauseMenu hint exact", _node_text_at(pause_menu, "Root/Hint"), "按 ESC 继续")
+	var pause_buttons := {
+		"ResumeButton": "继续游戏",
+		"SettingsButton": "设置",
+		"ControlsButton": "操作说明",
+		"CreditsButton": "制作名单",
+		"MainMenuButton": "返回主菜单",
+		"QuitButton": "退出游戏",
+	}
+	for button_name in pause_buttons.keys():
+		_expect_str("D-029 PauseMenu %s text" % str(button_name), _node_text_at(pause_menu, "Root/Buttons/" + str(button_name)), str(pause_buttons[button_name]))
+	var pause_connections := {
+		"ResumeButton": "close",
+		"SettingsButton": "open_settings",
+		"ControlsButton": "open_controls",
+		"CreditsButton": "open_credits",
+		"MainMenuButton": "return_to_main_menu",
+		"QuitButton": "quit_game",
+	}
+	for button_name in pause_connections.keys():
+		_expect_bool("D-029 PauseMenu %s connected" % str(button_name), _button_connected(pause_menu, str(button_name), str(pause_connections[button_name])), true)
+	for panel_name in ["SettingsPanel", "ControlsPanel", "CreditsPanel"]:
+		var subpanel := pause_menu.get_node_or_null("Root/" + panel_name)
+		_expect_bool("D-029 PauseMenu %s exists" % panel_name, subpanel != null, true)
+		_expect_bool("D-029 PauseMenu %s hidden initially" % panel_name, subpanel != null and not subpanel.visible, true)
+	var pause_src := FileAccess.get_file_as_string("res://Scripts/ui/PauseMenu.gd")
+	_expect_bool("D-029 PauseMenu return-to-main-menu resets run and targets MainMenu", pause_src.contains("RunState.reset_run()") and pause_src.contains("res://Scenes/UI/MainMenu.tscn"), true)
+	_expect_bool("D-029 PauseMenu ESC priority checks shop_panel/result_panel", pause_src.contains("shop_panel") and pause_src.contains("result_panel") and pause_src.contains("get_tree().paused"), true)
+	remove_child(pause_menu)
+	pause_menu.free()
+
+	# ---- Shared panels ----
+	var settings_panel: Node = SETTINGS_PANEL_SCENE.instantiate()
+	add_child(settings_panel)
+	_expect_bool("D-029 SettingsPanel is Control", settings_panel is Control, true)
+	_expect_bool("D-029 SettingsPanel hidden initially", not settings_panel.visible, true)
+	_expect_bool("D-029 SettingsPanel mouse_filter STOP", settings_panel is Control and (settings_panel as Control).mouse_filter == Control.MOUSE_FILTER_STOP, true)
+	_expect_str("D-029 SettingsPanel title", _find_text(settings_panel, "Title"), "设置")
+	for node_name in ["Title", "MasterSlider", "MasterValue", "MusicSlider", "MusicValue", "SfxSlider", "SfxValue", "FullscreenToggle", "ResetButton", "BackButton"]:
+		_expect_bool("D-029 SettingsPanel has %s" % node_name, settings_panel.find_child(node_name, true, false) != null, true)
+	_expect_str("D-029 SettingsPanel FullscreenToggle text", _find_text(settings_panel, "FullscreenToggle"), "全屏")
+	_expect_str("D-029 SettingsPanel ResetButton text", _find_text(settings_panel, "ResetButton"), "恢复默认")
+	_expect_str("D-029 SettingsPanel BackButton text", _find_text(settings_panel, "BackButton"), "返回")
+	for slider_name in ["MasterSlider", "MusicSlider", "SfxSlider"]:
+		var slider := settings_panel.find_child(slider_name, true, false) as HSlider
+		_expect_bool("D-029 %s range 0..100 step 1" % slider_name, slider != null and is_equal_approx(slider.min_value, 0.0) and is_equal_approx(slider.max_value, 100.0) and is_equal_approx(slider.step, 1.0), true)
+	_expect_bool("D-029 SettingsPanel BackButton connected close", _button_connected(settings_panel, "BackButton", "close"), true)
+	remove_child(settings_panel)
+	settings_panel.free()
+
+	var controls_panel: Node = CONTROLS_PANEL_SCENE.instantiate()
+	add_child(controls_panel)
+	_expect_bool("D-029 ControlsPanel is Control", controls_panel is Control, true)
+	_expect_bool("D-029 ControlsPanel hidden initially", not controls_panel.visible, true)
+	_expect_bool("D-029 ControlsPanel mouse_filter STOP", controls_panel is Control and (controls_panel as Control).mouse_filter == Control.MOUSE_FILTER_STOP, true)
+	_expect_str("D-029 ControlsPanel title", _find_text(controls_panel, "Title"), "操作说明")
+	for node_name in ["Title", "ControlsText", "BackButton"]:
+		_expect_bool("D-029 ControlsPanel has %s" % node_name, controls_panel.find_child(node_name, true, false) != null, true)
+	_expect_str("D-029 ControlsPanel BackButton text", _find_text(controls_panel, "BackButton"), "返回")
+	_expect_bool("D-029 ControlsPanel BackButton connected close", _button_connected(controls_panel, "BackButton", "close"), true)
+	remove_child(controls_panel)
+	controls_panel.free()
+
+	var credits_panel: Node = CREDITS_PANEL_SCENE.instantiate()
+	add_child(credits_panel)
+	_expect_bool("D-029 CreditsPanel is Control", credits_panel is Control, true)
+	_expect_bool("D-029 CreditsPanel hidden initially", not credits_panel.visible, true)
+	_expect_bool("D-029 CreditsPanel mouse_filter STOP", credits_panel is Control and (credits_panel as Control).mouse_filter == Control.MOUSE_FILTER_STOP, true)
+	_expect_str("D-029 CreditsPanel title", _find_text(credits_panel, "Title"), "制作名单")
+	for node_name in ["Title", "CreditsText", "BackButton"]:
+		_expect_bool("D-029 CreditsPanel has %s" % node_name, credits_panel.find_child(node_name, true, false) != null, true)
+	_expect_str("D-029 CreditsPanel BackButton text", _find_text(credits_panel, "BackButton"), "返回")
+	_expect_bool("D-029 CreditsPanel BackButton connected close", _button_connected(credits_panel, "BackButton", "close"), true)
+	var credits_text := _find_text(credits_panel, "CreditsText")
+	var required_credits := _required_credits_from_credits_md()
+	_expect_int("D-029 CREDITS.md required attribution count", required_credits.size(), 18)
+	for index in range(required_credits.size()):
+		_expect_bool("D-029 CreditsText contains required attribution %d" % (index + 1), credits_text.contains(required_credits[index]), true)
+	remove_child(credits_panel)
+	credits_panel.free()
+
+	# ---- Existing UI layers unchanged ----
+	var layers := {
+		"res://Scenes/UI/HUD.tscn": 10,
+		"res://Scenes/UI/ShopPanel.tscn": 20,
+		"res://Scenes/UI/ResultPanel.tscn": 30,
+		"res://Scenes/UI/SpeechBubble.tscn": 9,
+	}
+	for scene_path in layers.keys():
+		var scene_source := FileAccess.get_file_as_string(str(scene_path))
+		_expect_bool("D-029 %s keeps layer %d" % [str(scene_path), int(layers[scene_path])], scene_source.contains("layer = %d" % int(layers[scene_path])), true)
+
+	var level_source := FileAccess.get_file_as_string("res://Scenes/World/Level01.tscn")
+	_expect_bool("D-029 Level01.tscn instances PauseMenu", level_source.contains("res://Scenes/UI/PauseMenu.tscn") and level_source.contains("[node name=\"PauseMenu\" parent=\".\" instance=ExtResource"), true)
+
+	# ---- PlayerController / DevTools / dev.ps1 ----
+	var player_source := FileAccess.get_file_as_string("res://Scripts/player/PlayerController.gd")
+	_expect_bool("D-029 PlayerController drops temporary ESC mouse toggle", not player_source.contains("is_action_pressed(\"ui_cancel\")") and not player_source.contains("临时开发用"), true)
+	var devtools := get_node_or_null("/root/DevTools")
+	_expect_bool("D-029 DevTools exposes new menu APIs", devtools != null and devtools.has_method("is_shot_mode") and devtools.has_method("should_skip_menu"), true)
+	var devtools_source := FileAccess.get_file_as_string("res://Scripts/autoload/DevTools.gd")
+	for marker in ["func is_shot_mode(", "func should_skip_menu(", "const KEEP_MENU_ARG := \"--keep-menu\"", "const OPEN_MENU_ARG := \"--open-menu=\"", "--keep-menu", "--open-menu=", "_has_dev_overrides", "_try_apply_pending_overrides", "_open_pause_menu_panel", "_frame_count == 8", "scene.is_in_group(\"main_menu\")"]:
+		_expect_bool("D-029 DevTools source contains " + marker, devtools_source.contains(marker), true)
+	var dev_ps1 := FileAccess.get_file_as_string("res://tools/dev.ps1")
+	for marker in ["[switch]$KeepMenu", "[string]$OpenMenu", ".PARAMETER KeepMenu", ".PARAMETER OpenMenu", "--keep-menu", "--open-menu=", "-KeepMenu:$KeepMenu", "-OpenMenu $OpenMenu"]:
+		_expect_bool("D-029 dev.ps1 exposes " + marker, dev_ps1.contains(marker), true)
+
+
+func _check_d029_audio_settings_contracts() -> void:
+	_expect_bool("D-029 default_bus_layout.tres exists", FileAccess.file_exists("res://default_bus_layout.tres"), true)
+	_expect_int("D-029 audio bus count", AudioServer.get_bus_count(), 3)
+	_expect_str("D-029 bus 0 Master", str(AudioServer.get_bus_name(0)), "Master")
+	_expect_str("D-029 bus 1 Music", str(AudioServer.get_bus_name(1)), "Music")
+	_expect_str("D-029 bus 2 SFX", str(AudioServer.get_bus_name(2)), "SFX")
+	_expect_str("D-029 Music send Master", str(AudioServer.get_bus_send(1)), "Master")
+	_expect_str("D-029 SFX send Master", str(AudioServer.get_bus_send(2)), "Master")
+
+	var sfx := get_node_or_null("/root/Sfx")
+	_expect_bool("D-029 Sfx autoload exists", sfx != null, true)
+	if sfx != null:
+		var players: Array = sfx.get("_players")
+		_expect_int("D-029 Sfx player pool count", players.size(), 6)
+		var all_on_sfx := true
+		for player in players:
+			if player == null or not (player is AudioStreamPlayer) or (player as AudioStreamPlayer).bus != "SFX":
+				all_on_sfx = false
+		_expect_bool("D-029 Sfx players all routed to SFX", all_on_sfx, true)
+		for placeholder_var in ["_shot", "_hurt", "_recycle", "_kill"]:
+			_expect_bool("D-029 placeholder Sfx loaded: " + placeholder_var, sfx.get(placeholder_var) != null, true)
+
+	var game_settings := get_node_or_null("/root/GameSettings")
+	_expect_bool("D-029 GameSettings autoload exists", game_settings != null, true)
+	if game_settings != null:
+		var api_ok := true
+		for method_name in ["get_volume_linear", "set_volume_linear", "get_fullscreen", "set_fullscreen", "reset_to_defaults", "load_settings", "save_settings"]:
+			if not game_settings.has_method(method_name):
+				api_ok = false
+		_expect_bool("D-029 GameSettings fixed API present", api_ok, true)
+		game_settings.call("reset_to_defaults")
+		_expect_float("D-029 default Master 1.0", float(game_settings.call("get_volume_linear", "Master")), 1.0, 0.0001)
+		_expect_float("D-029 default Music 1.0", float(game_settings.call("get_volume_linear", "Music")), 1.0, 0.0001)
+		_expect_float("D-029 default SFX 1.0", float(game_settings.call("get_volume_linear", "SFX")), 1.0, 0.0001)
+		_expect_bool("D-029 default fullscreen false", bool(game_settings.call("get_fullscreen")), false)
+		game_settings.call("set_volume_linear", "Master", 0.5)
+		game_settings.call("set_volume_linear", "Music", -1.0)
+		game_settings.call("set_volume_linear", "SFX", 2.0)
+		_expect_float("D-029 Master 0.5 stored", float(game_settings.call("get_volume_linear", "Master")), 0.5, 0.0001)
+		_expect_float("D-029 Master bus dB matches", AudioServer.get_bus_volume_db(0), linear_to_db(0.5), 0.001)
+		_expect_float("D-029 Music -1 clamped to 0", float(game_settings.call("get_volume_linear", "Music")), 0.0, 0.0001)
+		_expect_float("D-029 Music bus 0 uses safe clamp", AudioServer.get_bus_volume_db(1), linear_to_db(0.0001), 0.001)
+		_expect_float("D-029 SFX 2 clamped to 1", float(game_settings.call("get_volume_linear", "SFX")), 1.0, 0.0001)
+		_expect_float("D-029 SFX bus dB 0", AudioServer.get_bus_volume_db(2), 0.0, 0.001)
+		_expect_bool("D-029 settings file saved", FileAccess.file_exists("user://settings.cfg"), true)
+		var config := ConfigFile.new()
+		_expect_bool("D-029 settings file readable", config.load("user://settings.cfg") == OK, true)
+		_expect_float("D-029 settings file master", float(config.get_value("audio", "master", -1.0)), 0.5, 0.0001)
+		_expect_float("D-029 settings file music", float(config.get_value("audio", "music", -9.0)), 0.0, 0.0001)
+		_expect_float("D-029 settings file sfx", float(config.get_value("audio", "sfx", -9.0)), 1.0, 0.0001)
+		game_settings.call("set_fullscreen", true)
+		_expect_bool("D-029 fullscreen preference true", bool(game_settings.call("get_fullscreen")), true)
+		game_settings.call("set_fullscreen", false)
+		_expect_bool("D-029 fullscreen preference false", bool(game_settings.call("get_fullscreen")), false)
+		game_settings.call("reset_to_defaults")
+		_expect_float("D-029 reset Master 1.0", float(game_settings.call("get_volume_linear", "Master")), 1.0, 0.0001)
+		_expect_float("D-029 reset Music 1.0", float(game_settings.call("get_volume_linear", "Music")), 1.0, 0.0001)
+		_expect_float("D-029 reset SFX 1.0", float(game_settings.call("get_volume_linear", "SFX")), 1.0, 0.0001)
+		_expect_bool("D-029 reset fullscreen false", bool(game_settings.call("get_fullscreen")), false)
+		_expect_float("D-029 reset Master bus dB 0", AudioServer.get_bus_volume_db(0), 0.0, 0.001)
+		var removed := DirAccess.remove_absolute(ProjectSettings.globalize_path("user://settings.cfg"))
+		_expect_bool("D-029 test settings file cleaned", removed == OK and not FileAccess.file_exists("user://settings.cfg"), true)
+
+
+func _node_text_at(scope: Node, path: String) -> String:
+	var node := scope.get_node_or_null(path)
+	if node is Label or node is Button:
+		return str(node.get("text"))
+	return ""
+
+
+func _find_text(scope: Node, node_name: String) -> String:
+	var node := scope.find_child(node_name, true, false)
+	if node is Label or node is Button:
+		return str(node.get("text"))
+	return ""
+
+
+func _button_connected(scope: Node, button_name: String, method_name: String) -> bool:
+	var button := scope.find_child(button_name, true, false) as Button
+	return button != null and button.pressed.is_connected(Callable(scope, method_name))
+
+
+func _required_credits_from_credits_md() -> Array[String]:
+	var entries: Array[String] = []
+	var in_section := false
+	var text := FileAccess.get_file_as_string("res://Assets/Licenses/CREDITS.md")
+	for raw_line in text.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.begins_with("## 必须展示的署名"):
+			in_section = true
+			continue
+		if not in_section:
+			continue
+		if line.begins_with("## "):
+			break
+		if not line.begins_with(">"):
+			continue
+		var content := line.substr(1).strip_edges()
+		if content.is_empty():
+			continue
+		if content.begins_with("https://") and not entries.is_empty() and entries[entries.size() - 1].ends_with("—"):
+			entries[entries.size() - 1] = entries[entries.size() - 1] + "\n" + content
+		else:
+			entries.append(content)
+	return entries

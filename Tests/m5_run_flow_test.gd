@@ -19,6 +19,22 @@ extends Node
 
 const RESULT_PANEL := preload("res://Scenes/UI/ResultPanel.tscn")
 const PLAYER_SCENE := preload("res://Scenes/Player/Player.tscn")
+const MAIN_MENU_SCENE := preload("res://Scenes/UI/MainMenu.tscn")
+const PAUSE_MENU_SCENE := preload("res://Scenes/UI/PauseMenu.tscn")
+const SETTINGS_PANEL_SCENE := preload("res://Scenes/UI/SettingsPanel.tscn")
+const SHOP_PANEL_SCENE := preload("res://Scenes/UI/ShopPanel.tscn")
+const CONTROLS_TEXT := """移动：WASD
+视角：鼠标
+冲刺：Shift
+跳跃：Space
+交互 / 拾取 / 收获：E
+使用选中物品：鼠标左键
+选择物品栏：1-5
+丢弃选中物品：Q
+交付选中物品：F（靠近阿豆）
+暂停 / 关闭面板：ESC
+重开整局（失败 / 通关后）：R
+调试信息：F3"""
 
 var _failed: bool = false
 var _panel: Node = null
@@ -36,12 +52,21 @@ func _ready() -> void:
 	_test_failure_panel()
 	_test_player_death()
 	_test_restart_binding()
+	_test_d029_pause_menu_flow()
+	_test_d029_main_menu_flow()
+	_test_d029_settings_panel()
 	# 清理：恢复暂停/鼠标并移除本测试创建的节点
+	RunState.reset_run()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	for node in [_player, _panel]:
 		if node != null and is_instance_valid(node):
 			node.queue_free()
+	if get_node_or_null("/root/GameSettings") != null:
+		GameSettings.reset_to_defaults()
+		var settings_path := ProjectSettings.globalize_path("user://settings.cfg")
+		if FileAccess.file_exists("user://settings.cfg"):
+			DirAccess.remove_absolute(settings_path)
 	print("[m5_run_flow_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -296,6 +321,226 @@ func _test_restart_binding() -> void:
 	_expect_bool("failure hint keeps R restart", str(_panel.get_node("Root/Center/Panel/Margin/VBox/Hint").text).contains("R 重开"), true)
 
 
+# ================================================================ D-029 菜单外壳 / 设置 / 音频
+
+func _test_d029_pause_menu_flow() -> void:
+	get_tree().paused = false
+	var pause: Node = PAUSE_MENU_SCENE.instantiate()
+	add_child(pause)
+	_expect_bool("D-029 PauseMenu starts hidden", pause.visible, false)
+	_expect_bool("D-029 PauseMenu is_open false", bool(pause.call("is_open")), false)
+	_expect_bool("D-029 PauseMenu group pause_menu", pause.is_in_group("pause_menu"), true)
+	_expect_int("D-029 PauseMenu process_mode ALWAYS", pause.process_mode, Node.PROCESS_MODE_ALWAYS)
+
+	# open()/close() 直接契约
+	pause.call("open")
+	_expect_bool("D-029 PauseMenu.open shows", pause.visible, true)
+	_expect_bool("D-029 PauseMenu.open pauses tree", get_tree().paused, true)
+	pause.call("close")
+	_expect_bool("D-029 PauseMenu.close hides", pause.visible, false)
+	_expect_bool("D-029 PauseMenu.close unpauses", get_tree().paused, false)
+
+	# ESC 打开/关闭；子面板优先
+	_expect_bool("D-029 ESC opens PauseMenu", bool(pause.call("_handle_escape_pressed")), true)
+	_expect_bool("D-029 ESC-opened PauseMenu visible", pause.visible, true)
+	_expect_bool("D-029 ESC-opened PauseMenu paused", get_tree().paused, true)
+	var settings_panel := pause.get_node_or_null("Root/SettingsPanel")
+	var buttons := pause.get_node_or_null("Root/Buttons") as VBoxContainer
+	pause.call("open_settings")
+	_expect_bool("D-029 PauseMenu settings opens", settings_panel != null and bool(settings_panel.call("is_open")), true)
+	_expect_bool("D-029 PauseMenu buttons hidden behind settings", buttons != null and not buttons.visible, true)
+	_expect_bool("D-029 ESC closes PauseMenu subpanel first", bool(pause.call("_handle_escape_pressed")), true)
+	_expect_bool("D-029 PauseMenu remains open after subpanel ESC", pause.visible, true)
+	_expect_bool("D-029 PauseMenu settings closed by ESC", settings_panel != null and not bool(settings_panel.call("is_open")), true)
+	_expect_bool("D-029 PauseMenu buttons restored after subpanel ESC", buttons != null and buttons.visible, true)
+	_expect_bool("D-029 tree still paused after subpanel ESC", get_tree().paused, true)
+	_expect_bool("D-029 ESC closes PauseMenu when no subpanel", bool(pause.call("_handle_escape_pressed")), true)
+	_expect_bool("D-029 PauseMenu hidden after ESC", pause.visible, false)
+	_expect_bool("D-029 PauseMenu close unpauses after ESC", get_tree().paused, false)
+
+	# 已暂停时 open() 拒绝；ESC 优先级让已有暂停面板处理
+	get_tree().paused = true
+	pause.call("open")
+	_expect_bool("D-029 PauseMenu refuses open while tree paused", pause.visible, false)
+	_expect_bool("D-029 ESC does not open PauseMenu while tree paused", bool(pause.call("_handle_escape_pressed")), false)
+	get_tree().paused = false
+
+	var shop: Node = SHOP_PANEL_SCENE.instantiate()
+	add_child(shop)
+	shop.call("open")
+	_expect_bool("D-029 ShopPanel open pauses tree", get_tree().paused, true)
+	pause.call("open")
+	_expect_bool("D-029 PauseMenu refuses open over ShopPanel", pause.visible, false)
+	_expect_bool("D-029 ESC leaves ShopPanel to handle", bool(pause.call("_handle_escape_pressed")), false)
+	_expect_bool("D-029 PauseMenu remains hidden while ShopPanel visible", pause.visible, false)
+	shop.call("close")
+	_expect_bool("D-029 ShopPanel close unpauses", get_tree().paused, false)
+
+	var result_overlay: Node = RESULT_PANEL.instantiate()
+	add_child(result_overlay)
+	result_overlay.call("open")
+	_expect_bool("D-029 ResultPanel open pauses tree", get_tree().paused, true)
+	pause.call("open")
+	_expect_bool("D-029 PauseMenu refuses open over ResultPanel", pause.visible, false)
+	_expect_bool("D-029 ESC leaves ResultPanel to handle", bool(pause.call("_handle_escape_pressed")), false)
+	_expect_bool("D-029 PauseMenu remains hidden while ResultPanel visible", pause.visible, false)
+	result_overlay.call("close")
+	_expect_bool("D-029 ResultPanel close unpauses", get_tree().paused, false)
+
+	var pause_source := FileAccess.get_file_as_string("res://Scripts/ui/PauseMenu.gd")
+	_expect_bool("D-029 PauseMenu return-to-main-menu resets run", pause_source.contains("RunState.reset_run()"), true)
+	_expect_bool("D-029 PauseMenu return-to-main-menu targets MainMenu", pause_source.contains("res://Scenes/UI/MainMenu.tscn"), true)
+	_expect_bool("D-029 PauseMenu ESC marks input handled", pause_source.contains("get_viewport().set_input_as_handled()"), true)
+
+	remove_child(shop)
+	shop.free()
+	remove_child(result_overlay)
+	result_overlay.free()
+	remove_child(pause)
+	pause.free()
+	get_tree().paused = false
+
+
+func _test_d029_main_menu_flow() -> void:
+	get_tree().paused = false
+	var menu: Node = MAIN_MENU_SCENE.instantiate()
+	add_child(menu)
+	_expect_bool("D-029 MainMenu visible", menu.visible, true)
+	_expect_bool("D-029 MainMenu group", menu.is_in_group("main_menu"), true)
+	_expect_bool("D-029 MainMenu starts with no subpanel", bool(menu.call("is_subpanel_open")), false)
+	var buttons := menu.get_node_or_null("Root/Buttons") as VBoxContainer
+	_expect_bool("D-029 MainMenu has start_game", menu.has_method("start_game"), true)
+	_expect_bool("D-029 MainMenu has quit_game", menu.has_method("quit_game"), true)
+
+	menu.call("open_settings")
+	var settings_panel := menu.get_node_or_null("Root/SettingsPanel")
+	_expect_bool("D-029 MainMenu opens settings", settings_panel != null and bool(settings_panel.call("is_open")), true)
+	_expect_bool("D-029 MainMenu settings does not pause", get_tree().paused, false)
+	_expect_bool("D-029 MainMenu buttons hidden behind settings", buttons != null and not buttons.visible, true)
+	_expect_bool("D-029 MainMenu ESC closes settings", bool(menu.call("_handle_escape_pressed")), true)
+	_expect_bool("D-029 MainMenu settings closed", settings_panel != null and not bool(settings_panel.call("is_open")), true)
+	_expect_bool("D-029 MainMenu buttons restored", buttons != null and buttons.visible, true)
+	_expect_bool("D-029 MainMenu ESC without subpanel does nothing", bool(menu.call("_handle_escape_pressed")), false)
+
+	menu.call("open_controls")
+	var controls_panel := menu.get_node_or_null("Root/ControlsPanel")
+	var controls_text := ""
+	if controls_panel != null:
+		var controls_label := controls_panel.find_child("ControlsText", true, false) as Label
+		if controls_label != null:
+			controls_text = controls_label.text
+	_expect_bool("D-029 MainMenu opens controls", controls_panel != null and bool(controls_panel.call("is_open")), true)
+	_expect_str("D-029 ControlsPanel has all 12 control lines exact", controls_text, CONTROLS_TEXT)
+	_expect_bool("D-029 MainMenu controls does not pause", get_tree().paused, false)
+	var controls_back: Button = null
+	if controls_panel != null:
+		controls_back = controls_panel.find_child("BackButton", true, false) as Button
+	if controls_back != null:
+		controls_back.emit_signal("pressed")
+	_expect_bool("D-029 ControlsPanel BackButton closes", controls_panel != null and not bool(controls_panel.call("is_open")), true)
+	_expect_bool("D-029 MainMenu buttons restored after Controls Back", buttons != null and buttons.visible, true)
+
+	menu.call("open_credits")
+	var credits_panel := menu.get_node_or_null("Root/CreditsPanel")
+	var credits_text := ""
+	if credits_panel != null:
+		var credits_label := credits_panel.find_child("CreditsText", true, false) as Label
+		if credits_label != null:
+			credits_text = credits_label.text
+	_expect_bool("D-029 MainMenu opens credits", credits_panel != null and bool(credits_panel.call("is_open")), true)
+	_expect_bool("D-029 MainMenu credits does not pause", get_tree().paused, false)
+	_expect_bool("D-029 CreditsPanel shows Vending Machine attribution", credits_text.contains("Vending Machine by J-Toastie [CC-BY]"), true)
+	_expect_bool("D-029 MainMenu ESC closes credits", bool(menu.call("_handle_escape_pressed")), true)
+	_expect_bool("D-029 CreditsPanel closed by MainMenu ESC", credits_panel != null and not bool(credits_panel.call("is_open")), true)
+	_expect_bool("D-029 MainMenu buttons restored after credits ESC", buttons != null and buttons.visible, true)
+
+	var menu_source := FileAccess.get_file_as_string("res://Scripts/ui/MainMenu.gd")
+	_expect_bool("D-029 MainMenu start calls RunState.reset_run", menu_source.contains("RunState.reset_run()"), true)
+	_expect_bool("D-029 MainMenu start unpauses tree", menu_source.contains("get_tree().paused = false"), true)
+	_expect_bool("D-029 MainMenu start changes to Level01", menu_source.contains("res://Scenes/World/Level01.tscn"), true)
+	_expect_bool("D-029 MainMenu auto-skip guarded by current_scene==self", menu_source.contains("get_tree().current_scene == self"), true)
+	_expect_bool("D-029 MainMenu auto-skip uses DevTools.should_skip_menu", menu_source.contains("should_skip_menu"), true)
+	remove_child(menu)
+	menu.free()
+
+
+func _test_d029_settings_panel() -> void:
+	get_tree().paused = false
+	var game_settings := get_node_or_null("/root/GameSettings")
+	_expect_bool("D-029 GameSettings available for settings panel", game_settings != null, true)
+	if game_settings == null:
+		return
+	game_settings.call("reset_to_defaults")
+	var panel: Node = SETTINGS_PANEL_SCENE.instantiate()
+	add_child(panel)
+	panel.call("open")
+	_expect_bool("D-029 SettingsPanel open", bool(panel.call("is_open")), true)
+	var master_slider := panel.find_child("MasterSlider", true, false) as HSlider
+	var music_slider := panel.find_child("MusicSlider", true, false) as HSlider
+	var sfx_slider := panel.find_child("SfxSlider", true, false) as HSlider
+	var master_value := panel.find_child("MasterValue", true, false) as Label
+	var music_value := panel.find_child("MusicValue", true, false) as Label
+	var sfx_value := panel.find_child("SfxValue", true, false) as Label
+	var fullscreen_toggle := panel.find_child("FullscreenToggle", true, false) as CheckButton
+	var reset_button := panel.find_child("ResetButton", true, false) as Button
+	var back_button := panel.find_child("BackButton", true, false) as Button
+	_expect_bool("D-029 SettingsPanel slider nodes present", master_slider != null and music_slider != null and sfx_slider != null, true)
+	_expect_bool("D-029 SettingsPanel label/toggle/buttons present", master_value != null and music_value != null and sfx_value != null and fullscreen_toggle != null and reset_button != null and back_button != null, true)
+	if master_slider == null or music_slider == null or sfx_slider == null or master_value == null or music_value == null or sfx_value == null or fullscreen_toggle == null or reset_button == null or back_button == null:
+		remove_child(panel)
+		panel.free()
+		return
+	_expect_str("D-029 SettingsPanel default Master label", master_value.text, "主音量：100%")
+	_expect_str("D-029 SettingsPanel default Music label", music_value.text, "音乐音量：100%")
+	_expect_str("D-029 SettingsPanel default SFX label", sfx_value.text, "音效音量：100%")
+
+	master_slider.value = 37.0
+	_expect_float("D-029 Master slider writes GameSettings 0.37", float(game_settings.call("get_volume_linear", "Master")), 0.37, 0.0001)
+	_expect_str("D-029 Master label updates", master_value.text, "主音量：37%")
+	_expect_float("D-029 Master slider updates AudioServer dB", AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Master")), linear_to_db(0.37), 0.001)
+
+	music_slider.value = 0.0
+	_expect_float("D-029 Music slider 0 writes 0.0", float(game_settings.call("get_volume_linear", "Music")), 0.0, 0.0001)
+	_expect_str("D-029 Music label updates to 0", music_value.text, "音乐音量：0%")
+	_expect_float("D-029 Music 0 uses safe dB clamp", AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.0001), 0.001)
+	_expect_bool("D-029 Music 0 dB value is finite", is_finite(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music"))), true)
+
+	sfx_slider.value = 55.0
+	_expect_float("D-029 SFX slider writes 0.55", float(game_settings.call("get_volume_linear", "SFX")), 0.55, 0.0001)
+	_expect_str("D-029 SFX label updates", sfx_value.text, "音效音量：55%")
+
+	fullscreen_toggle.button_pressed = true
+	_expect_bool("D-029 fullscreen toggle writes preference", bool(game_settings.call("get_fullscreen")), true)
+
+	reset_button.emit_signal("pressed")
+	_expect_float("D-029 ResetButton restores Master", float(game_settings.call("get_volume_linear", "Master")), 1.0, 0.0001)
+	_expect_float("D-029 ResetButton restores Music", float(game_settings.call("get_volume_linear", "Music")), 1.0, 0.0001)
+	_expect_float("D-029 ResetButton restores SFX", float(game_settings.call("get_volume_linear", "SFX")), 1.0, 0.0001)
+	_expect_bool("D-029 ResetButton restores fullscreen", bool(game_settings.call("get_fullscreen")), false)
+	_expect_str("D-029 ResetButton refreshes Master label", master_value.text, "主音量：100%")
+	_expect_str("D-029 ResetButton refreshes Music label", music_value.text, "音乐音量：100%")
+	_expect_str("D-029 ResetButton refreshes SFX label", sfx_value.text, "音效音量：100%")
+
+	game_settings.call("set_volume_linear", "Master", 0.25)
+	panel.call("refresh")
+	_expect_float("D-029 SettingsPanel.refresh reads GameSettings", master_slider.value, 25.0, 0.001)
+	_expect_str("D-029 SettingsPanel.refresh updates label", master_value.text, "主音量：25%")
+	_expect_bool("D-029 settings file saved on change", FileAccess.file_exists("user://settings.cfg"), true)
+
+	back_button.emit_signal("pressed")
+	_expect_bool("D-029 SettingsPanel BackButton closes", bool(panel.call("is_open")), false)
+	remove_child(panel)
+	panel.free()
+	game_settings.call("reset_to_defaults")
+	_remove_test_settings_file()
+
+
+func _remove_test_settings_file() -> void:
+	var settings_path := ProjectSettings.globalize_path("user://settings.cfg")
+	if FileAccess.file_exists("user://settings.cfg"):
+		DirAccess.remove_absolute(settings_path)
+
+
 func _on_inventory_changed() -> void:
 	_inv_events += 1
 
@@ -346,3 +591,10 @@ func _expect_contains(label: String, actual: String, expected_part: String) -> v
 	if not ok:
 		_failed = true
 	print("[m5_run_flow_test] %s %s: \"%s\" contains \"%s\"" % ["OK  " if ok else "FAIL", label, actual, expected_part])
+
+
+func _expect_float(label: String, actual: float, expected: float, tolerance: float) -> void:
+	var ok := absf(actual - expected) <= tolerance
+	if not ok:
+		_failed = true
+	print("[m5_run_flow_test] %s %s: %.5f (expected %.5f ± %.5f)" % ["OK  " if ok else "FAIL", label, actual, expected, tolerance])

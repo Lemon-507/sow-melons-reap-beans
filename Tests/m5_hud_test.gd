@@ -1780,6 +1780,8 @@ func _test_cleanup_and_inputmap() -> void:
 	_expect_bool("project.godot drops old fertilizer action", not project_text.contains(OLD_ACTION_FERTILIZE + "="), true)
 	_expect_bool("project.godot drops old inventory action", not project_text.contains(OLD_ACTION_INVENTORY + "="), true)
 	_expect_bool("project.godot binds no key to Tab", not project_text.contains(str(KEY_TAB)), true)
+	_expect_bool("D-029 project.godot main scene is MainMenu", project_text.contains("run/main_scene=\"res://Scenes/UI/MainMenu.tscn\""), true)
+	_expect_bool("D-029 project.godot registers GameSettings autoload", project_text.contains("GameSettings=\"*res://Scripts/autoload/GameSettings.gd\""), true)
 
 	await get_tree().process_frame
 
