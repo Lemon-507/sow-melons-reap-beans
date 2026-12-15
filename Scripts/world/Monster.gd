@@ -10,6 +10,9 @@ extends CharacterBody3D
 ## 分层（D-008）：本脚本只做逻辑（AI/伤害/死亡），视觉在 Scenes/Props/Visual/MonsterVisual.tscn，
 ## 通过 hurt / died 信号经 VisualController 驱动（强化怪外观由视觉层只读 kind 区分）。
 
+## D-030：近战垂直容差（米）——玩家与怪物的根节点 y 差超过该值时不攻击（仍继续追击）。
+## 地面玩家 y≈0.9、怪物 y≈0.8 → 差 0.1 可被攻击；高台 +1.5m / 跳跃约 +1.2m → 差 >1.0 不被近战命中。
+const MELEE_VERTICAL_TOLERANCE := 1.0
 const STATS := {
 	"carrot_monster": {
 		"damage": 8,
@@ -83,7 +86,9 @@ func _physics_process(delta: float) -> void:
 			velocity.z = direction.z * speed
 			rotation.y = atan2(-direction.x, -direction.z)
 		_attack_timer = maxf(_attack_timer - delta, 0.0)
-		if distance <= attack_range and _attack_timer <= 0.0:
+		# D-030：只按水平距离会隔空咬到高台/跳跃中的玩家；加垂直容差后本次不攻击、继续追击
+		var vertical_gap := absf(_player.global_position.y - global_position.y)
+		if distance <= attack_range and _attack_timer <= 0.0 and vertical_gap <= MELEE_VERTICAL_TOLERANCE:
 			_attack_timer = attack_cooldown
 			if _player.has_method("take_damage"):
 				var push := Vector3.ZERO

@@ -33,6 +33,9 @@ const EVENT_SIGNALS: Array[StringName] = [
 	&"spawned",
 	&"telegraph_requested",
 	&"telegraph_cleared",
+	## D-030：地刺按表面点预警 / 破土冒出（Antler 视觉）
+	&"spikes_telegraph",
+	&"spikes_emerged",
 ]
 
 ## 逻辑实体根（默认父节点）

@@ -10,6 +10,9 @@ extends CanvasLayer
 ##   与 health_changed；不靠 _process 轮询物品状态（金币仍保留 _process 兜底）。
 ## - 保留：HP/计时/受击红闪、AmmoInfo、GoldLabel、BossBar、CropInfo、Crosshair、Toast、HitFlash 等接口与路径。
 ## - 物品栏不响应鼠标（全部 Control mouse_filter=IGNORE）；HUD 不做拖拽/点击。
+## - D-030：Root/BossWarning 屏幕中间 Boss 字幕（默认隐藏、mouse_filter=IGNORE、不拦截输入）：
+##   show_boss_warning(text, duration=3.0) 用 delta 计时显示满 duration 秒；clear_boss_warning() 立即隐藏；
+##   show_toast 独立，不会覆盖或提前隐藏 BossWarning。HUD layer 仍 10。
 
 const ITEM_ICON_SCRIPT := preload("res://Scripts/ui/ItemIcon3D.gd")
 
@@ -33,6 +36,7 @@ const ITEM_ICON_MARGIN := 4.0
 
 @onready var _prompt: Label = $Root/Prompt
 @onready var _toast: Label = $Root/Toast
+@onready var _boss_warning: Label = $Root/BossWarning
 @onready var _debug: Label = $Root/Debug
 @onready var _crop_info: Label = $Root/CropInfo
 @onready var _hp_bar: ProgressBar = $Root/HPBar
@@ -47,6 +51,8 @@ const ITEM_ICON_MARGIN := 4.0
 @onready var _item_info: Label = $Root/ItemInfo
 
 var _toast_timer: float = 0.0
+## D-030：BossWarning 剩余显示时间（秒，delta 计时；0 = 不显示）
+var _boss_warning_timer: float = 0.0
 var _flash_timer: float = 0.0
 var _last_hp: int = RunState.MAX_HP
 var _player: CharacterBody3D = null
@@ -64,6 +70,8 @@ func _ready() -> void:
 	add_to_group("hud")
 	_prompt.visible = false
 	_toast.visible = false
+	_boss_warning.visible = false
+	_boss_warning_timer = 0.0
 	_crop_info.visible = false
 	# 调试信息按规格默认隐藏，F3 可切换显示（开发用）
 	_debug.visible = false
@@ -139,6 +147,32 @@ func show_toast(text: String) -> void:
 	_toast_timer = 1.5
 
 
+## D-030：屏幕中间 Boss 字幕（震地 3.0s 逐字提示 / 地刺短提示）；显示满 duration 秒后自动隐藏。
+## 不暂停游戏、不改鼠标、不拦截输入；与 show_toast 互不覆盖（各自计时/各自节点）。
+func show_boss_warning(text: String, duration: float = 3.0) -> void:
+	_boss_warning.text = text
+	_boss_warning.visible = true
+	_boss_warning.modulate.a = 1.0
+	_boss_warning_timer = maxf(duration, 0.0)
+
+
+## D-030：立即隐藏 Boss 字幕（Boss 死亡 / 转阶段 / 招式开始前清理）
+func clear_boss_warning() -> void:
+	_boss_warning_timer = 0.0
+	_boss_warning.visible = false
+	_boss_warning.text = ""
+
+
+## D-030：当前 Boss 字幕文本（测试/探针只读；隐藏时仍返回节点文本）
+func get_boss_warning_text() -> String:
+	return _boss_warning.text
+
+
+## D-030：Boss 字幕是否可见（测试/探针只读）
+func is_boss_warning_visible() -> bool:
+	return _boss_warning.visible
+
+
 func _process(delta: float) -> void:
 	# 本局计时（自动售货机暂停时 HUD 不 process，计时自然暂停）+ BOSS 血条
 	if RunState.run_active:
@@ -157,6 +191,12 @@ func _process(delta: float) -> void:
 		_toast.modulate.a = clampf(_toast_timer / 0.4, 0.0, 1.0)
 		if _toast_timer <= 0.0:
 			_toast.visible = false
+
+	# D-030：Boss 屏幕中间字幕（delta 计时；显示满 duration 秒后隐藏，不被 toast 影响）
+	if _boss_warning_timer > 0.0:
+		_boss_warning_timer = maxf(_boss_warning_timer - delta, 0.0)
+		if _boss_warning_timer <= 0.0 and _boss_warning.visible:
+			_boss_warning.visible = false
 
 	# 调试行：M1 用来验证走/冲刺速度是否达到规格（M5 前会移除或改成可选）
 	if _player == null:

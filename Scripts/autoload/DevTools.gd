@@ -22,6 +22,12 @@ extends Node
 ##     --keep-menu                          保持 MainMenu 为当前场景，不旁路、不应用开发覆盖；帧计数/截图照常；
 ##     --open-menu=<pause|settings|controls|credits>
 ##                                          Level01 帧计数第 8 帧打开 PauseMenu（若未打开）及对应子面板。
+##   D-030 Boss 招式重做（仅 --shot 生效；第 16 帧）：
+##     --boss-telegraph=<charge|spikes|spores|quake>
+##                                          显示对应招式预警（spikes=表面红圈 / quake=全地面红区 + 屏幕中间字幕；
+##                                          slam 已删除，未知值只 WARNING 跳过）；
+##     --boss-phase2                        调 Boss.debug_enter_phase_two() 走 D-030 转阶段路径
+##                                          （SHIFT 1.0s / 召唤 2 只强化萝卜怪 / 重置招式表 / 新 toast）。
 ##
 ## 截图会在渲染完成后抓取 viewport 并保存为 PNG，然后退出进程。
 ## 该脚本位于 autoload，便于任何场景/状态复用，不参与玩法逻辑。
@@ -55,6 +61,8 @@ const DROP_ITEM_ARG := "--drop-item"
 const DELIVER_ITEM_ARG := "--deliver-item"
 const BOSS_TELEGRAPH_ARG := "--boss-telegraph="
 const BOSS_PHASE2_ARG := "--boss-phase2"
+## D-030：--boss-telegraph 支持的招式 kind（旧 slam 已删除；未知值只 WARNING 跳过）
+const BOSS_TELEGRAPH_VALUES: Array[String] = ["charge", "spikes", "spores", "quake"]
 const RESULT_ARG := "--result"
 const FAILURE_ARG := "--failure"
 const INTERACT_ARG := "--interact"
@@ -243,6 +251,9 @@ func _ready() -> void:
 	if not _open_menu.is_empty() and not OPEN_MENU_VALUES.has(_open_menu):
 		_dev_warn("--open-menu: unknown panel '%s' (expected pause|settings|controls|credits); skipped" % _open_menu)
 		_open_menu = ""
+	if not _boss_telegraph.is_empty() and not BOSS_TELEGRAPH_VALUES.has(_boss_telegraph):
+		_dev_warn("--boss-telegraph: unknown kind '%s' (expected charge|spikes|spores|quake); skipped" % _boss_telegraph)
+		_boss_telegraph = ""
 	if not _keep_menu and _has_dev_overrides():
 		# 等主场景加载完后应用截图/调试用的覆盖；若当前场景是 MainMenu 则等 Level01 ready（D-029）
 		_pending_overrides = true
@@ -606,7 +617,10 @@ func _process(_delta: float) -> void:
 		_auto_deliver_item = false
 		_call_player_tool("debug_deliver", "auto deliver item triggered")
 	if (_boss_telegraph != "" or _force_boss_phase2) and _frame_count == 16:
-		# 截图用：显示 boss 招式预警 / 强制二阶段
+		# 截图用：显示 boss 招式预警（D-030：charge/spikes/spores/quake）/ 强制二阶段（新转阶段路径）
+		if _boss_telegraph != "" and not BOSS_TELEGRAPH_VALUES.has(_boss_telegraph):
+			_dev_warn("--boss-telegraph: unknown kind '%s' (expected charge|spikes|spores|quake); skipped" % _boss_telegraph)
+			_boss_telegraph = ""
 		for node in get_tree().get_nodes_in_group("boss"):
 			if _boss_telegraph != "" and node.has_method("debug_show_telegraph"):
 				node.call("debug_show_telegraph", _boss_telegraph)

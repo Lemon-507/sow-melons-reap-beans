@@ -1,8 +1,8 @@
 extends Node3D
-## 孢子弹幕（M4-S2 二阶段）：慢速直线飞行，碰到玩家造成 10 伤害后消失。
-## 可走位躲避（速度 5 m/s）。
+## 孢子弹幕（M4-S2 二阶段；D-030 提速）：直线飞行，碰到玩家造成 10 伤害后消失。
+## 可走位躲避（D-030：速度 7.5 m/s；寿命 3.5s、10 伤害、命中半径 0.7、5 发、散布 (index-2)*0.09 不变）。
 
-const SPEED := 5.0
+const SPEED := 7.5
 const LIFETIME := 3.5
 const DAMAGE := 10
 const HIT_RADIUS := 0.7
