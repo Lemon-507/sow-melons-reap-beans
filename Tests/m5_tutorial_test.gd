@@ -40,7 +40,7 @@ extends Node
 ## 9) 术语/清理静态扫描：现行生产脚本（非注释代码行）、场景、活跃测试（不得 preload/load 已删除面板）与现行文档
 ##    （README + docs/{TECH_SPEC,HANDOFF,NEXT_SESSION_PROMPT,VS_PLAN,ARCH_LAYERS,ASSET_LIST,ENVIRONMENT_SLOTS} +
 ##    Assets/Licenses/CREDITS.md）不再残留旧 Tab/旧交付面板/旧 API/旧 HUD/旧提示；现行文档中旧称仅允许出现在
-##    含 `D-025`/`D-026`/`D-027`（或 `历史标注`/`历史说明`/`旧称对照`）的行（整行/表格行级别），其余行必须为现行玩法；
+##    含 `D-025`/`D-026`/`D-027`/`D-028`（或 `历史标注`/`历史说明`/`旧称对照`）的行（整行/表格行级别），其余行必须为现行玩法；
 ##    DECISIONS 旧条目、docs/audits、ART_BIBLE/ART_PIPELINE（旧截图说明）不扫描。
 ##    InventoryPanel 场景/脚本/uid 不存在；Level01 无 InventoryPanel；无 inventory_panel 组；HUD 无旧节点/旧 API；
 ##    InputMap 新动作（hotbar_1..5、drop_item=Q、deliver=F、tool_use、interact、restart）且旧动作/ Tab 全部移除；
@@ -198,8 +198,8 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://Assets/Licenses/CREDITS.md",
 ]
 ## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025/D-026/D-027 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / 历史标注 / 历史说明 / 旧称对照 之一"
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -1303,7 +1303,7 @@ func _test_terms_and_static_scan() -> void:
 	_report_offenders("active test preload offender", preload_offenders)
 	_expect_bool("active tests do not preload/load removed inventory panel", preload_offenders.is_empty(), true)
 
-# d) 现行文档（9 个；DECISIONS/audits/ART_* 不扫）：旧称仅允许出现在含 D-025/D-026/D-027/历史标注/历史说明/旧称对照 的行
+# d) 现行文档（9 个；DECISIONS/audits/ART_* 不扫）：旧称仅允许出现在含 D-025/D-026/D-027/D-028/历史标注/历史说明/旧称对照 的行
 	var docs := _read_files(CURRENT_DOC_PATHS)
 	_expect_bool("current docs scan found README", docs.has("res://README.md"), true)
 	_expect_bool("current docs scan found >= 8 current docs", docs.size() >= 8, true)
@@ -1469,7 +1469,7 @@ func _test_cleanup_static() -> void:
 	var controller_code := _strip_comment_lines(FileAccess.get_file_as_string("res://Scripts/player/PlayerController.gd"))
 	_expect_bool("PlayerController no longer consumes Q/drop/seed action", not controller_code.contains("drop_item") and not controller_code.contains("seed_cycle") and not _contains_token(controller_code, "fertilize"), true)
 
-	# --- Level01 红线：无 InventoryPanel/DialoguePanel/RecycleStation；SpeechBubble/HUD/面板/Prop 位置不变 ---
+	# --- Level01 红线：无 InventoryPanel/DialoguePanel/RecycleStation；SpeechBubble/HUD/面板/Prop 位置按 D-028 最终布局基线 ---
 	var level: Node = LEVEL_SCENE.instantiate()
 	_expect_bool("Level01 has no InventoryPanel node", level.get_node_or_null(OLD_INVENTORY_PANEL) == null and level.find_child(OLD_INVENTORY_PANEL, true, false) == null, true)
 	_expect_bool("Level01 has no inventory_panel-named node", level.find_child(OLD_INVENTORY_GROUP, true, false) == null, true)
@@ -1482,12 +1482,18 @@ func _test_cleanup_static() -> void:
 	_expect_bool("Level01 has HUD/ShopPanel/ResultPanel", level.get_node_or_null("HUD") != null and level.get_node_or_null("ShopPanel") != null and level.get_node_or_null("ResultPanel") != null, true)
 	_expect_bool("Level01 HUD is CanvasLayer layer 10", level.get_node_or_null("HUD") is CanvasLayer and (level.get_node("HUD") as CanvasLayer).layer == 10, true)
 	_expect_bool("Level01 has GuideNPC/ShopTerminal/CrashedShip/BossPlot", level.get_node_or_null("Props/GuideNPC") != null and level.get_node_or_null("Props/ShopTerminal") != null and level.get_node_or_null("Props/CrashedShip") != null and level.get_node_or_null("Props/BossPlot") != null, true)
-	_expect_bool("Level01 Player spawn unchanged", (level.get_node("Player") as Node3D).position.is_equal_approx(Vector3(0, 1.05, 13)), true)
-	_expect_bool("Level01 ShopTerminal position unchanged", (level.get_node("Props/ShopTerminal") as Node3D).position.is_equal_approx(Vector3(2, 0, 12)), true)
-	_expect_bool("Level01 Plot01 position unchanged", (level.get_node("Props/Plot01") as Node3D).position.is_equal_approx(Vector3(-10, 0, -3)), true)
-	_expect_bool("Level01 BossPlot position unchanged", (level.get_node("Props/BossPlot") as Node3D).position.is_equal_approx(Vector3(4, 0, 0)), true)
-	_expect_bool("Level01 CrashedShip position unchanged", (level.get_node("Props/CrashedShip") as Node3D).position.is_equal_approx(Vector3(-5.8, 0, 13)), true)
-	_expect_bool("Level01 GuideNPC position unchanged", (level.get_node("Props/GuideNPC") as Node3D).position.is_equal_approx(Vector3(-1.8, 0, 11.9)), true)
+	_expect_bool("Level01 D-028 baseline Player (0,1.05,13)", (level.get_node("Player") as Node3D).position.is_equal_approx(Vector3(0, 1.05, 13)), true)
+	_expect_bool("Level01 D-028 baseline ShopTerminal (-5.269635,0,10.200746)", (level.get_node("Props/ShopTerminal") as Node3D).position.is_equal_approx(Vector3(-5.269635, 0, 10.200746)), true)
+	_expect_bool("Level01 D-028 baseline Plot01 (-10,0,-3)", (level.get_node("Props/Plot01") as Node3D).position.is_equal_approx(Vector3(-10, 0, -3)), true)
+	_expect_bool("Level01 D-028 baseline BossPlot (4.8138185,0,0)", (level.get_node("Props/BossPlot") as Node3D).position.is_equal_approx(Vector3(4.8138185, 0, 0)), true)
+	_expect_bool("Level01 D-028 baseline CrashedShip (-5.8,0,13)", (level.get_node("Props/CrashedShip") as Node3D).position.is_equal_approx(Vector3(-5.8, 0, 13)), true)
+	_expect_bool("Level01 D-028 baseline GuideNPC (-1.8,0,11.9)", (level.get_node("Props/GuideNPC") as Node3D).position.is_equal_approx(Vector3(-1.8, 0, 11.9)), true)
+	_expect_bool("Level01 D-028 baseline Plot02 (-6,0,-3)", (level.get_node("Props/Plot02") as Node3D).position.is_equal_approx(Vector3(-6, 0, -3)), true)
+	_expect_bool("Level01 D-028 baseline Plot03 (-10,0,1)", (level.get_node("Props/Plot03") as Node3D).position.is_equal_approx(Vector3(-10, 0, 1)), true)
+	_expect_bool("Level01 D-028 baseline Plot04 (-6,0,1)", (level.get_node("Props/Plot04") as Node3D).position.is_equal_approx(Vector3(-6, 0, 1)), true)
+	var cover_g := level.get_node_or_null("Geometry/CoverG") as Node3D
+	_expect_bool("Level01 D-028 baseline CoverG exists at (-3,0.3,11)", cover_g != null and cover_g.position.is_equal_approx(Vector3(-3, 0.3, 11)), true)
+	_expect_bool("Level01 D-028 baseline CoverA-CoverF absent", level.find_child("CoverA", true, false) == null and level.find_child("CoverB", true, false) == null and level.find_child("CoverC", true, false) == null and level.find_child("CoverD", true, false) == null and level.find_child("CoverE", true, false) == null and level.find_child("CoverF", true, false) == null, true)
 	_expect_bool("GuideNPC far enough from ShopTerminal", (level.get_node("Props/GuideNPC") as Node3D).position.distance_to((level.get_node("Props/ShopTerminal") as Node3D).position) >= 3.0, true)
 	var level_guide: Node = level.get_node("Props/GuideNPC")
 	_expect_bool("Level01 GuideNPC allow_headless_auto_open false", bool(level_guide.get("allow_headless_auto_open")), false)
@@ -1502,6 +1508,8 @@ func _test_cleanup_static() -> void:
 	_expect_bool("Level01 GuideNPC Marker is Label3D with !", level_guide.get_node_or_null("Marker") is Label3D and (level_guide.get_node("Marker") as Label3D).text == "!", true)
 	_expect_bool("Level01 has no HUD ToolBar/SeedBar nodes", level.find_child(OLD_TOOLBAR_NODE, true, false) == null and level.find_child(OLD_SEEDBAR_NODE, true, false) == null, true)
 	var level_source := FileAccess.get_file_as_string("res://Scenes/World/Level01.tscn")
+	var boss_plot_at := level_source.find("[node name=\"BossPlot\"")
+	_expect_bool("Level01 D-028 baseline BossPlot plot_id boss", boss_plot_at >= 0 and level_source.substr(boss_plot_at, 260).contains("plot_id = \"boss\""), true)
 	_expect_bool("Level01.tscn source has no InventoryPanel", not level_source.contains(OLD_INVENTORY_PANEL) and not level_source.contains(OLD_INVENTORY_GROUP), true)
 	_expect_bool("Level01.tscn source has no DialoguePanel/RecycleStation", not level_source.contains(OLD_DIALOGUE_PANEL) and not level_source.contains(OLD_RECYCLE_STATION), true)
 	_expect_bool("Level01.tscn source has SpeechBubble", level_source.contains("SpeechBubble"), true)
@@ -3234,7 +3242,7 @@ func _line_has_term(line: String, term: String) -> bool:
 	return line.contains(term)
 
 
-## 现行文档旧称豁免：整行必须显式含 HISTORY_MARKERS 之一（D-025/D-026/D-027 取代/历史标注）；表格行同样按整行判定
+## 现行文档旧称豁免：整行必须显式含 HISTORY_MARKERS 之一（D-025/D-026/D-027/D-028 取代/历史标注）；表格行同样按整行判定
 func _is_history_line(line: String) -> bool:
 	for marker in HISTORY_MARKERS:
 		if line.contains(str(marker)):

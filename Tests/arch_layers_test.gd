@@ -395,19 +395,23 @@ func _check_shop_terminal_contract(scene: PackedScene) -> void:
 		constants = script.get_script_constant_map()
 	_expect_str("ShopTerminal MODEL_PATH constant", str(constants.get("MODEL_PATH", "")), "res://Assets/Models/Props/VendingMachine/VendingMachine.glb")
 	_expect(absf(float(constants.get("TARGET_HEIGHT", 0.0)) - 2.0) < 0.001, "ShopTerminal TARGET_HEIGHT=2.0")
-	_expect(absf(float(constants.get("MODEL_YAW_DEGREES", 999.0)) - (-63.4)) < 0.01, "ShopTerminal MODEL_YAW_DEGREES=-63.4（朝出生点）")
+	_expect(absf(float(constants.get("MODEL_YAW_DEGREES", 999.0)) - 180.0) < 0.01, "ShopTerminal MODEL_YAW_DEGREES=180（背面朝飞船、正面朝 -Z，与玩家初始朝向一致，D-028）")
 	_expect_bool("ShopTerminal model file exists", ResourceLoader.exists("res://Assets/Models/Props/VendingMachine/VendingMachine.glb"), true)
 	_expect_str("ShopTerminal visual mode model", str(shop.call("get_visual_mode")), "model")
 	_expect_str("ShopTerminal loaded model path", str(shop.call("get_model_path")), "res://Assets/Models/Props/VendingMachine/VendingMachine.glb")
 	_expect_bool("ShopTerminal is_visual_fallback false", bool(shop.call("is_visual_fallback")), false)
 	var model := shop.get_node_or_null("Visual/Model") as Node3D
 	_expect(model != null and model.get_child_count() > 0, "ShopTerminal Visual/Model 已实例化模型内容")
+	var model_content: Node3D = null
+	if model != null and model.get_child_count() > 0:
+		model_content = model.get_child(0) as Node3D
+	_expect(model_content != null and absf(model_content.rotation_degrees.y - 180.0) < 0.01, "ShopTerminal 模型内容实际朝向 180°（背面朝飞船、正面朝 -Z，D-028）")
 	var model_aabb := _world_mesh_aabb(shop)
 	_expect(absf(model_aabb.size.y - 2.0) < 0.03, "ShopTerminal 模型 AABB 高度≈2.0m（实际 %.3f）" % model_aabb.size.y)
 	_expect(absf(model_aabb.position.y) < 0.03, "ShopTerminal 模型底部贴地 y≈0（实际 %.3f）" % model_aabb.position.y)
 	var model_center := model_aabb.position + model_aabb.size * 0.5
 	_expect(absf(model_center.x) < 0.05 and absf(model_center.z) < 0.05, "ShopTerminal 模型水平居中原点（实际 x=%.3f z=%.3f）" % [model_center.x, model_center.z])
-	_expect(model_aabb.size.x > 1.0 and model_aabb.size.x < 1.6 and model_aabb.size.z > 0.6 and model_aabb.size.z < 1.7, "ShopTerminal 归一后水平包围盒合理（%.3f × %.3f，含 -63.4° 朝向投影）" % [model_aabb.size.x, model_aabb.size.z])
+	_expect(model_aabb.size.x > 1.30 and model_aabb.size.x < 1.40 and model_aabb.size.z > 0.63 and model_aabb.size.z < 0.73, "ShopTerminal 归一后水平包围盒合理（%.3f × %.3f，含 180° 朝向投影）" % [model_aabb.size.x, model_aabb.size.z])
 	_expect(shop.find_children("*", "MeshInstance3D", true, false).size() >= 2, "ShopTerminal Vending Machine 含机身与玻璃网格")
 	# 模型缺失 → 旧黄盒回退（安全，不报错），再重建恢复模型
 	shop.call("_build_visual", "res://Assets/Models/Props/VendingMachine/__d027_missing__.glb")
