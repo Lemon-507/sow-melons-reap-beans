@@ -1,7 +1,8 @@
 extends Area3D
-## 虫害占位（M2）：绕着作物缓慢绕圈，HP 5，被武器命中扣血，死亡后通知地块。
+## 害虫（M2）：绕着作物缓慢绕圈，HP 5，被武器命中扣血，死亡后通知地块。
 ##
-## 由 plot.gd 动态创建；不参与正式美术（M2 灰盒阶段）。
+## 由 plot.gd 动态创建；D-032：世界视觉改由 Visual（PestVisual.gd）加载 Ladybug.glb，
+## 旧红球 Visual/Body 仅作模型缺失回退；本脚本的战斗/绕圈/瞄准/碰撞逻辑不变。
 
 var hp: int = 5
 var plot: Node = null

@@ -7,8 +7,9 @@ extends RefCounted
 ## 套种混种体（南瓜 + 胡萝卜，co_planted=true）：沿用南瓜进度；到达成熟点直接跳过 MATURE →
 ##   MUTATING(5s 预警，不可采收) → MONSTER（强化萝卜怪）。等效一株：单进度/单份水肥虫/单份品质。
 ## 不依赖任何场景节点：地块（Plot.gd）只负责显示与输入，逻辑全部在这里，便于 headless 测试。
-## 缺水规则：成熟时浇水量不足 → 生长耗时 ×1.5（只罚一次）且品质不加水分。
-## 品质公式（D-019）：care = clamp(40 + 水达标未缺水 20 + min(施肥次数 × 15, 30) + 无虫害 20, 0, 100)。
+## D-032 成长规则：GROWING 阶段必须同时满足「水量达标」且「无虫害」才会推进 growth_elapsed；
+## 任一条件不满足时成长进度暂停（发芽 5s 照常，成熟/异变时间线不变）；浇水并清完害虫后从冻结进度继续。
+## 品质公式（D-019）：care = clamp(40 + 水达标 20 + min(施肥次数 × 15, 30) + 无虫害 20, 0, 100)。
 
 enum State { EMPTY, GERMINATING, GROWING, MATURE, MUTATING, MONSTER }
 
@@ -29,7 +30,6 @@ var growth_total: float = 0.0
 var growth_elapsed: float = 0.0
 var water_units: int = 0
 var water_cooldown: float = 0.0
-var water_penalty_applied: bool = false
 var watered_ok: bool = false
 var fertilized_count: int = 0
 var pest_count: int = 0
@@ -55,7 +55,6 @@ func plant(crop: CropData) -> void:
 	growth_elapsed = 0.0
 	water_units = 0
 	water_cooldown = 0.0
-	water_penalty_applied = false
 	watered_ok = false
 	fertilized_count = 0
 	pest_count = 0
@@ -87,18 +86,12 @@ func tick(delta: float) -> void:
 				growth_elapsed = 0.0
 				state_changed.emit(state)
 		State.GROWING:
+			if water_units < data.water_required or pest_count > 0:
+				return
 			growth_elapsed += delta
 			if growth_elapsed >= growth_total:
-				if water_units >= data.water_required:
-					watered_ok = true
-					_enter_after_growth()
-				elif not water_penalty_applied:
-					# 缺水：生长耗时 ×1.5，且品质不加水分（只罚一次）
-					water_penalty_applied = true
-					watered_ok = false
-					growth_total *= 1.5
-				else:
-					_enter_after_growth()
+				watered_ok = true
+				_enter_after_growth()
 		State.MATURE:
 			if not data.can_mutate:
 				# D-019：单作南瓜成熟后永远保持 MATURE，永不变异
@@ -173,10 +166,10 @@ func remove_pest() -> bool:
 	return true
 
 
-## 品质分（D-019）：初始 40；水分达标且未缺水 +20；施肥每次 +15（最多 +30）；无虫害 +20；上限 100
+## 品质分（D-019，D-032 删除已废除的缺水惩罚字段判断）：初始 40；水分达标 +20；施肥每次 +15（最多 +30）；无虫害 +20；上限 100
 func compute_care_score() -> int:
 	var score := 40
-	if water_units >= data.water_required and not water_penalty_applied:
+	if water_units >= data.water_required:
 		score += 20
 	score += mini(fertilized_count * FERTILIZE_BONUS, FERTILIZE_BONUS_CAP)
 	if pest_count <= 0:
@@ -266,6 +259,13 @@ func get_base_recycle_price() -> int:
 	return data.base_recycle_price
 
 
+## D-032：成长阶段是否因缺水或有害虫而暂停推进（只读查询，与 get_state_label() 的暂停文案同判定）
+func is_growth_paused() -> bool:
+	if state != State.GROWING or data == null:
+		return false
+	return water_units < data.water_required or pest_count > 0
+
+
 ## 阶段中文名
 func get_state_label() -> String:
 	match state:
@@ -274,6 +274,14 @@ func get_state_label() -> String:
 		State.GERMINATING:
 			return "发芽中"
 		State.GROWING:
+			if is_growth_paused():
+				var missing_water := water_units < data.water_required
+				var has_pests := pest_count > 0
+				if missing_water and has_pests:
+					return "缺水+虫害暂停"
+				if missing_water:
+					return "缺水暂停"
+				return "虫害暂停"
 			return "成长中"
 		State.MATURE:
 			return "成熟可收割"
@@ -322,7 +330,6 @@ func _reset() -> void:
 	growth_elapsed = 0.0
 	water_units = 0
 	water_cooldown = 0.0
-	water_penalty_applied = false
 	watered_ok = false
 	fertilized_count = 0
 	pest_count = 0

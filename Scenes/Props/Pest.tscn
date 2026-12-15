@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Scripts/world/Pest.gd" id="1_pest"]
+[ext_resource type="Script" path="res://Scripts/view/PestVisual.gd" id="2_pest_visual"]
 
 [sub_resource type="SphereShape3D" id="Shape_pest"]
 radius = 0.18
@@ -24,6 +25,7 @@ script = ExtResource("1_pest")
 shape = SubResource("Shape_pest")
 
 [node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2_pest_visual")
 
 [node name="Body" type="MeshInstance3D" parent="Visual"]
 mesh = SubResource("Mesh_pest")
