@@ -675,3 +675,41 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 
 - 未变：自动售货机 9 项（草叉 20 / 喷壶 20 / 胡萝卜种子 20 / 南瓜种子 30 / 霸主种子 250 / 手枪 150 / 步枪 300 / 肥料 10 / 医疗包 30）、顺序/解锁/步枪核心/满格/重复购买规则、`ShopPanel` UI 与 `shop_panel` 组、E 提示、`Body/Shape` 碰撞、Level01 位置 `(2,0,12)`、D-026 全物品/手持/霸主核心规则、D-019 数值、D-025 HUD/物品栏、无 Tab/无旧面板。
 - 待办：用户实机试玩 D-027 外观与朝向（如需调整只改 `ShopTerminal.gd` 的 `TARGET_HEIGHT` / `MODEL_YAW_DEGREES` 或模型缩放，不改碰撞/布局）；D-028 待用户任务；D-025/D-026/D-027 提交的 GitHub 推送由用户自行处理（不 force push）。
+
+## D-028 用现有物块重排 Level01 布局与永久取消环境套件（用户亲手设计，2026-12-15）
+
+> 关联：D-009 布局由用户亲手设计 / D-008 三层拆分 / D-019 数值 / D-023 气泡与解锁 / D-025 五格物品栏 / D-026 新素材与霸主核心 / D-027 自动售货机外观。本条目只记录 D-028 增量，D-001~D-027 原文、旧审计、旧截图不改。
+
+### 1. 用户拍板（2026-12-15）
+
+1. **Level01 最终布局即工作区版本**：删除 `Geometry/CoverA`、`CoverB`、`CoverC`、`CoverD`、`CoverE`、`CoverF`，只保留 `CoverG`（`(-3, 0.3, 11)`）；`BossPlot` 移到 `(4.8138185, 0, 0)`；`ShopTerminal` 移到 `(-5.269635, 0, 10.200746)`；其余节点不动。最终基线：`Player (0,1.05,13)`（初始 yaw 0，朝 -Z）、`Plot01 (-10,0,-3)`、`Plot02 (-6,0,-3)`、`Plot03 (-10,0,1)`、`Plot04 (-6,0,1)`、`BossPlot (4.8138185,0,0)`、`CrashedShip (-5.8,0,13)`、`GuideNPC (-1.8,0,11.9)`、`CoverG (-3,0.3,11)`；四墙、`PlatformA/B`、`StepA/B` 不变。
+2. **售货机朝向**：背靠飞船「瓜豆号」，正面与玩家初始朝向相同（世界 **-Z**）；`ShopTerminal.gd` 的 `MODEL_YAW_DEGREES` 改为 **180.0**，取消 D-027 的 `-63.4`；**不要**改成自动面向玩家/出生点，也不要改回 -63.4。
+3. **D-028 独立提交**：布局变更不能混进 D-027；D-027 已按原基准独立提交（feat `e00f16e`、test `b34868e`、docs `7bd12f8`）。
+4. **补回 `Level01/Props/BossPlot` 的 `plot_id = "boss"`**：仅补回场景覆盖值；`BossPlot.gd` 未新增 `plot_id` 属性（不动其它脚本），测试验证 Level01.tscn 的 BossPlot 节点块包含该行。`BossPlot.gd` 仍 `extends Interactable`，不改变行为/碰撞/组/节点。
+5. **环境套件永久取消**：以后都不加环境套件；同时取消 HDRI、不导入新美术素材；**永久取消，不是暂缓**。只用现有灰盒物块和已接入 Prop；`Scenes/World/LevelArtRoot.tscn` 保留为未使用历史文件，不实例化。此前 `ASSET_LIST` / `ENVIRONMENT_SLOTS` / `VS_PLAN` 的环境套件 P0、HDRI M4 计划全部作废；`CREDITS` 无新素材、不变。
+6. **未变项**：D-019 数值、D-025 5 格物品栏与 HUD、D-026 15 item_id/霸主核心/全物品手持、D-027 自动售货机模型/许可/9 项商品面板、碰撞语义、交互距离、键位、文案；不新增关卡/存档/联机/武器/作物/数值；不新增/删除测试文件（仍 15 个）；不导入新素材。
+7. **project.godot**：编辑器重排 InputEventKey 序列化仅为格式噪声，已还原，**不提交**；`Level01.tscn` 保留编辑器写入的 `uid` 与每节点 `unique_id`，不重排整个场景。
+
+### 2. 实现
+
+- **`Scenes/World/Level01.tscn`**：保留用户最终布局（删 CoverA–F、留 CoverG、BossPlot/ShopTerminal 新位置），在 `Props/BossPlot` 实例补回 `plot_id = "boss"`。未移动任何其它节点，未改碰撞/几何/脚本/组；未重排场景（保留编辑器格式）。`project.godot` 的格式改动已 `git restore`，不进提交。
+- **`Scripts/world/ShopTerminal.gd`**：`const MODEL_YAW_DEGREES := 180.0`；同步注释为 D-028 新位置/背靠飞船/正面 -Z（删除 D-027 的 (2,0,12)/朝出生点/-63.4 说明）。`MODEL_PATH`、`TARGET_HEIGHT=2.0`、AABB 归一/贴地/居中、缺失回退黄色长方体、`Body/Shape`、交互与 9 项面板逻辑全部不变。180° 下实测 AABB 1.353×0.677m（未旋转 footprint；高度 2.0m），仍满足 2.0m 高度/底 y=0/居中。
+- **D-027 历史值**：D-027 的 ShopTerminal 位置 `(2,0,12)`、朝向 `-63.4°` 与两张 `m3_d027_*` 截图所依据的位置仅属于 D-027 历史；由 D-028 取代，旧条目原文保留。D-028 的 `ShopTerminal` 正面朝 -Z、背面朝 +Z（飞船方向）。
+
+### 3. 测试与验收
+
+- **测试文件仍 15 个，不增不删**：
+  - `Tests/m5_tutorial_test.gd`：Level01 六条旧坐标断言更新为 D-028 最终基线（Player、ShopTerminal、Plot01、BossPlot、CrashedShip、GuideNPC；标签改为“D-028 baseline”）；新增 Plot02/Plot03/Plot04 坐标（3 条）、BossPlot `plot_id="boss"`（1 条，Level01.tscn 节点块源断言）、CoverG 存在（1 条，含 (-3,0.3,11) 位置）、CoverA–CoverF 不存在（1 条聚合）；0 失败，1780 断言。
+  - `Tests/arch_layers_test.gd`：ShopTerminal 常量断言改为 `MODEL_YAW_DEGREES=180`；新增 1 条实际模型内容 `rotation_degrees.y≈180°` 断言；AABB 标签改为“含 180° 朝向投影”，水平范围按实测 1.353×0.677m；0 失败，497 断言。
+  - 其余 13 个测试不改断言语义，但按 D-028 布局全量回归；`m3_economy_test` 障碍数（4 墙 + 2 高台 + 2 台阶 + CoverG = 9）与可刷点 >40 通过；`m1_movement_test` 的 Level01 加载/出生点落地通过。
+- **全量 15 测试**：**15/15 PASS、断言总数 8699、0 FAIL**（m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=128、m5_tutorial=1780、m5_inventory=1927、m5_hud=2476、arch_layers=497）；`check` PASS（0 project errors、1 条证书白名单噪声）。D-027 的 8692、D-026 的 8654、D-025 的 7991 均为历史。
+- **真实窗口验收**：探针 `Tests/_tmp/d028_layout_probe`（不入 git）：**1280×720：146 checks / 0 failed；1920×1080：146 checks / 0 failed**。覆盖：九处最终坐标/CoverA–F 缺失/CoverG/BossPlot `plot_id` 源断言；开局蘑菇真实 3 朵且不在障碍；ShopTerminal 模型模式/路径/实际 180°/AABB 高度 2.0m/底 y=0/居中/Body/Shape 不变；新位置真实 E 打开 9 项 ShopPanel + 真实 ESC；出生点→阿豆开场气泡/E；新 BossPlot 位置提示与真实左键仪式→击败掉核→E 拾取→交付前 E 不结算→F 立即结算→ESC 后 E 重看/重开；旧功能回归（1-5/E/左键/Q/F/商店/农务等）；日志仅证书白名单噪声、0 SCRIPT ERROR。perf：1280×720 avg_fps 300.0 / Engine fps 136 / draw_calls 115 / primitives 5034；1920×1080 avg_fps 300.0 / Engine fps 102 / draw_calls 113 / primitives 5034；活动粒子 0；5 图标/5 SubViewport 全 `UPDATE_ONCE`。
+- **验收截图（4 张，1920×1080，新拍；旧图不重拍）**：`m4_d028_layout_overview.png`（Level01 内置 OverviewCamera 俯视总览；临时探针隐藏 HUD/SpeechBubble、停用 spawner 以清除遮挡；四块田、BossPlot、CoverG、飞船旁售货机）、`m4_d028_spawn_view.png`（站在出生点后约 1.5m 的第一人称，`-PlayerPos "0,1.05,14.5" -Yaw 55 -Pitch -8`，阿豆/飞船/售货机/田可见）、`m4_d028_shop_front.png`（`-PlayerPos "-5.27,1.05,7.2" -Yaw 180 -Pitch -8`，售货机正面朝 -Z、背后是飞船）、`m4_d028_boss_arena.png`（`-PlayerPos "4.81,1.05,4.5" -Yaw 0 -Pitch -15`，开阔 Boss 场）。`m3_d027_*`、`m3_d026_*`、`m3_d025_*` 及更早截图保留历史。
+- **提交（本地，不 push）**：D-027：`e00f16e`（feat）；`b34868e`（test）；`7bd12f8`（docs）。D-028：`7025af0`（feat(m4)）；`bec0ca4`（test(m4)）；docs 交接收尾（本条目所在提交）。`project.godot` 未提交；D-028 提交不含 D-027 文件。
+
+### 4. 未变项 / 取代关系 / 待办
+
+- **取代关系**：D-027 的“Level01 位置 (2,0,12) 不变 / `MODEL_YAW_DEGREES=-63.4` 朝出生点 / D-027 两张截图所依据位置”由 D-028 取代；D-025/D-026/D-027 时代锁定的 Level01 旧坐标断言由 D-028 新基线取代；`ENVIRONMENT_SLOTS` / `ASSET_LIST` / `VS_PLAN` 的“环境套件 P0 待下载 / HDRI M4”计划作废（永久取消）；`D-009` 用户亲手设计布局不变，本次即其落地。
+- **未变**：D-019/D-025/D-026/D-027 玩法、数值、15 item_id、霸主核心流程、商店 9 项、HUD、碰撞语义、交互距离、键位、提示、素材与许可（CREDITS 不变）；无新素材；15 个测试文件不增删。
+- **注意**：`BossPlot.gd` 未导出 `plot_id`，该场景覆盖值当前无运行时消费者；按用户要求仅补回场景值并做 Level01.tscn 源断言，不改脚本。`Scenes/World/LevelArtRoot.tscn` 保留但未使用/未实例化；环境套件与 HDRI 永久取消，`_inbox` 不再导入新美术素材。
+- **待办**：用户实机检查最终布局与售货机朝向；D-029 待用户任务；GitHub 推送由用户自行处理（不 force push、不改写历史）。**下一步决策编号 D-029**。
