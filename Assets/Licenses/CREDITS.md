@@ -1,7 +1,7 @@
 # 第三方素材许可清单（CREDITS）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片
-> 更新：2026-12-15 · 状态：**M3 + D-019 + D-021 + D-023 + D-025 已接入**（胡萝卜 / 萝卜怪 / 强化萝卜怪 / 普通南瓜 / 霸主南瓜 / 武器 / 医疗包与肥料新素材 / VFX / 音效 / NPC 阿豆 / 坠毁飞船「瓜豆号」）；美术风格已冻结
+> 更新：2026-12-15 · 状态：**M3 + D-019 + D-021 + D-023 + D-025 + D-026 已接入**（胡萝卜 / 萝卜怪 / 强化萝卜怪 / 普通南瓜 / 霸主南瓜 / 武器 / 医疗包与肥料 / 蘑菇 / 基础核心 / 强化核心 / 霸主核心 / VFX / 音效 / NPC 阿豆 / 坠毁飞船「瓜豆号」）；美术风格已冻结
 > 规则来源：旧仓 `docs/VSLICE_BOOTSTRAP.md` §1.3 / §5（只读）
 
 ## 登记规则（硬性）
@@ -32,6 +32,10 @@
 | Pitchfork.glb | Poly by Google | https://poly.pizza/m/edEe1ygZiHf | **CC-BY 3.0**（须署名） | **草叉**（D-015 初始近战武器；D-017 参数 10 伤害/2.2m/0.6s；viewmodel；未修改）〔原文保留；D-025 现状：初始 5 格空、无草叉，自动售货机 20 金购买，选中后左键近战〕 | 2026-12-13 | `Assets/Models/Weapons/Pitchfork/`（本地，不入 git） |
 | **FirstAidKit.glb**（D-025 新到货） | **Quaternius** | https://poly.pizza/m/wP00rePSRD | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **医疗包**（D-025：自动售货机 30 金；HUD 物品栏 3D 图标 + `ItemPickup` 地面 3D 掉落模型；选中后左键回复 50 HP、满血拒绝不消耗；探针 754 tris、3 材质 Red/Black/White、无贴图/无动画；原始 AABB 最长边约 0.0079m，由取景逻辑按 AABB 自动归一） | 2026-12-15 | `Assets/Models/Items/Medkit/`（本地，不入 git）；原始包 `Assets/_inbox/First Aid Kit by Quaternius - wP00rePSRD.glb` |
 | **FertilizerBag.glb**（D-025 新到货） | **Quaternius** | https://poly.pizza/m/rJuZexcuhU | **Public domain / CC0**（官网 Public domain 区段；保留署名作为礼节） | **肥料**（D-025：自动售货机 10 金；HUD 物品栏 3D 图标 + `ItemPickup` 地面 3D 掉落模型；选中后左键对 2m 内作物施肥 +15 品质、每株最多 2 次、成功才消耗；探针 280 tris、2 材质 Bag/Bag_Inside、无贴图/无动画；原始 AABB 最长边约 0.002m，由取景逻辑按 AABB 自动归一） | 2026-12-15 | `Assets/Models/Items/Fertilizer/`（本地，不入 git）；原始包 `Assets/_inbox/Bag Open by Quaternius - rJuZexcuhU.glb` |
+| **Mushrooms.glb**（D-026 新到货；源：`Mushrooms by Danni Bittman - f35tumnmt3N.glb`） | **Danni Bittman** | https://poly.pizza/m/f35tumnmt3N | **CC-BY 3.0**（必须署名） | **蘑菇**：世界刷新 / 掉落物 / HUD 图标 / 第一人称手持（D-026；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Items/Mushroom/`（本地，不入 git）；原始包 `Assets/_inbox/Mushrooms by Danni Bittman - f35tumnmt3N.glb` |
+| **Gem.glb**（D-026 新到货；源：`Gem by Poly by Google - 09p9-Mnp4Sc.glb`） | **Poly by Google** | https://poly.pizza/m/09p9-Mnp4Sc | **CC-BY 3.0**（必须署名） | **基础核心**：CorePickup / 掉落物 / HUD 图标 / 第一人称手持（D-026；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Items/BaseCore/`（本地，不入 git）；原始包 `Assets/_inbox/Gem by Poly by Google - 09p9-Mnp4Sc.glb` |
+| **GemGreen.glb**（D-026 新到货；源：`Gem Green by Quaternius - kbgiCMzdxg.glb`） | **Quaternius** | https://poly.pizza/m/kbgiCMzdxg | **Public domain / CC0**（SOURCE 无 [CC-BY] 标记；保留礼节署名） | **强化核心**：CorePickup / 掉落物 / HUD 图标 / 第一人称手持（D-026；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Items/EliteCore/`（本地，不入 git）；原始包 `Assets/_inbox/Gem Green by Quaternius - kbgiCMzdxg.glb` |
+| **Jewel.glb**（D-026 新到货；源：`Jewel by Zsky - KfOELiDp7l.glb`） | **Zsky** | https://poly.pizza/m/KfOELiDp7l | **CC-BY 3.0**（必须署名） | **霸主核心**：Boss 掉落 / ItemPickup / HUD 图标 / 第一人称手持（D-026；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Items/BossCore/`（本地，不入 git）；原始包 `Assets/_inbox/Jewel by Zsky - KfOELiDp7l.glb` |
 
 ## 必须展示的署名
 
@@ -63,6 +67,14 @@
 >
 > Particle Pack (1.1) & Voiceover Pack: Fighter by Kenney Vleugels (Kenney.nl) — CC0 1.0 —
 > https://kenney.nl/assets/particle-pack · https://kenney.nl/assets/voiceover-pack-fighter
+>
+> Gem by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/09p9-Mnp4Sc)
+>
+> Jewel by Zsky [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/KfOELiDp7l)
+>
+> Mushrooms by Danni Bittman [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/f35tumnmt3N)
+>
+> Gem Green by Quaternius (https://poly.pizza/m/kbgiCMzdxg)（Public domain / CC0；强化核心）
 
 ## 许可信息完整性说明
 
@@ -70,7 +82,8 @@
 - 2026-12-14 用户更新 `Assets/_inbox/SOURCE.txt`：新增 **Pumpkin（Quaternius）** 属于 **Public domain（CC0）** 区段 → 作为普通南瓜作物模型；**Water Can（Zoe XR）** 为明确 **CC-BY 3.0**，必须署名。
 - 2026-12-14 用户更新 `Assets/_inbox/SOURCE.txt`：新增 **Astronaut（Quaternius）** 与 **Spaceship（Quaternius）** 属于 **Public domain（CC0）** 区段 → 分别作为 NPC「阿豆」与坠毁货船「瓜豆号」视觉；本表已登记并加入礼节署名。
 - 2026-12-15 用户更新 `Assets/_inbox/SOURCE.txt`（D-025）：新增 **First Aid Kit（Quaternius）** 与 **Bag Open（Quaternius）** 属于 **Public domain（CC0）** 区段 → 分别作为医疗包与肥料的 HUD 图标、3D 掉落/ItemPickup 模型；本表已登记并加入礼节署名；两件均按 AABB 自动归一，未修改模型内容。
-- 结论：当前工程内全部第三方素材（含 D-025 的 First Aid Kit / Bag Open 两件 CC0）均为 CC0/Public domain 或明确 CC-BY 3.0，符合 BOOTSTRAP §1.3 红线；无来源不明素材。
+- 2026-12-15 用户更新 `Assets/_inbox/SOURCE.txt`（D-026）：四行新素材许可为 **Gem by Poly by Google [CC-BY] 3.0**、**Jewel by Zsky [CC-BY] 3.0**、**Mushrooms by Danni Bittman [CC-BY] 3.0**、**Gem Green by Quaternius（SOURCE 无 [CC-BY] 标记 → Public domain/CC0，保留礼节署名）** → 分别接入基础核心 / 霸主核心 / 蘑菇 / 强化核心；本表已逐件登记并加入必须展示的署名；四件均未修改模型，仅缩放/朝向。
+- 结论：当前工程内全部第三方素材（含 D-025 的 First Aid Kit / Bag Open 两件 CC0、D-026 的 Mushrooms / Gem / GemGreen / Jewel）均为 CC0/Public domain 或明确 CC-BY 3.0，符合 BOOTSTRAP §1.3 红线；无来源不明素材。
   （原始证据：`Assets/_inbox/SOURCE.txt` 与两个 Kenney 包的 `License.txt`，本地留档。）
 - 说明（D-025）：`Assets/_inbox/` 内另有已下载但**未使用、未接入、未登记**的候选素材，留待后续里程碑评估，不属当前工程素材。
 

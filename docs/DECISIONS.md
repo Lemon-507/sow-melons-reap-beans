@@ -555,3 +555,79 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 10. **不做 / 待办**：不做 MainMenu/PauseMenu/音频总线/正式音频/动画大改；不加关卡/存档/联机/新武器/新作物/新配方；不接入 Vending Machine；不新下载素材；不改等级/敌人数值；不保留旧 Tab/旧面板/旧库存兼容层；旧截图不重拍；D-019 肥料（10 金/+15）仍为待试玩调参项；M4 Art Pass/用户布局未开始；M5/M6 其余（NPC 动画、Credits 页、构建打包等）未做；下一步决策编号 **D-026**。
 
 **红线**：标题/project/exe/仓库目录名不变；只移除 Level01 的 InventoryPanel，其余节点/坐标/碰撞不动；不改 D-001~D-024 原文、`docs/audits/*`、旧截图；不 force push；不联网下载素材；旧仓只读；`.ps1` UTF-8 BOM、其余 UTF-8 无 BOM（D-006）；`Assets/**` 二进制不入 git；全部 HUD Control `mouse_filter=IGNORE`；三层架构与数值守卫不回归；所有旧称只允许出现在 DECISIONS 旧条目/D-025 取代关系/历史标注/旧审计中。
+
+
+## D-026 新素材替换与「霸主核心」通关流程（D-025 增补；用户拍板，2026-12-15）
+
+> 关联：D-019 数值 / D-023 气泡与解锁 / D-025 五格物品栏；本条目只记录 D-025 之后的增量与取代关系，D-001~D-025 原文不改。
+
+### 1. 用户拍板（2026-12-15）
+
+1. 接入四件新美术资源：**Mushrooms** 替换蘑菇占位建模、**Gem** 替换基础核心、**Gem Green** 替换强化核心、**Jewel** 作为新物品「霸主核心」模型；`Vending Machine` 继续不接入、不写 CREDITS、原包留 `_inbox`。
+2. 「霸主核心」是**第 15 个 item_id**：`boss_core` / 名称 `霸主核心`。击败霸主南瓜后掉落 1 个；必须 **E 拾取、占 1 格、带回阿豆处按 F 交付**才能结算；交付后直接显示通关结算；它不是金币出售物（不折金币、不进自动售货机、不在金币可交付集/价值物品表）。
+3. 所有非工具物品都要有第一人称手持模型（医疗包、肥料、三种种子、两种作物、蘑菇、基础核心、强化核心、霸主种子、霸主核心）；工具/武器沿用现有模型。
+4. 许可按 `Assets/_inbox/SOURCE.txt` 2026-12-15 12:53 四行登记：Gem / Jewel / Mushrooms 为 **CC-BY 3.0（必须署名）**；Gem Green（Quaternius）SOURCE 无 [CC-BY] 标记，归 **Public domain / CC0（保留礼节署名）**。
+5. D-025 基线原计划先推送 GitHub；本机推送因 `SEC_E_NO_CREDENTIALS` 失败，用户指示**先跳过推送、继续 D-026，推送由用户稍后处理**。因此本条目与 D-026 提交均为本地提交，未 force push、未改写历史。
+6. D-026 不新增素材以外的下载、不新增音效/粒子（拾取/交付沿用 `Sfx`）；不新增关卡/存档/联机/武器/作物/数值；不改 D-001~D-025 原文、旧审计、旧截图。
+
+### 2. 「霸主核心」物品与通关流程（取代 D-023 Q11 / D-025 阶段 4 旧流程）
+
+- **物品定义**：`RunState.ITEM_NAMES` 增 `"boss_core": "霸主核心"`（共 **15** 个 item_id）。不在 `SHOP_ITEMS`、不在 `VALUED_ITEM_DEFAULTS`、不在 `DELIVERABLE_ITEM_IDS`；`is_valued_item("boss_core") == false`、`is_deliverable("boss_core") == false`，无金币价值；`add_item("boss_core")` 正常放第一个空槽、不堆叠，`value=-1`、`ammo=-1`，不改变任何 guide 标记；`get_item_use_hint("boss_core") == "带回阿豆（F）结算"`；拾取提示 `按 E 拾取 霸主核心`、拾取 toast `拾取 霸主核心`、丢弃 toast `丢弃 霸主核心`；E 拾取/Q 丢弃/R 清空/5 格满保留规则同其它物品。
+- **左键提示（PlayerTool）**：选中 boss_core 按左键只 toast 逐字 `霸主核心：带回阿豆（F）结算`（不消耗，无其它用途）。
+- **击败掉落（BossPlot.on_boss_defeated）**：保持 `boss_defeated=true`、`run_active=false`（停表）、清空地块/BOSS；**不打开 ResultPanel**；toast 逐字改为 `霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付`（旧 `回阿豆那里按 E 结算吧` 全文替换）；额外生成**恰好 1 个** `ItemPickup`，item 数据 `{item_id:"boss_core", name:"霸主核心", value:-1, ammo:-1}`，生成点靠玩家一侧约 1.6–2.4m 的可达地面（优先地块与玩家之间；无玩家/物理射线失败退回地块中心），使玩家靠近时 HUD 显示 `按 E 拾取 霸主核心` 而非地块提示。`_boss_core_spawned` 本地守卫防止 `on_boss_defeated` 重复调用掉多个核心；R 重开/场景重载随场景清空掉落物。
+- **`guide_group`/「!」**：`guide_group` 仍由 `boss_defeated` 进入组 4；「!」条件保持 `not guide_met` / 当前组未读 / `boss_defeated and not boss_result_shown`；E 读最后一句会把组 4 标已读，但交付前 `!` 仍因未结算保持。**D-026 补充**：`boss_defeated and boss_result_shown` 时 `has_unread_guide_content()` 无条件返回 false，即使玩家从未按 E 与阿豆聊过（例如直接 F 交付霸主核心），交付结算后「!」必须熄灭。
+- **交付前 E（boss_result_shown=false）**：在阿豆旁按 E 只显示/轮播组 4 最后一句，**绝不打开 ResultPanel**（即使气泡可见）；首次 E 置 `guide_met=true` 语义不变。气泡提示 `按 E 继续 ▸`；气泡可见时 HUD 提示 `按 E 继续 · 按 F 交付选中物品`。`GuideNPC._current_hint` / `get_prompt` 的组 4「结算」分支以 `RunState.boss_result_shown` 为闸门：未结算显示「继续」，已结算才显示「结算」。
+- **F 交付霸主核心（GuideNPC.secondary_interact，先于通用金币交付判断）**：在阿豆 ≤2.8m 内（PlayerTool 判定）、当前选中槽 `boss_core`、无暂停/阻挡面板时：先确认存在 `result_panel`（缺失则 toast `结算面板未加载（场景缺少 ResultPanel）`，**不消耗核心**，返回 true）；否则移除选中的那枚霸主核心（不折金币、不加金币、不发 `交付 +N 金` toast、不触发 `mushroom_delivered`，按自动选槽规则选中下一非空槽）→ `RunState.mark_guide_group_seen(4)` → 收起气泡 → 立即 `ResultPanel.open()`（置 `boss_result_shown=true`、暂停、鼠标可见、`run_active=false`），「!」熄灭；**不需要再按 E**；最后一句未看也照样结算（组 4 视为已读）。其余金币可交付物（基础/强化核心、蘑菇、胡萝卜、南瓜）的 F 流程保持 D-025 不变；`RunState.deliver_selected_item()` 仍只处理金币可交付物。F 不在范围/暂停或面板打开：返回 false 无动作（沿用 D-025 保护）。
+- **结算打开后（boss_result_shown=true）**：ESC 关闭后组 4 气泡提示恢复 `按 E 结算 ▸`、气泡可见时 HUD 提示恢复 `按 E 结算 · 按 F 交付选中物品`；E 可重看最后一句，再按 E 重新打开 ResultPanel（E 打开条件加 `RunState.boss_result_shown`；已结算过才可重开）。`boss_result_shown` 在 `reset_run()` 中重置；`boss_defeated`/阶段规则不变。
+- **调试路径**：`DevTools --result` 仍可直开 ResultPanel；`--guide-group=4` 只置 `boss_defeated=true`/`run_active=false` 等标记，**不生成霸主核心、不自动结算**，也不再足以用 E 结算；`--deliver-item` 在阿豆旁且选中 boss_core 时走上面的 F 交付结算流程。正常通关验证必须走“击败→掉核心→E 拾取→阿豆旁 F 交付”。
+
+### 3. 美术替换、模型映射与许可
+
+- 复制（保留 `_inbox` 原包；`Assets/**` 二进制不入 git）：`Mushrooms by Danni Bittman - f35tumnmt3N.glb` → `Assets/Models/Items/Mushroom/Mushrooms.glb`；`Gem by Poly by Google - 09p9-Mnp4Sc.glb` → `Assets/Models/Items/BaseCore/Gem.glb`；`Gem Green by Quaternius - kbgiCMzdxg.glb` → `Assets/Models/Items/EliteCore/GemGreen.glb`；`Jewel by Zsky - KfOELiDp7l.glb` → `Assets/Models/Items/BossCore/Jewel.glb`。
+- probe 实测：Mushrooms 1200 tris / 3 材质 / 0 贴图 / 0 动画 / 原始 AABB 约 0.64m；Gem 1126 tris / 1 材质 / 0 贴图 / 0 动画 / 原始 AABB 约 221493 单位；GemGreen 62 tris / 1 材质（Atlas）/ 1 贴图 / 0 动画 / 原始 AABB 约 0.0056m；Jewel 92 tris / 1 材质 / 0 贴图 / 0 动画 / 原始 AABB 约 5.75m。**全部按可见网格 AABB 归一，不直接用原始尺寸**。
+- **Mushroom.tscn/gd**：移除场景内旧程序化 Stem/Cap 占位节点；`Visual` 运行时加载 `Mushrooms.glb`，AABB 归一到约 **0.42m**、底部贴地、Visual 轻微旋转；模型缺失/失败时程序化蘑菇回退（仅 fallback，正常运行只显示新模型）。Area3D 逻辑根、layer 2、`mushrooms`/`interactables` 组、interaction_range 2.0、E 拾取/满格行为、MushroomSpawner 规则（3 朵/8s/上限 6/避障/20 金）全部不变。
+- **CorePickup.tscn/gd**：场景改为 `Visual` 节点（旧 `Mesh` 移除）；正常外观基础=`Gem.glb`（归一约 0.32m）、强化=`GemGreen.glb`（目标尺寸约 0.416m，`ELITE_SCALE=1.3`），以模型原材质为主、不强制 material_override 旧颜色；AABB 归一后居中于根（沿用原核心在根位置悬浮的手感）；模型缺失/失败时退回旧青/橙金发光球（仅 fallback）。`setup(value, kind)`、基础/强化区分、`cores`/`interactables` 组、Area3D 根、layer 2、interaction_range 2.0、E 拾取、满格保留、提示/价值/guide 标记逻辑全部不变。
+- **ItemPickup.gd**：`VISUAL_CONFIGS` 扩到 **15** 项，全部为 GLB 模型路径，移除蘑菇/核心 builtin 正常路径；`mushroom`→`Items/Mushroom/Mushrooms.glb`（size 0.40）、`base_core`→`Items/BaseCore/Gem.glb`（0.32）、`elite_core`→`Items/EliteCore/GemGreen.glb`（0.42，约 1.3×）、`boss_core`→`Items/BossCore/Jewel.glb`（0.38）；AABB 归一、落地、轻微旋转、不阻挡、不自动吸附、模型缺失/未知安全 fallback 保留；boss_core 的 ItemPickup 保存 value=-1/ammo=-1。全部 15 个 item_id 均有可见 3D 表现。
+- **ItemIcon3D.gd**：`ITEM_CONFIGS` 扩到 **15** 项；4 武器与 carrot/pumpkin 原配置保持；3 种子/肥料/医疗包既有配置保留；`mushroom`→`Mushrooms.glb`（yaw 18、fill .88）、`base_core`→`Gem.glb`（fill .84）、`elite_core`→`GemGreen.glb`（fill .86）、`boss_core`→`Jewel.glb`（fill .86、symbol 霸核）；这四项不再是空路径 2D 回退，但 fallback 符号 `菇`/`核`/`强`/`霸核` 保留给模型缺失/缺失 override/未知 item。透明 SubViewport 256×256、正交 3/4 相机、`UPDATE_ONCE`、懒加载/空槽释放/同槽复用/最多 5 组件 5 视口、HUD 布局/操作行/ItemInfo 位置全部沿用 D-025。
+- **ViewModel.gd**：沿用 `TOOL_MODELS` 常量并扩到全部 **15** 个 item_id；现有 4 工具/武器配置不变（保留手枪 yaw=+90 的 D-020 守卫）。新增非工具 11 项映射与第一人称配置：`carrot_seed`→Carrot.glb、`pumpkin_seed`→Pumpkin.glb（普通）、`boss_seed`→Boss/Pumpkin/Pumpkin.glb、`carrot`→Carrot.glb、`pumpkin`→Pumpkin.glb（普通）、`mushroom`→Mushrooms.glb、`base_core`→Gem.glb、`elite_core`→GemGreen.glb、`boss_core`→Jewel.glb、`fertilizer`→FertilizerBag.glb、`medkit`→FirstAidKit.glb。非工具项用 `normalize`（目标 AABB 最长边米数：0.10/0.10/0.12/0.19/0.16/0.15/0.11/0.143/0.16/0.15/0.13）动态归一，并有 yaw/pitch/roll、`center`+`target_center`、`recoil=false`；`boss_core` 用 yaw 50°/pitch -15°/roll 15° 展示宝石切面。按选中 item_id 切换；空槽/未知/资源缺失隐藏且不报错；同时只保留 1 个显示模型；纯视觉、只读 `RunState`（D-008），`tool_used` 后坐力仍只作用于工具/武器（手枪/步枪 recoil=true）。
+- **许可**：四件逐件登记 `Assets/Licenses/CREDITS.md`（2026-12-15；路径同 §2.1/§3）并在「必须展示的署名」与 README 许可段追加：
+  - `Gem by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/09p9-Mnp4Sc)`（CC-BY 3.0，必须）
+  - `Jewel by Zsky [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/KfOELiDp7l)`（CC-BY 3.0，必须）
+  - `Mushrooms by Danni Bittman [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/f35tumnmt3N)`（CC-BY 3.0，必须）
+  - `Gem Green by Quaternius (https://poly.pizza/m/kbgiCMzdxg)`（Public domain / CC0；保留礼节署名）
+- 无新音效/粒子素材；拾取/沿用现有 Sfx；`Vending Machine` 仍不接入、不登记 CREDITS。
+
+### 4. 逐字文案（D-026 新增/修改）
+
+- 击败提示：`霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付`
+- 霸主核心：ItemInfo `当前物品：霸主核心` + 第二行 `带回阿豆（F）结算`；左键提示 `霸主核心：带回阿豆（F）结算`；拾取提示 `按 E 拾取 霸主核心`；拾取 toast `拾取 霸主核心`；丢弃 toast `丢弃 霸主核心`。
+- F 不可交付列表：`%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜、霸主核心）`
+- 组 4 结算前（boss_result_shown=false）：气泡提示 `按 E 继续 ▸`；气泡可见时阿豆提示 `按 E 继续 · 按 F 交付选中物品`。
+- 组 4 结算后（boss_result_shown=true）：气泡提示 `按 E 结算 ▸`；气泡可见时阿豆提示 `按 E 结算 · 按 F 交付选中物品`。
+- 结算面板缺失：`结算面板未加载（场景缺少 ResultPanel）`。
+- 其余 HUD 5 格/ItemInfo/Controls/阿豆其它提示/ItemIcon3D fallback 符号沿用 D-025；不新增操作键、不改操作行。
+
+### 5. 代码改动清单
+
+- `Scripts/autoload/RunState.gd`：boss_core 定义/提示/列表关系；`has_unread_guide_content()` 结算后无条件熄灭「!」；`reset_run()` 已重置 boss_result_shown 与 boss_core 槽位。
+- `Scripts/world/GuideNPC.gd`：提示常量/不可交付列表；`get_prompt`/`_current_hint` 用 `boss_result_shown` 闸门；E 打开结算条件加 `boss_result_shown`；`secondary_interact` 新增 boss_core 结算分支（先查面板→移除核心→mark 组 4→收气泡→`open()`；缺失面板只 toast 不消耗）；金币可交付流程不变。
+- `Scripts/world/BossPlot.gd`：`on_boss_defeated` 幂等掉 1 个 boss_core ItemPickup + 新 toast；落点函数（靠玩家一侧 1.6–2.4m、地面射线/净空、无玩家或失败退回地块中心）；不再打开结算。
+- `Scripts/world/Mushroom.gd`/`Scenes/Props/Mushroom.tscn`、`Scripts/world/CorePickup.gd`/`Scenes/Props/CorePickup.tscn`、`Scripts/world/ItemPickup.gd`：新模型加载/AABB 归一/安全回退与 15 项视觉配置。
+- `Scripts/ui/ItemIcon3D.gd`：15 配置；`Scripts/ui/ResultPanel.gd` 注释同步；`Scripts/player/PlayerTool.gd` boss_core 左键提示；`Scripts/player/ViewModel.gd` 15 配置/归一/单模型/隐藏。
+- `Scripts/autoload/DevTools.gd`/`tools/dev.ps1`（文档/注释）：--grant-items 支持 15 项（boss_core 无 value 默认、value=-1）；--guide-group=4 只置标记、不生成核心、不自动结算；--deliver-item 选中 boss_core 走新 F 交付；参数语义/帧触发不变；`.ps1` 保持 UTF-8 BOM。
+- 不修改 `Level01.tscn` 布局/节点坐标/碰撞；不修改商店 9 项；`Vending Machine` 不接入。
+
+### 6. 取代/修改关系与未变项
+
+- **D-025 的 14 个 item_id → 15 个**（新增 boss_core）；D-025 的“mushroom/base_core/elite_core 空路径 2D Fallback”“ItemPickup 蘑菇/核心内置造型”“ViewModel 仅 4 工具、非工具隐藏”均被 D-026 取代（保留 fallback 仅作缺失回退）；D-025 的 5 格物品栏、商店 9 项、选中物品左键、E 拾取/收获、Q 丢弃、F 金币交付、HUD 5 格 + ItemInfo + 操作行全部保留。
+- **D-023 Q11 / D-025 阶段 4 的“击败后回阿豆 E 最后一句 → 再 E 结算”** 被 D-026 取代为：击败→掉 1 个霸主核心→E 拾取→阿豆旁 F 交付→直接结算；E 在交付前不再开结算，结算后保留 E 重看/重开；旧击败 toast 与组 4 提示条款由 §4 更新；`--result` 直开与 `--guide-group=4` 调试路径语义按 §2 调整；旧测试中相关断言删除/改写，不保留旧行为。
+- **未变项**：D-019 全部数值（生长/品质/血量/伤害/评级/种子价格/作物价格/核心价值/老板 HP 3000 等）、自动售货机 9 项与解锁、武器数值/换弹、BOSS 招式/阶段、蘑菇刷新规则（3/8s/上限 6/避障/20 金）、HUD 布局/操作行/无 Tab、输入键位（WASD/Shift/Space/E/左键/1-5/Q/F/ESC/R/F3）、三层架构/纯视觉 D-008、HUD layer 10/SpeechBubble layer 9/全部 HUD Control mouse_filter=IGNORE、金币经济/商店不出售 boss_core、无新关卡/存档/联机/新武器/新作物/新数值。
+
+### 7. 测试、真实窗口验收、截图与提交
+
+- **测试仍 15 个文件，不增删**；D-026 重写/适配并重算断言，未沿用旧数、未保留旧行为断言。全量结果：m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=128、m5_tutorial=1774、m5_inventory=1927、m5_hud=2476、arch_layers=458；合计 **8654 断言、0 FAIL、15/15 PASS**；`check` PASS（0 project errors、1 条证书白名单噪声）。
+- 重点：`m5_tutorial_test` 阶段 4 重写（掉核心/无结算/新 toast/`!`/交付前 E 不结算/“继续”提示/F 立即结算/不折金币/ESC 后重看重开/未看最后一句也可交付/F 距离暂停面板保护/`--guide-group` 不再能结算）；`m5_inventory_test` 15 项/boss_core 拾取/满格/丢弃/价值/非金币交付/缺失面板；`m5_hud_test` 15 配置/4 新 3D 模型图标/5 视口全 UPDATE_ONCE/新 toast 单行宽度；`arch_layers_test` ViewModel 15 配置与实际切换、Mushroom/CorePickup/ItemPickup/GuideNPC/BossPlot 新契约；`m4_*`/`m5_run_flow`/`m3_*` 等最小适配并保留原数值/经济/战斗断言。
+- 真实窗口探针 `Tests/_tmp/d026_window_probe`（不入 git；1280×720 与 1920×1080 真实窗口、真实键鼠）：**1280×720：121 checks / 0 failed；1920×1080：121 checks / 0 failed**；日志仅证书白名单噪声、0 SCRIPT ERROR。perf（1280×720 探针窗口，5 个新模型 HUD 图标 + 选中医疗包）：1280×720：avg_fps 300.0 / Engine fps 119 / draw calls 123 / primitives 5130；1920×1080：avg_fps 300.0 / Engine fps 139 / draw calls 121 / primitives 5130；活动粒子 0（不同会话 Engine fps 瞬时值 95–139 波动；draw calls 123、primitives 5130、活动粒子 0；5 SubViewport 全部 UPDATE_ONCE/无 UPDATE_ALWAYS）。覆盖：新模型真实加载、世界蘑菇/CorePickup 模型、HUD 5 图标、ViewModel 全部 11 非工具物品实切 + 空槽隐藏；Boss 全程真实左键仪式/击败掉核心/满格 E 失败/E 拾取/交付前 E/真实 F 立即结算/`!` 熄灭/ESC 后 E 重看重开；真实商店点击购买/种植浇水施肥医疗包/收获/Q 丢弃 E 拾回/F 蘑菇组 0→1；`--guide-group=4` 调试路径；性能与视口预算。
+- 验收截图 7 张（新拍，已落盘 `docs/images/`；旧 `m3_d025_*` 等保留历史不重拍）：`m3_d026_mushrooms.png`（1920×1080，世界新蘑菇 + E 拾取提示 + HUD 蘑菇 3D 图标）、`m3_d026_cores.png`（1920×1080，Gem/GemGreen 核心拾取物 + HUD 3D 原子图标 + 手持 Gem）、`m3_d026_hold_medkit.png`（1920×1080，第一人称医疗包 + ItemInfo）、`m3_d026_hold_fertilizer.png`（1280×720，第一人称肥料 + ItemInfo）、`m3_d026_boss_core_drop.png`（1920×1080，击败后新 toast + Jewel 掉落 + `按 E 拾取 霸主核心` + 无 ResultPanel）、`m3_d026_boss_final_line.png`（1920×1080，阿豆组 4 最后一句 + `按 E 继续 ▸` + 选中霸主核心 HUD/手持 Jewel）、`m3_d026_boss_settle.png`（1920×1080，F 交付后直接 ResultPanel）。命令/探针见 HANDOFF/TECH_SPEC。
+- 提交（本地，默认不推送；D-025 基线未从本环境推送，待用户处理）：① `3c81cf4`（feat(m3): D-026 新素材替换（蘑菇/Gem/GemGreen/Jewel）、全物品手持模型与霸主核心通关流程）；② `292b094`（test(m3): D-026 适配物品/HUD/ViewModel/Boss 流程测试并重算全量断言）；③ docs 交接收尾（本条目所在提交：DECISIONS/README/TECH_SPEC/HANDOFF/NEXT_SESSION_PROMPT/VS_PLAN/ARCH_LAYERS/ASSET_LIST/CREDITS 与 7 张 `m3_d026_*` 截图）。
+- 下一步：**D-027** 待用户试玩 D-026 反馈；M4 Art Pass/环境套件/自动售货机外观（Vending Machine 未接入）等仍待用户授权。
