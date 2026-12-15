@@ -123,6 +123,15 @@ const OLD_FERT_COUNT_WORD := "肥料" + "计数"
 const OLD_SWITCH_TOOL := "切换" + "工具"
 const OLD_SWITCH_SEED := "切换" + "种子"
 const OLD_HOTBAR_1_4 := "hotbar_1..4"
+## D-033 旧文案/旧肥料规则/旧核心落点（生产脚本与场景扫描；现行文档历史条目不扫这些，避免改动 D-031 记录）
+const OLD_D033_SHOP_PITCHFORK := "反正是用来对付" + "作物的"
+const OLD_D033_SHOP_PISTOL := "枪有" + "准又快"
+const OLD_D033_WATER_SUCCESS := "浇水 +1 " + "格"
+const OLD_D033_FERT_SUCCESS := "施肥 +15 " + "品质"
+const OLD_D033_FERT_MAX := "每株最多 2 " + "次"
+const OLD_D033_FERT_CONST := "FERTILIZE_" + "BONUS"
+const OLD_D033_BOSS_DROP_FN := "_find_boss_core" + "_drop_position"
+const OLD_D033_CORE_CENTER := "core.global_position = global_position + Vector3(0.0, 0.35, 0.0)"
 ## 旧输入动作在 .gd 代码里以带引号的字符串出现（避免误伤新方法 fertilize_crop/crop.fertilize/Lab inventory 英文）
 const OLD_ACTION_QUOTED_INVENTORY := "\"inventory\""
 const OLD_ACTION_QUOTED_FERTILIZE := "\"fertilize\""
@@ -183,6 +192,8 @@ const CODE_OLD_TOKENS: Array = [
 	"get_tool_slot_state", "get_seed_slot_state", "get_seed_info_text",
 	"seed_cycle", "open_deliver", "open_view", "try_secondary_interact",
 	"deliver()", "debug_fertilize", "_auto_fertilize", OLD_HOTBAR_1_4,
+	OLD_D033_SHOP_PITCHFORK, OLD_D033_SHOP_PISTOL, OLD_D033_WATER_SUCCESS, OLD_D033_FERT_SUCCESS,
+	OLD_D033_FERT_MAX, OLD_D033_FERT_CONST, OLD_D033_BOSS_DROP_FN, OLD_D033_CORE_CENTER,
 ]
 
 ## 现行文档扫描（9 个文件；CREDITS 位于 Assets/Licenses/）
@@ -197,9 +208,9 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://docs/ENVIRONMENT_SLOTS.md",
 	"res://Assets/Licenses/CREDITS.md",
 ]
-## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025~D-032 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "D-031", "D-032", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / 历史标注 / 历史说明 / 旧称对照 之一"
+## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025~D-033 取代/历史标注）；表格行同样按整行判定
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "D-031", "D-032", "D-033", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / D-033 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -223,7 +234,7 @@ const KEY_PHRASES: Array = [
 	[
 		["自动售货机", "胡萝卜种子"],
 		["胡萝卜种子", "喷壶", "浇水", "停止生长"],
-		["施肥", "品质", "卖更多钱"],
+		["施肥", "每株作物只能施一次", "多卖 30 金"],
 		["害虫", "武器", "杀死", "停止生长"],
 		["胡萝卜成熟", "直接收获", "变异", "击败"],
 	],
@@ -245,6 +256,8 @@ const KEY_PHRASES: Array = [
 ## D-031 新改的两句（逐字；其余句子由关键短语/首尾断言覆盖）
 const D031_G0_LINE3 := "先去采点蘑菇给我，我给你钱之后，可以去自动售货机换种子种地。"
 const D031_G1_LINE2 := "种下胡萝卜种子后，需要用喷壶给它浇水。如果不这么做，它会停止生长。"
+## D-033 新改的组 1 第 3 句（逐字）
+const D033_G1_LINE3 := "也可以给它施肥，每株作物只能施一次，收获后能多卖 30 金。"
 ## 新 HUD 基础操作行（逐字）
 const HUD_CONTROLS_TEXT := "WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付"
 const PROMPT_NORMAL_TEXT := "按 E 与阿豆对话 · 按 F 交付选中物品"
@@ -359,6 +372,7 @@ func _test_dialogue_data() -> void:
 	# D-031 新改的两句逐字（其余 14 句按关键短语 + 少量首尾）
 	_expect_str("D-031 group 0 sentence 3 exact", TutorialDialogue.get_sentence(0, 2), D031_G0_LINE3)
 	_expect_str("D-031 group 1 sentence 2 exact", TutorialDialogue.get_sentence(1, 1), D031_G1_LINE2)
+	_expect_str("D-033 group 1 sentence 3 exact", TutorialDialogue.get_sentence(1, 2), D033_G1_LINE3)
 	_expect_str("iconic closing line (group 4) exact", TutorialDialogue.get_sentence(4, 0), "干得漂亮，船员！能源够了，我们可以回家了！")
 	var line_0_1 := TutorialDialogue.get_sentence(0, 0)
 	_expect_bool("group 0 opening line starts with 咳……船员！我是阿豆。", line_0_1.begins_with("咳……船员！我是阿豆。"), true)
@@ -428,7 +442,9 @@ func _test_dialogue_data() -> void:
 	_expect_contains("group 1 mentions 浇水", g1, "浇水")
 	_expect_contains("group 1 mentions 停止生长", g1, "停止生长")
 	_expect_contains("group 1 mentions 施肥", g1, "施肥")
-	_expect_contains("group 1 mentions 品质", g1, "品质")
+	_expect_contains("D-033 group 1 mentions 每株作物只能施一次", g1, "每株作物只能施一次")
+	_expect_contains("D-033 group 1 mentions 多卖 30 金", g1, "多卖 30 金")
+	_expect_bool("D-033 group 1 drops old fertilize-quality wording", not g1.contains("提高它的品质") and not g1.contains("这样能卖更多钱"), true)
 	_expect_contains("group 1 mentions 害虫", g1, "害虫")
 	_expect_contains("group 1 mentions 武器", g1, "武器")
 	_expect_bool("group 1 drops old F-fertilize wording", not g1.contains(OLD_FERTILIZE_HINT) and not g1.contains("按 F"), true)
@@ -3021,7 +3037,7 @@ func _test_f_rules() -> void:
 	_expect_str("F2: F near plot (far from guide) shows no toast", _toast_text(), "")
 	_expect_int("F2: F near plot keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
 	_expect_str("F2: F near plot keeps fertilizer selected", RunState.get_selected_item_id(), "fertilizer")
-	_expect_contains("F2: F near plot does not fertilize crop", str(plot.call("get_crop_status_text")), "肥 0/2")
+	_expect_contains("D-033 F2: F near plot does not fertilize crop", str(plot.call("get_crop_status_text")), "肥 0/1")
 	_expect_int("F2: F near plot keeps gold 0", RunState.gold, 0)
 	_expect_int("F2: F near plot keeps group 0", RunState.get_guide_group(), 0)
 	_expect_int("F2: F near plot keeps npc group 0", int(npc.call("get_current_group")), 0)
@@ -3030,8 +3046,8 @@ func _test_f_rules() -> void:
 	# 左键（tool_use）才施肥：成功消耗选中 1 个肥料
 	tool.call("_unhandled_input", _action_event("tool_use"))
 	_expect_int("F2: LMB fertilize consumes the selected fertilizer", RunState.get_item_count("fertilizer"), 0)
-	_expect_contains("F2: LMB fertilize updates crop status", str(plot.call("get_crop_status_text")), "肥 1/2")
-	_expect_contains("F2: LMB fertilize toast", _toast_text(), "施肥 +15 品质（1/2）")
+	_expect_contains("D-033 F2: LMB fertilize updates crop status", str(plot.call("get_crop_status_text")), "肥 1/1")
+	_expect_contains("D-033 F2: LMB fertilize toast", _toast_text(), "施肥成功！")
 	await _cleanup([npc, player, plot])
 
 	# F3) 附近有掉落物/成熟作物也可按与阿豆距离交付（不要求阿豆是最近可交互对象；不碰掉落物/作物）

@@ -687,6 +687,11 @@ func _test_phase_two_transition_and_cycle() -> void:
 	# 强化萝卜怪未被误伤（震地只结算玩家）
 	_expect_int("elites still 2 and HP 200 after cycle", _sum_monster_hp(), 400)
 	_expect_int("spore speed script constant present in cycle test", int(_count_group("spores") > 0), 1)
+	# D-033：二阶段召唤的强化萝卜怪仍无 plot / 无任何核心掉落
+	var cores_before_summon_kill := _count_group("cores")
+	elites[0].call("take_damage", 9999)
+	_expect_int("D-033 killing summoned elite drops no core", _count_group("cores"), cores_before_summon_kill)
+	_expect_bool("D-033 summoned elite still has no plot", elites[0].get("plot") == null, true)
 	_cleanup_battlefield()
 	await get_tree().process_frame
 
@@ -1007,23 +1012,52 @@ func _test_defeat_with_plot() -> void:
 	_expect_contains("defeat toast mentions F deliver", defeat_toast, "按 F 交付")
 	_expect_str("defeat toast exact (D-026)", defeat_toast, "霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付")
 	_expect_bool("defeat toast drops old E-settle wording", not defeat_toast.contains("按 E"), true)
-	# D-026：击败生成恰好 1 个霸主核心 ItemPickup（无玩家时落在地块中心；不自动入包）
+	# D-026/D-033：击败生成恰好 1 个霸主核心 ItemPickup（落在 Boss 死亡 xz 的地面 +0.35；不自动入包）
 	var boss_core_pickups := 0
 	var boss_core_prompt := ""
+	var boss_core_pos := Vector3.ZERO
 	for pickup in get_tree().get_nodes_in_group("item_pickups"):
 		if pickup != null and pickup.has_method("get_item_id") and str(pickup.call("get_item_id")) == "boss_core":
 			boss_core_pickups += 1
 			boss_core_prompt = str(pickup.call("get_prompt", null))
+			boss_core_pos = (pickup as Node3D).global_position
 			_expect_int("defeat boss_core pickup value -1", int(pickup.call("get_value")), -1)
 			_expect_int("defeat boss_core pickup ammo -1", int(pickup.call("get_ammo")), -1)
 	_expect_int("defeat spawns exactly one boss_core pickup", boss_core_pickups, 1)
 	_expect_str("defeat boss_core pickup prompt", boss_core_prompt, "按 E 拾取 霸主核心")
+	# D-033：霸主核心落在 Boss 死亡位置（3,0）的 xz + 地面 0 + 0.35，不再落旧的玩家侧/地块中心
+	_expect_bool("D-033 boss core xz = boss death xz", is_equal_approx(boss_core_pos.x, 3.0) and is_equal_approx(boss_core_pos.z, 0.0), true)
+	_expect_bool("D-033 boss core y = ground + 0.35", is_equal_approx(boss_core_pos.y, 0.35), true)
+	_expect_bool("D-033 boss core not old player-side/plot-center drop", not (is_equal_approx(boss_core_pos.x, 0.0) and is_equal_approx(boss_core_pos.z, 0.0)), true)
 	_expect_int("defeat boss_core not auto-picked", RunState.get_item_count("boss_core"), 0)
 	_expect_contains("plot reset after defeat", str(plot.get_prompt(null)), "霸主种子")
 	# D-025：击败不清空物品栏/不换选格（武器仍是物品栏里的选中物品）
 	_expect_int("defeat: pistol kept in inventory", RunState.get_item_count("pistol"), 1)
 	_expect_int("defeat: selected slot kept", RunState.get_selected_slot(), 0)
 	_expect_str("defeat: selected item still pistol", RunState.get_selected_item_id(), "pistol")
+
+	# D-033：Boss 在空中（震地跳跃高度 4.6m）被击败也落到死亡 xz 对应地面 +0.35
+	var pickups_before_air := _count_group("item_pickups")
+	var air_plot := BOSS_PLOT_SCENE.instantiate()
+	add_child(air_plot)
+	air_plot.global_position = Vector3(10.0, 0.0, 0.0)
+	var air_boss := BOSS_SCENE.instantiate()
+	add_child(air_boss)
+	air_boss.global_position = Vector3(10.0, 4.6, -2.0)
+	air_boss.call("setup", air_plot)
+	air_boss.call("take_damage", 9999)
+	_expect_int("D-033 air boss spawns exactly one more boss core", _count_group("item_pickups"), pickups_before_air + 1)
+	var air_core_pos := Vector3.ZERO
+	var air_core_count := 0
+	for pickup in get_tree().get_nodes_in_group("item_pickups"):
+		if pickup != null and pickup.has_method("get_item_id") and str(pickup.call("get_item_id")) == "boss_core":
+			var pickup_pos: Vector3 = (pickup as Node3D).global_position
+			if pickup_pos.x > 5.0:
+				air_core_count += 1
+				air_core_pos = pickup_pos
+	_expect_int("D-033 air boss one core after xz filter", air_core_count, 1)
+	_expect_bool("D-033 air boss core xz = death xz", is_equal_approx(air_core_pos.x, 10.0) and is_equal_approx(air_core_pos.z, -2.0), true)
+	_expect_bool("D-033 air boss core y = ground + 0.35 (not death y)", is_equal_approx(air_core_pos.y, 0.35), true)
 
 
 # ================================================================ 断言辅助

@@ -211,6 +211,7 @@ func _test_ritual_steps() -> void:
 	_plot.call("debug_advance_ritual", 0.2)
 	var bosses := get_tree().get_nodes_in_group("boss")
 	_expect_int("boss spawned after 5s", bosses.size(), 1)
+	var boss_death_position := Vector3.ZERO
 	if bosses.size() > 0:
 		var boss: Node = bosses[0]
 		_expect_int("boss hp", int(boss.call("get_hp")), 3000)
@@ -218,6 +219,7 @@ func _test_ritual_steps() -> void:
 		_expect_str("prompt during boss fight", str(_plot.get_prompt(null)), "霸主南瓜战进行中（HP 3000/3000）")
 		boss.call("take_damage", 2999)
 		_expect_int("boss hp after damage", int(boss.call("get_hp")), 1)
+		boss_death_position = (boss as Node3D).global_position
 		boss.call("take_damage", 1)
 	_expect_contains("plot reset after boss die", str(_plot.get_prompt(null)), "霸主种子")
 	_expect_int("base core kept after boss", RunState.get_item_count("base_core"), 1)
@@ -242,6 +244,7 @@ func _test_ritual_steps() -> void:
 	# D-026：击败生成恰好 1 个霸主核心掉落物（不自动拾取、不折金币）
 	var boss_core_pickups := 0
 	var picked_boss_visual_mode := ""
+	var picked_boss_position := Vector3.ZERO
 	for pickup in get_tree().get_nodes_in_group("item_pickups"):
 		if pickup != null and pickup.has_method("get_item_id") and str(pickup.call("get_item_id")) == "boss_core":
 			boss_core_pickups += 1
@@ -249,8 +252,12 @@ func _test_ritual_steps() -> void:
 			_expect_int("defeat boss_core pickup value -1", int(pickup.call("get_value")), -1)
 			_expect_int("defeat boss_core pickup ammo -1", int(pickup.call("get_ammo")), -1)
 			picked_boss_visual_mode = str(pickup.call("get_visual_mode"))
+			picked_boss_position = (pickup as Node3D).global_position
 	_expect_int("defeat spawns exactly one boss_core pickup", boss_core_pickups, 1)
 	_expect_str("defeat boss_core pickup uses Jewel model", picked_boss_visual_mode, "model")
+	# D-033：霸主核心 xz = Boss 死亡 xz；无地面（本测试无地板）时 y = 死亡 y + 0.35
+	_expect_bool("D-033 boss core xz = boss death xz", is_equal_approx(picked_boss_position.x, boss_death_position.x) and is_equal_approx(picked_boss_position.z, boss_death_position.z), true)
+	_expect_bool("D-033 boss core no-ground fallback y = death y + 0.35", is_equal_approx(picked_boss_position.y, boss_death_position.y + 0.35), true)
 	_expect_int("defeat boss_core not auto-picked", RunState.get_item_count("boss_core"), 0)
 	# 阶段 4 最后一句被显示（组 4 记为已读）后「!」仍亮：boss_defeated 且尚未打开结算
 	RunState.mark_guide_group_seen()

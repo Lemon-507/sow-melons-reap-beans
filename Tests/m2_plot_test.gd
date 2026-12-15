@@ -10,7 +10,7 @@ extends Node
 ## - 收获把作物作为物品放进 5 格物品栏（不加金币）；经 F 交给阿豆（PlayerTool.debug_deliver）才加金币。
 ## - 满 5 格时 E 收获被拒绝、作物保持原状态；提示文案按 D-025（空地/成熟/按 E 收获/已放入物品栏）。
 ## - 套种全流程：南瓜未成熟 + 选中胡萝卜种子左键套种 → 混种不可收获 → 15s 预警 → 20s 强化萝卜怪 →
-##   击杀掉强化核心（E 拾取，价值 450）。
+##   击杀掉强化核心（E 拾取；D-033：未施肥 408 / 施肥 438）。
 ## - 直接调用 Plot.use_seed 与 PlayerTool 左键路径均覆盖；每个场景 RunState.reset_run() 并显式选槽。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
@@ -27,6 +27,7 @@ const FULL_HARVEST_TOAST := "物品栏已满（5/5），无法收获（先丢弃
 const CARROT_PLANT_TOAST := "种下 胡萝卜（10 秒成熟；5 秒窗口内可早收 45 金，否则变异）"
 const PUMPKIN_PLANT_TOAST := "种下 南瓜（15 秒成熟；未成熟时选中胡萝卜种子按左键可套种）"
 const CARROT_HARVEST_TOAST := "提前收割 胡萝卜：价值 45 金（已放入物品栏）"
+const FERTILIZED_CARROT_HARVEST_TOAST := "提前收割 胡萝卜：价值 75 金（已放入物品栏）"
 const PUMPKIN_HARVEST_TOAST_CARE80 := "收获 南瓜：价值 82 金 · 品质 80（已放入物品栏）"
 const CO_PLANT_TOAST := "套种胡萝卜成功：混种后不可收获，成熟将直接异变为强化萝卜怪"
 
@@ -62,6 +63,7 @@ func _ready() -> void:
 	_test_growth_pause_plot_water()
 	_test_growth_pause_plot_pests()
 	_test_growth_pause_plot_double_and_actions()
+	await _test_d033_fertilize_and_core_drop_positions()
 
 	_cleanup()
 	print("[m2_plot_test] RESULT: " + ("FAIL" if _failed else "PASS"))
@@ -123,7 +125,7 @@ func _test_plant_water_fertilize_and_harvest_into_inventory() -> void:
 	_expect_int("selected after plant", RunState.get_selected_slot(), 1)
 
 	# 浇水直接调用 plot.water_crop：不消耗任何物品
-	_expect_str("water first", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("water first", plot.water_crop(), "浇水成功！")
 	_expect_str("water capped", plot.water_crop(), "水量已够（1/1）")
 	_expect_int("water consumes nothing", RunState.get_item_count("carrot_seed") + RunState.get_item_count("fertilizer"), 3)
 
@@ -133,21 +135,19 @@ func _test_plant_water_fertilize_and_harvest_into_inventory() -> void:
 
 	# 选中肥料（slot2）后施肥成功 → 消耗 1 个并自动选中下一非空槽 slot3（肥料）
 	RunState.select_slot(2)
-	_expect_str("fertilize 1", plot.fertilize_crop(), "施肥 +15 品质（1/2）")
+	_expect_str("D-033 fertilize 1", plot.fertilize_crop(), "施肥成功！")
 	_expect_int("fertilize 1 consumed one", RunState.get_item_count("fertilizer"), 1)
 	_expect_int("fertilize 1 auto selects next fertilizer", RunState.get_selected_slot(), 3)
-	_expect_str("fertilize 2", plot.fertilize_crop(), "施肥 +15 品质（2/2）")
-	_expect_int("fertilize 2 consumed last", RunState.get_item_count("fertilizer"), 0)
-	_expect_int("fertilize 2 auto selects next non-empty", RunState.get_selected_slot(), 1)
-
-	# 第三次：已达上限；此时选中的不是肥料也先报上限；不再消耗
-	_expect_str("fertilize capped", plot.fertilize_crop(), "施肥已达上限（2/2）")
-	_expect_int("capped fertilize keeps fertilizer count 0", RunState.get_item_count("fertilizer"), 0)
+	# D-033：每株只能施肥 1 次；第 2 次失败、不消耗、保持上限 1/1
+	_expect_str("D-033 fertilize 2 rejected", plot.fertilize_crop(), "施肥已达上限（1/1）")
+	_expect_int("D-033 rejected fertilize keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
+	_expect_int("D-033 rejected fertilize keeps selection", RunState.get_selected_slot(), 3)
+	_expect_bool("D-033 selected item stays fertilizer", RunState.get_selected_item_id() == "fertilizer", true)
 
 	# 状态/提示：新口径
 	var status: String = str(plot.get_crop_status_text())
 	_expect_contains("status water", status, "水 1/1")
-	_expect_contains("status fertilize", status, "肥 2/2")
+	_expect_contains("status fertilize", status, "肥 1/1")
 	_expect_contains("status carrot", status, "胡萝卜")
 
 	# 到 11s：成熟窗口内
@@ -168,12 +168,12 @@ func _test_plant_water_fertilize_and_harvest_into_inventory() -> void:
 	var carrot_slot: Dictionary = RunState.get_slot(0)
 	_expect_str("harvested carrot item id", str(carrot_slot.get("item_id", "")), "carrot")
 	_expect_str("harvested carrot name", str(carrot_slot.get("name", "")), "胡萝卜")
-	_expect_int("harvested carrot value", int(carrot_slot.get("value", -1)), 45)
-	_expect_int("harvest keeps selected slot", RunState.get_selected_slot(), 1)
+	_expect_int("D-033 harvested fertilized carrot value 75", int(carrot_slot.get("value", -1)), 75)
+	_expect_int("D-033 harvest keeps selected slot (second fertilizer kept)", RunState.get_selected_slot(), 3)
 	_expect_int("harvested signal count", _harvest_count, 1)
-	_expect_int("harvested signal gold", _harvest_gold, 45)
-	_expect_int("harvested signal care (water+2fert+no pest)", _harvest_care, 100)
-	_expect_str("harvest toast (D-025)", _toast(), CARROT_HARVEST_TOAST)
+	_expect_int("D-033 harvested signal gold", _harvest_gold, 75)
+	_expect_int("D-033 harvested signal care stays 80 (water+fert+no pest)", _harvest_care, 80)
+	_expect_str("D-033 harvest toast", _toast(), FERTILIZED_CARROT_HARVEST_TOAST)
 	_expect_str("plot cleared prompt after harvest", str(plot.get_prompt(null)), EMPTY_PROMPT)
 	_expect_bool("plot cleared status after harvest", str(plot.get_crop_status_text()).is_empty(), true)
 
@@ -181,10 +181,10 @@ func _test_plant_water_fertilize_and_harvest_into_inventory() -> void:
 	RunState.select_slot(0)
 	var delivered: bool = bool(_player_tool.call("debug_deliver"))
 	_expect_bool("F deliver handled", delivered, true)
-	_expect_int("F delivery adds carrot value to gold", RunState.gold, gold_before + 45)
+	_expect_int("D-033 F delivery adds fertilized carrot value to gold (75)", RunState.gold, gold_before + 75)
 	_expect_bool("delivered carrot removed from inventory", RunState.get_slot(0).is_empty(), true)
 	_expect_int("F delivery auto selects next non-empty", RunState.get_selected_slot(), 1)
-	_expect_str("F delivery toast", _toast(), "交付 胡萝卜：+45 金（当前金币 45）")
+	_expect_str("D-033 F delivery toast", _toast(), "交付 胡萝卜：+75 金（当前金币 75）")
 	_expect_bool("F delivery does not pause", get_tree().paused, false)
 
 
@@ -205,7 +205,7 @@ func _test_full_inventory_keeps_crop() -> void:
 	_expect_bool("inventory now full", RunState.has_free_slot(), false)
 	_expect_int("mushroom fills first free slot", RunState.find_item_slot("mushroom"), 0)
 
-	_expect_str("water carrot before full check", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("water carrot before full check", plot.water_crop(), "浇水成功！")
 	_advance_clean(plot, 11.0)
 	_expect_contains("mature before full check", str(plot.get_prompt(null)), "成熟可收割")
 
@@ -262,17 +262,19 @@ func _test_co_plant_flow() -> void:
 	_expect_str("use_seed mismatch rejected", str(plot.use_seed("pumpkin_seed")), "现在不能种植")
 	_expect_int("mismatch keeps carrot seeds", RunState.get_item_count("carrot_seed"), 2)
 
-	# 补 1 个肥料到空槽 slot0；浇水 + 2 次施肥（选肥料后成功才消耗；自动选槽跨回绕）
+	# 补 1 个肥料到空槽 slot0；D-033：浇水 + 施肥 1 次成功、第 2 次失败不消耗（自动选槽跨回绕）
 	var fertilizer_slot: int = RunState.add_item("fertilizer")
 	_expect_int("extra fertilizer into slot0", fertilizer_slot, 0)
-	_expect_str("water pumpkin", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("water pumpkin", plot.water_crop(), "浇水成功！")
 	RunState.select_slot(4)
-	_expect_str("fert pumpkin 1", plot.fertilize_crop(), "施肥 +15 品质（1/2）")
+	_expect_str("D-033 fert pumpkin 1", plot.fertilize_crop(), "施肥成功！")
 	_expect_int("fert 1 consumed one fertilizer", RunState.get_item_count("fertilizer"), 1)
 	_expect_int("fert 1 auto selects wrapped slot0", RunState.get_selected_slot(), 0)
-	_expect_str("fert pumpkin 2", plot.fertilize_crop(), "施肥 +15 品质（2/2）")
-	_expect_int("fert 2 consumed last fertilizer", RunState.get_item_count("fertilizer"), 0)
-	_expect_int("fert 2 auto selects next non-empty carrot seed", RunState.get_selected_slot(), 1)
+	_expect_str("D-033 fert pumpkin 2 rejected", plot.fertilize_crop(), "施肥已达上限（1/1）")
+	_expect_int("D-033 rejected fertilize keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
+	_expect_int("D-033 rejected fertilize keeps selection", RunState.get_selected_slot(), 0)
+	# 选中胡萝卜种子准备套种
+	RunState.select_slot(1)
 
 	var visual := plot.get_node("Visual")
 	var carrot_root := visual.get_node("CarrotRoot") as Node3D
@@ -308,15 +310,15 @@ func _test_co_plant_flow() -> void:
 	await get_tree().process_frame
 	_expect_bool("mixed shows both roots", carrot_root.visible and pumpkin_root.visible, true)
 
-	# 共享照料：水 1/1、肥 2/2（只一份），care = 40+20+30+20 = 100
+	# 共享照料：水 1/1、肥 1/1（只一份），D-033 care = 40+20+20 = 80
 	var status: String = str(plot.get_crop_status_text())
 	_expect_contains("mixed status", status, "混种")
 	_expect_contains("mixed status carrot", status, "胡萝卜")
 	_expect_contains("mixed status pumpkin", status, "南瓜")
 	_expect_contains("mixed status water", status, "水 1/1")
-	_expect_contains("mixed status fert", status, "肥 2/2")
+	_expect_contains("D-033 mixed status fert", status, "肥 1/1")
 	_expect_str("mixed second water rejected", plot.water_crop(), "水量已够（1/1）")
-	_expect_str("mixed third fert rejected", plot.fertilize_crop(), "施肥已达上限（2/2）")
+	_expect_str("D-033 mixed second fert rejected", plot.fertilize_crop(), "施肥已达上限（1/1）")
 	var mixed_prompt: String = str(plot.get_prompt(null))
 	_expect_contains("mixed prompt", mixed_prompt, "混种")
 	_expect_contains("mixed prompt elite", mixed_prompt, "强化萝卜怪")
@@ -380,7 +382,8 @@ func _test_co_plant_flow() -> void:
 		_expect_float("elite stats cooldown 1.0", float(elite_stats.get("attack_cooldown", -1.0)), 1.0, 0.001)
 		_expect_float("elite stats knockback 0", float(elite_stats.get("knockback", -1.0)), 0.0, 0.001)
 
-		# 击杀：掉强化核心（基础 300，care 100 → 450），地块清空并清除混种标记；不直接加金币
+		# 击杀：掉强化核心（D-033：基础 300 × care80 1.36 = 408，+ 施肥 30 = 438），
+		# 地块清空并清除混种标记；不直接加金币
 		var cores_before := get_tree().get_nodes_in_group("cores").size()
 		gold_before = RunState.gold
 		elite.call("take_damage", 9999)
@@ -395,17 +398,17 @@ func _test_co_plant_flow() -> void:
 		if cores.size() > cores_before:
 			var core: Node = cores[cores.size() - 1]
 			_expect_str("dropped core kind elite", str(core.get("kind")), "elite")
-			_expect_int("elite core value care100 = 450", int(core.get("value")), 450)
+			_expect_int("D-033 fertilized elite core value 438", int(core.get("value")), 438)
 			_expect_contains("elite kill toast core", _toast(), "强化核心")
-			_expect_str("elite core prompt (E pickup)", str(core.call("get_prompt", _player)), "按 E 拾取 强化核心（价值 450 金）")
+			_expect_str("elite core prompt (E pickup)", str(core.call("get_prompt", _player)), "按 E 拾取 强化核心（价值 438 金）")
 			# E 拾取（核心不再自动入包）：进物品栏第一个空槽 slot0、保留价值、置强化核心标记
 			_clear_toast()
 			core.call("interact", _player)
 			_expect_int("elite core picked via E", RunState.get_item_count("elite_core"), 1)
 			var elite_slot: Dictionary = RunState.get_slot(0)
 			_expect_str("elite core item id", str(elite_slot.get("item_id", "")), "elite_core")
-			_expect_int("elite core kept value 450", int(elite_slot.get("value", -1)), 450)
-			_expect_str("elite core pickup toast", _toast(), "拾取 强化核心（价值 450 金）")
+			_expect_int("elite core kept value 438", int(elite_slot.get("value", -1)), 438)
+			_expect_str("elite core pickup toast", _toast(), "拾取 强化核心（价值 438 金）")
 			_expect_bool("elite core sets guide flag", RunState.guide_elite_core_obtained, true)
 			_expect_int("guide group 3 after elite core", RunState.get_guide_group(), 3)
 			_expect_int("pickup keeps selected slot", RunState.get_selected_slot(), 2)
@@ -418,7 +421,7 @@ func _test_co_plant_flow() -> void:
 	var normal_plot := _new_plot()
 	RunState.select_slot(0)
 	_expect_str("use_seed plants carrot", str(normal_plot.use_seed("carrot_seed")), CARROT_PLANT_TOAST)
-	_expect_str("water carrot for care80", normal_plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("water carrot for care80", normal_plot.water_crop(), "浇水成功！")
 	_advance_clean(normal_plot, 20.5)
 	var normal: Node = _find_monster(normal_plot)
 	_expect_bool("normal monster spawned", normal != null, true)
@@ -473,7 +476,7 @@ func _test_direct_use_seed_rejections() -> void:
 	_expect_bool("carrot plot still not mixed", bool(plot.get_visual_state()["mixed"]), false)
 
 	# 成熟胡萝卜：任何普通种子都拒绝；E 才收获
-	_expect_str("water carrot for 10s maturity", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("water carrot for 10s maturity", plot.water_crop(), "浇水成功！")
 	_advance_clean(plot, 10.2)
 	_expect_contains("mature carrot prompt before seed", str(plot.get_prompt(null)), "按 E 收获（价值 45 金）")
 	RunState.select_slot(2)
@@ -514,7 +517,7 @@ func _test_direct_use_seed_rejections() -> void:
 	_expect_int("pumpkin seed consumed", RunState.get_item_count("pumpkin_seed"), 0)
 	_expect_int("selected after pumpkin plant", RunState.get_selected_slot(), 1)
 	_expect_contains("growing pumpkin prompt with carrot selected", str(pumpkin_plot.get_prompt(null)), "左键套种胡萝卜")
-	_expect_str("water pumpkin", pumpkin_plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("water pumpkin", pumpkin_plot.water_crop(), "浇水成功！")
 	_advance_clean(pumpkin_plot, 15.2)
 	var pumpkin_crop := pumpkin_plot.get("_crop") as CropGrowth
 	_expect_state("pumpkin mature (never mutates)", pumpkin_crop, CropGrowth.State.MATURE)
@@ -596,7 +599,7 @@ func _test_growth_pause_plot_water() -> void:
 	_expect_contains("D-032 dry status label", status, "缺水暂停")
 	_expect_contains("D-032 dry status water 0/1", status, "水 0/1")
 	_expect_contains("D-032 dry status pest 0", status, "虫 0")
-	_expect_str("D-032 dry status exact", status, "胡萝卜 · 缺水暂停 10% · 水 0/1 · 肥 0/2 · 虫 0")
+	_expect_str("D-033 dry status exact", status, "胡萝卜 · 缺水暂停 10% · 水 0/1 · 肥 0/1 · 虫 0")
 	var elapsed_before := crop.growth_elapsed
 	var progress_before := crop.get_progress()
 	plot.call("debug_advance", 100.0)
@@ -614,7 +617,7 @@ func _test_growth_pause_plot_water() -> void:
 	_expect_int("D-032 E while dry keeps seeds", RunState.get_item_count("carrot_seed"), seeds_before)
 	_expect_int("D-032 E while dry keeps gold", RunState.gold, gold_before)
 	# 真实浇水后恢复：成长中，进度前进，按剩余 5.0s 成熟
-	_expect_str("D-032 water resumes crop", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("D-032 water resumes crop", plot.water_crop(), "浇水成功！")
 	_expect_str("D-032 label after water 成长中", crop.get_state_label(), "成长中")
 	_expect_bool("D-032 is_growth_paused false after water", crop.is_growth_paused(), false)
 	_expect_str("D-032 prompt after water", str(plot.get_prompt(null)), "胡萝卜：成长中 10%（成熟后按 E 收获）")
@@ -635,7 +638,7 @@ func _test_growth_pause_plot_pests() -> void:
 	var plot := _new_plot()
 	RunState.select_slot(0)
 	plot.use_seed("carrot_seed")
-	_expect_str("D-032 water before growth", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("D-032 water before growth", plot.water_crop(), "浇水成功！")
 	plot.call("debug_advance", 5.1)
 	# 先清掉进入成长时的随机虫害，再用真实数量布置确定性害虫
 	plot.call("_clear_pests")
@@ -653,7 +656,7 @@ func _test_growth_pause_plot_pests() -> void:
 	var pct := int(round(progress_before * 100.0))
 	_expect_str("D-032 pest prompt", str(plot.get_prompt(null)), "胡萝卜：虫害暂停 %d%%（成熟后按 E 收获）" % pct)
 	var status := str(plot.get_crop_status_text())
-	_expect_bool("D-032 pest status exact label and numbers", status.contains("胡萝卜 · 虫害暂停 %d%% · 水 1/1 · 肥 0/2 · 虫 2" % pct), true)
+	_expect_bool("D-033 pest status exact label and numbers", status.contains("胡萝卜 · 虫害暂停 %d%% · 水 1/1 · 肥 0/1 · 虫 2" % pct), true)
 	_expect_contains("D-032 pest status keeps 水 1/1 format", status, "水 1/1")
 	_expect_contains("D-032 pest status keeps 虫 2 format", status, "虫 2")
 	plot.call("debug_advance", 100.0)
@@ -732,13 +735,13 @@ func _test_growth_pause_plot_double_and_actions() -> void:
 	_expect_str("D-032 mixed label still double paused", crop.get_state_label(), "缺水+虫害暂停")
 	_expect_contains("D-032 mixed prompt shows double pause", str(plot.get_prompt(null)), "混种（南瓜+胡萝卜）：缺水+虫害暂停")
 	# 暂停期间仍可施肥：套种后自动选中肥料；成功才消耗 1 个肥料，标签/进度不变
-	_expect_str("D-032 fertilize allowed while paused", plot.fertilize_crop(), "施肥 +15 品质（1/2）")
+	_expect_str("D-033 fertilize allowed while paused", plot.fertilize_crop(), "施肥成功！")
 	_expect_int("D-032 fertilize consumes exactly one fertilizer", RunState.get_item_count("fertilizer"), fert_before - 1)
 	_expect_int("D-032 fertilized count 1", crop.fertilized_count, 1)
 	_expect_str("D-032 label still double paused after fertilize", crop.get_state_label(), "缺水+虫害暂停")
 	_expect_bool("D-032 fertilize does not unfreeze growth", is_equal_approx(crop.growth_elapsed, elapsed_before), true)
 	# 只浇水：变成只有虫害暂停；仍冻结
-	_expect_str("D-032 watering allowed while paused", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("D-033 watering allowed while paused", plot.water_crop(), "浇水成功！")
 	_expect_str("D-032 after water only 虫害暂停", crop.get_state_label(), "虫害暂停")
 	_expect_bool("D-032 still paused with pest only", crop.is_growth_paused(), true)
 	_expect_contains("D-032 mixed prompt after water", str(plot.get_prompt(null)), "虫害暂停")
@@ -763,7 +766,126 @@ func _test_growth_pause_plot_double_and_actions() -> void:
 	_expect_str("D-032 mixed label 异变预警", crop.get_state_label(), "异变预警")
 	_expect_int("D-032 mixed shared water only 1", crop.water_units, 1)
 	_expect_int("D-032 mixed shared fertilizer once", crop.fertilized_count, 1)
-	_expect_int("D-032 mixed care 95 with water+fert+no pest", crop.compute_care_score(), 95)
+	_expect_int("D-033 mixed care 80 with water+fert+no pest", crop.compute_care_score(), 80)
+	_expect_int("D-033 mixed fertilized count stays 1", crop.fertilized_count, 1)
+	_expect_str("D-033 mixed second fertilize rejected", plot.fertilize_crop(), "施肥已达上限（1/1）")
+
+
+## D-033：肥料一次性 +30（直接收获 / 变异掉核）与核心死亡率位置落点
+func _test_d033_fertilize_and_core_drop_positions() -> void:
+	# ---- 1) 施肥后南瓜直接收获 112（未施肥 82 已在 _test_direct_use_seed_rejections 覆盖） ----
+	_fresh_run(["pumpkin_seed", "fertilizer"])
+	var pumpkin_plot := _new_plot()
+	RunState.select_slot(0)
+	pumpkin_plot.use_seed("pumpkin_seed")
+	_expect_str("D-033 pumpkin water", pumpkin_plot.water_crop(), "浇水成功！")
+	RunState.select_slot(1)
+	_expect_str("D-033 pumpkin fertilize", pumpkin_plot.fertilize_crop(), "施肥成功！")
+	_advance_clean(pumpkin_plot, 15.2)
+	var pumpkin_crop := pumpkin_plot.get("_crop") as CropGrowth
+	_expect_int("D-033 pumpkin care stays 80 after fertilize", pumpkin_crop.compute_care_score(), 80)
+	_expect_int("D-033 pumpkin get_harvest_price 112", pumpkin_crop.get_harvest_price(), 112)
+	_clear_toast()
+	pumpkin_plot.interact(_player)
+	_expect_int("D-033 fertilized pumpkin value 112", int(RunState.get_slot(0).get("value", -1)), 112)
+	_expect_str("D-033 fertilized pumpkin harvest toast", _toast(), "收获 南瓜：价值 112 金 · 品质 80（已放入物品栏）")
+	_expect_int("D-033 harvested signal care 80", _harvest_care, 80)
+
+	# ---- 2) 无地面测试场景：普通萝卜怪死在远离田地中心处 → 核心 xz = 死亡 xz、y = 死亡 y + 0.35 ----
+	_fresh_run(["carrot_seed", "fertilizer"])
+	var normal_plot := _new_plot()
+	RunState.select_slot(0)
+	normal_plot.use_seed("carrot_seed")
+	_expect_str("D-033 normal water", normal_plot.water_crop(), "浇水成功！")
+	RunState.select_slot(1)
+	_expect_str("D-033 normal fertilize", normal_plot.fertilize_crop(), "施肥成功！")
+	_advance_clean(normal_plot, 20.5)
+	var normal: Node = _find_monster(normal_plot)
+	_expect_bool("D-033 normal monster spawned", normal != null, true)
+	if normal != null:
+		normal.set_physics_process(false)
+		var death_pos := Vector3(5.5, 1.4, -4.25)
+		(normal as Node3D).global_position = death_pos
+		var cores_before := get_tree().get_nodes_in_group("cores").size()
+		normal.call("take_damage", 9999)
+		var cores := get_tree().get_nodes_in_group("cores")
+		_expect_int("D-033 normal core dropped", cores.size(), cores_before + 1)
+		if cores.size() > cores_before:
+			var core: Node = cores[cores.size() - 1]
+			_expect_int("D-033 fertilized normal core value 166", int(core.get("value")), 166)
+			var core_pos: Vector3 = (core as Node3D).global_position
+			_expect_bool("D-033 normal core xz = death xz", is_equal_approx(core_pos.x, death_pos.x) and is_equal_approx(core_pos.z, death_pos.z), true)
+			_expect_bool("D-033 normal core xz not plot center", not (is_equal_approx(core_pos.x, PLOT_POS.x) and is_equal_approx(core_pos.z, PLOT_POS.z)), true)
+			_expect_bool("D-033 normal core no-ground fallback y = death y + 0.35", is_equal_approx(core_pos.y, death_pos.y + 0.35), true)
+
+	# ---- 3) 有地面：混种体强化怪在空中高处死亡 → 核心落在死亡 xz 对应地面 +0.35 ----
+	var ground := StaticBody3D.new()
+	ground.name = "D033Ground"
+	ground.collision_layer = 1
+	ground.collision_mask = 0
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(40.0, 1.0, 40.0)
+	var ground_collision := CollisionShape3D.new()
+	ground_collision.shape = ground_shape
+	ground.add_child(ground_collision)
+	add_child(ground)
+	ground.global_position = Vector3(0.0, -0.5, 0.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	_fresh_run(["pumpkin_seed", "carrot_seed", "fertilizer"])
+	var mixed_plot := _new_plot()
+	RunState.select_slot(0)
+	mixed_plot.use_seed("pumpkin_seed")
+	_expect_str("D-033 mixed water", mixed_plot.water_crop(), "浇水成功！")
+	RunState.select_slot(2)
+	_expect_str("D-033 mixed fertilize", mixed_plot.fertilize_crop(), "施肥成功！")
+	RunState.select_slot(1)
+	_expect_str("D-033 mixed co-plant", str(mixed_plot.use_seed("carrot_seed")), CO_PLANT_TOAST)
+	_advance_clean(mixed_plot, 20.5)
+	var elite: Node = _find_monster(mixed_plot)
+	_expect_bool("D-033 mixed elite spawned", elite != null, true)
+	if elite != null:
+		elite.set_physics_process(false)
+		var elite_death := Vector3(7.0, 3.2, -6.0)
+		(elite as Node3D).global_position = elite_death
+		var mixed_cores_before := get_tree().get_nodes_in_group("cores").size()
+		elite.call("take_damage", 9999)
+		var mixed_cores := get_tree().get_nodes_in_group("cores")
+		_expect_int("D-033 mixed elite core dropped", mixed_cores.size(), mixed_cores_before + 1)
+		if mixed_cores.size() > mixed_cores_before:
+			var elite_core: Node = mixed_cores[mixed_cores.size() - 1]
+			_expect_int("D-033 fertilized elite core value 438", int(elite_core.get("value")), 438)
+			_expect_str("D-033 elite core kind", str(elite_core.get("kind")), "elite")
+			var elite_core_pos: Vector3 = (elite_core as Node3D).global_position
+			_expect_bool("D-033 elite core xz = elite death xz", is_equal_approx(elite_core_pos.x, elite_death.x) and is_equal_approx(elite_core_pos.z, elite_death.z), true)
+			_expect_bool("D-033 elite core xz not plot center", not (is_equal_approx(elite_core_pos.x, PLOT_POS.x) and is_equal_approx(elite_core_pos.z, PLOT_POS.z)), true)
+			_expect_bool("D-033 elite core y = ground + 0.35", is_equal_approx(elite_core_pos.y, 0.35), true)
+
+	# ---- 4) 未施肥混种体强化核心仍为 408（不套用 +30） ----
+	_fresh_run(["pumpkin_seed", "carrot_seed"])
+	var plain_mixed := _new_plot()
+	RunState.select_slot(0)
+	plain_mixed.use_seed("pumpkin_seed")
+	_expect_str("D-033 plain mixed water", plain_mixed.water_crop(), "浇水成功！")
+	RunState.select_slot(1)
+	plain_mixed.use_seed("carrot_seed")
+	_advance_clean(plain_mixed, 20.5)
+	var plain_elite: Node = _find_monster(plain_mixed)
+	_expect_bool("D-033 plain mixed elite spawned", plain_elite != null, true)
+	if plain_elite != null:
+		plain_elite.set_physics_process(false)
+		(plain_elite as Node3D).global_position = Vector3(-8.0, 1.0, 8.0)
+		var plain_cores_before := get_tree().get_nodes_in_group("cores").size()
+		plain_elite.call("take_damage", 9999)
+		var plain_cores := get_tree().get_nodes_in_group("cores")
+		_expect_int("D-033 plain mixed elite core dropped", plain_cores.size(), plain_cores_before + 1)
+		if plain_cores.size() > plain_cores_before:
+			var plain_core: Node = plain_cores[plain_cores.size() - 1]
+			_expect_int("D-033 unfertilized elite core value 408", int(plain_core.get("value")), 408)
+			_expect_bool("D-033 unfertilized elite core xz at death", is_equal_approx((plain_core as Node3D).global_position.x, -8.0) and is_equal_approx((plain_core as Node3D).global_position.z, 8.0), true)
+
+	ground.queue_free()
 
 
 # ================================================================ 辅助

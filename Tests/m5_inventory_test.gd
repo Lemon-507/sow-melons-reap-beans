@@ -81,7 +81,7 @@ const SHOP_ORDER: Array[String] = [
 const SHOP_EXPECT := {
 	"pitchfork": {
 		"name": "草叉", "price": 20,
-		"desc": "反正是用来对付作物的",
+		"desc": "可以用来对付害虫，也可以用来对付作物",
 	},
 	"watering_can": {
 		"name": "喷壶", "price": 20,
@@ -103,7 +103,7 @@ const SHOP_EXPECT := {
 	},
 	"pistol": {
 		"name": "手枪", "price": 150,
-		"desc": "七步之内，枪有准又快",
+		"desc": "七步之内，枪又准又快",
 	},
 	"rifle": {
 		"name": "步枪", "price": 300,
@@ -488,6 +488,7 @@ func _test_slots_and_signals() -> void:
 	_expect_bool("boss_core is_valued_item false", RunState.is_valued_item("boss_core"), false)
 	_expect_bool("boss_core not in SHOP_ITEMS", RunState.SHOP_ITEMS.has("boss_core"), false)
 	_expect_str("boss_core use hint exact", RunState.get_item_use_hint("boss_core"), "带回阿豆（F）结算")
+	_expect_str("D-033 fertilizer use hint exact", RunState.get_item_use_hint("fertilizer"), "左键：对作物施肥（每株最多 1 次，收获售价 +30）")
 	_expect_str("boss_core pickup prompt exact", RunState.format_pickup_prompt("boss_core"), "按 E 拾取 霸主核心")
 	_expect_str("boss_core pickup toast exact", RunState.format_pickup_toast("boss_core"), "拾取 霸主核心")
 	_expect_str("buy_item boss_core unknown", RunState.buy_item("boss_core"), "未知商品")
@@ -1848,30 +1849,31 @@ func _harvest_pumpkin_quality() -> void:
 	_expect_int("pumpkin harvested signal care 80", _last_harvest_care, 80)
 	_expect_int("pumpkin plot empty", _plot_state(plot), CropGrowth.State.EMPTY)
 
-	# care 100（浇水 + 2 次施肥 + 无虫）→ 60 × 1.5 = 90；施肥走真实 fertilize_crop 且每次消耗 1 个肥料
+	# D-033：浇水 + 1 次施肥 + 无虫 → care 仍 80；直接收获 82 + 30 = 112；第 2 次施肥失败、不消耗
 	await _case()
 	var plot2 := _new_plot(Vector3(0.0, 0.0, 1.0))
 	plot2.harvested.connect(_on_plot_harvested)
 	_plant(plot2, "pumpkin_seed")
-	plot2.call("water_crop")
+	_expect_str("D-033 pumpkin water toast", str(plot2.call("water_crop")), "浇水成功！")
 	RunState.add_item("fertilizer")
 	RunState.add_item("fertilizer")
 	RunState.select_slot(RunState.find_item_slot("fertilizer"))
-	_expect_str("pumpkin fertilize #1", str(plot2.call("fertilize_crop")), "施肥 +15 品质（1/2）")
+	_expect_str("D-033 pumpkin fertilize #1", str(plot2.call("fertilize_crop")), "施肥成功！")
 	_expect_int("fertilize #1 consumes one", RunState.get_item_count("fertilizer"), 1)
 	RunState.select_slot(RunState.find_item_slot("fertilizer"))
-	_expect_str("pumpkin fertilize #2", str(plot2.call("fertilize_crop")), "施肥 +15 品质（2/2）")
-	_expect_int("fertilize #2 consumes one", RunState.get_item_count("fertilizer"), 0)
+	_expect_str("D-033 pumpkin fertilize #2 rejected", str(plot2.call("fertilize_crop")), "施肥已达上限（1/1）")
+	_expect_int("D-033 rejected fertilize keeps second fertilizer", RunState.get_item_count("fertilizer"), 1)
+	_expect_bool("D-033 rejected fertilize keeps selected fertilizer", RunState.get_selected_item_id() == "fertilizer", true)
 	_advance_clean(plot2, 15.2)
-	_expect_int("pumpkin care 100 (water+2 fert, no pest)", _crop(plot2).compute_care_score(), 100)
-	_expect_int("pumpkin price 90 at care 100", _crop(plot2).get_harvest_price(), 90)
-	_expect_contains("mature pumpkin prompt quality 100", str(plot2.call("get_prompt", _player)), "按 E 收获（品质 100，价值 90 金）")
+	_expect_int("D-033 pumpkin care stays 80 (water+fert, no pest)", _crop(plot2).compute_care_score(), 80)
+	_expect_int("D-033 pumpkin price 112 with fertilize", _crop(plot2).get_harvest_price(), 112)
+	_expect_contains("D-033 mature pumpkin prompt quality 80 value 112", str(plot2.call("get_prompt", _player)), "按 E 收获（品质 80，价值 112 金）")
 	plot2.call("interact", _player)
-	_expect_slot("pumpkin harvested value 90", 0, "pumpkin", 90, -1)
-	_expect_str("pumpkin care100 harvest toast", _toast(), "收获 南瓜：价值 90 金 · 品质 100（已放入物品栏）")
-	_expect_int("care100 harvested signal gold 90", _last_harvest_gold, 90)
-	_expect_int("care100 harvested signal care 100", _last_harvest_care, 100)
-	_expect_int("care100 plot empty", _plot_state(plot2), CropGrowth.State.EMPTY)
+	_expect_slot("D-033 pumpkin harvested value 112", 0, "pumpkin", 112, -1)
+	_expect_str("D-033 pumpkin harvest toast", _toast(), "收获 南瓜：价值 112 金 · 品质 80（已放入物品栏）")
+	_expect_int("D-033 harvested signal gold 112", _last_harvest_gold, 112)
+	_expect_int("D-033 harvested signal care 80", _last_harvest_care, 80)
+	_expect_int("D-033 plot empty after harvest", _plot_state(plot2), CropGrowth.State.EMPTY)
 
 
 func _harvest_full_inventory() -> void:
@@ -2043,7 +2045,7 @@ func _test_growth_pause_inventory() -> void:
 	_expect_bool("D-032 E while dry emits no harvested signal", _last_harvest_gold == -1, true)
 	_expect_int("D-032 E while dry keeps crop growing", _plot_state(plot), CropGrowth.State.GROWING)
 	# 浇水恢复 → 按剩余 5.0s 成熟 → E 收获入栏（45）
-	_expect_str("D-032 water resumes crop", str(plot.call("water_crop")), "浇水 +1 格（1/1）")
+	_expect_str("D-032 water resumes crop", str(plot.call("water_crop")), "浇水成功！")
 	_expect_str("D-032 label 成长中 after water", _crop(plot).get_state_label(), "成长中")
 	_advance_clean(plot, 4.9)
 	_expect_int("D-032 still growing after 4.9s resumed", _plot_state(plot), CropGrowth.State.GROWING)
@@ -2476,7 +2478,7 @@ func _test_use_tools() -> void:
 	RunState.select_slot(0)
 	_inv_emits = 0
 	_expect_bool("left-click watering_can", bool(_tool.call("debug_use_tool")), true)
-	_expect_str("water toast", _toast(), "浇水 +1 格（1/1）")
+	_expect_str("water toast (D-033)", _toast(), "浇水成功！")
 	_expect_int("watering_can not consumed", RunState.get_item_count("watering_can"), 1)
 	_expect_int("watering can stays selected", RunState.get_selected_slot(), 0)
 	_expect_int("nearest plot watered", _crop(plot).water_units, 1)
@@ -2505,7 +2507,7 @@ func _test_use_tools() -> void:
 	_expect_str("water no plot toast", _toast(), "靠近地块 2m 内才能浇水")
 	_expect_int("watering_can kept without plot", RunState.get_item_count("watering_can"), 1)
 
-	# ---- 肥料：成功才消耗选中的 1 个 + 自动选槽、每株上限 2、失败不消耗、范围 2.0m ----
+	# ---- 肥料：成功才消耗选中的 1 个 + 自动选槽、D-033 每株上限 1、2 次失败不消耗、范围 2.0m ----
 	await _case()
 	var f_plot := _new_plot(Vector3(0.0, 0.0, 1.0))
 	_plant(f_plot, "carrot_seed")
@@ -2518,30 +2520,24 @@ func _test_use_tools() -> void:
 	RunState.select_slot(0)
 	_inv_emits = 0
 	_expect_bool("left-click fertilizer #1", bool(_tool.call("debug_use_tool")), true)
-	_expect_str("fertilize #1 toast", _toast(), "施肥 +15 品质（1/2）")
+	_expect_str("D-033 fertilize #1 toast", _toast(), "施肥成功！")
 	_expect_int("fertilizer #1 consumed", RunState.get_item_count("fertilizer"), 2)
 	_expect_int("fertilize #1 auto-selects next non-empty slot 1", RunState.get_selected_slot(), 1)
 	_expect_int("fertilize #1 crop count", _crop(f_plot).fertilized_count, 1)
 	_expect_int("fertilize #1 emits once", _inv_emits, 1)
 	_inv_emits = 0
-	_expect_bool("left-click fertilizer #2", bool(_tool.call("debug_use_tool")), true)
-	_expect_str("fertilize #2 toast", _toast(), "施肥 +15 品质（2/2）")
-	_expect_int("fertilizer #2 consumed", RunState.get_item_count("fertilizer"), 1)
-	_expect_int("fertilize #2 auto-selects slot 2", RunState.get_selected_slot(), 2)
-	_expect_int("fertilize #2 emits once", _inv_emits, 1)
-	_inv_emits = 0
-	_expect_bool("left-click fertilizer #3 at max", bool(_tool.call("debug_use_tool")), true)
-	_expect_str("fertilize max toast", _toast(), "施肥已达上限（2/2）")
-	_expect_int("fertilize max keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
-	_expect_int("fertilizer #3 stays selected", RunState.get_selected_slot(), 2)
+	_expect_bool("left-click fertilizer #2 at max", bool(_tool.call("debug_use_tool")), true)
+	_expect_str("D-033 fertilize max toast", _toast(), "施肥已达上限（1/1）")
+	_expect_int("D-033 fertilize max keeps fertilizer", RunState.get_item_count("fertilizer"), 2)
+	_expect_int("D-033 fertilizer stays selected", RunState.get_selected_slot(), 1)
 	_expect_int("fertilize max emits nothing", _inv_emits, 0)
-	_expect_int("fertilize max keeps crop count", _crop(f_plot).fertilized_count, 2)
+	_expect_int("D-033 fertilize max keeps crop count", _crop(f_plot).fertilized_count, 1)
 	# 范围 2.0m：玩家远离 → 靠近作物 2m 内才能施肥，不消耗
 	_player.global_position = Vector3(0.0, 0.0, 5.0)
 	_inv_emits = 0
 	_expect_bool("left-click fertilizer out of range", bool(_tool.call("debug_use_tool")), true)
 	_expect_str("fertilize out of range toast", _toast(), "靠近作物 2m 内才能施肥")
-	_expect_int("fertilize out of range keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
+	_expect_int("fertilize out of range keeps fertilizer", RunState.get_item_count("fertilizer"), 2)
 	_expect_int("fertilize out of range emits nothing", _inv_emits, 0)
 	# 空地块：现在不能施肥、不消耗
 	await _case()
@@ -2564,7 +2560,7 @@ func _test_use_tools() -> void:
 	_expect_int("direct failed fertilize keeps fertilizer", RunState.get_item_count("fertilizer"), 1)
 	_expect_int("direct failed fertilize keeps crop count 0", _crop(d_plot).fertilized_count, 0)
 	RunState.select_slot(0)  # 选中肥料
-	_expect_str("direct fertilize_crop with fertilizer selected", str(d_plot.call("fertilize_crop")), "施肥 +15 品质（1/2）")
+	_expect_str("D-033 direct fertilize_crop with fertilizer selected", str(d_plot.call("fertilize_crop")), "施肥成功！")
 	_expect_int("direct fertilize consumes fertilizer", RunState.get_item_count("fertilizer"), 0)
 	_expect_int("direct fertilize auto-selects slot 1 (carrot_seed)", RunState.get_selected_slot(), 1)
 	_expect_int("direct fertilize crop count 1", _crop(d_plot).fertilized_count, 1)

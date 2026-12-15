@@ -6,8 +6,8 @@ extends Node
 ##
 ## 覆盖：阶段时间线（发芽 5s / 成长 / 成熟 5s 窗口 / 异变预警 5s / 怪物）、
 ## D-032 成长门槛（缺水 / 有虫 / 双条件暂停、标签与 is_growth_paused、浇水清虫后从冻结进度继续）、
-## 施肥上限（D-019：每次 +15，最多 +30）、虫害清理、care_score、
-## 胡萝卜 10s 成熟 / 早收固定 45、南瓜 15s 成熟 / 永不变异 / 按品质收获 82·90、
+## 肥料（D-033：每株 1 次、不再加 care/品质，最终收获价 +30）、虫害清理、care_score（水+无虫=80）、
+## 胡萝卜 10s 成熟 / 早收 45（施肥 75）、南瓜 15s 成熟 / 永不变异 / 按品质收获 82（施肥 112）、
 ## 混种标记 co_planted（跳过成熟 → 5s 预警 → 强化萝卜怪 200 HP / 基础回收 300）。
 
 const CARROT: CropData = preload("res://Resources/Crops/carrot.tres")
@@ -226,35 +226,51 @@ func _test_growth_pause_pumpkin_and_mixed() -> void:
 
 
 func _test_care_and_early_harvest(crop: CropData) -> void:
+	_expect_int("carrot fertilize_max 1", crop.fertilize_max, 1)
 	var g := CropGrowth.new()
 	g.plant(crop)
 	g.tick(5.1)
 	g.water()
 	_expect_int("care after water/no pest", g.compute_care_score(), 80)
-	g.fertilize()
-	# D-019：40 + 水 20 + 肥 1×15 + 无虫 20 = 95
-	_expect_int("care after water + 1 fert", g.compute_care_score(), 95)
-	g.fertilize()
-	_expect_bool("fertilize over max rejected", g.fertilize(), false)
-	_expect_int("care full", g.compute_care_score(), 100)
+	_expect_bool("D-033 first fertilize ok", g.fertilize(), true)
+	_expect_int("D-033 fertilized count 1", g.fertilized_count, 1)
+	# D-033：肥料不再加 care/品质，只加最终售价；水 + 无虫仍为 80
+	_expect_int("D-033 care after water + 1 fert stays 80", g.compute_care_score(), 80)
+	_expect_bool("D-033 second fertilize rejected (max 1)", g.fertilize(), false)
+	_expect_int("D-033 rejected fertilize keeps count 1", g.fertilized_count, 1)
 	g.add_pests(2)
-	# 2 次施肥（+30）+ 水（+20）+ 有虫（0）= 90
-	_expect_int("care with pests", g.compute_care_score(), 90)
+	# 水（+20）+ 无虫（0，有虫）= 60
+	_expect_int("care with pests", g.compute_care_score(), 60)
 	g.remove_pest()
 	g.remove_pest()
 	_expect_int("pest cleared", g.pest_count, 0)
-	_expect_int("care after pests cleared", g.compute_care_score(), 100)
+	_expect_int("care after pests cleared", g.compute_care_score(), 80)
 	g.tick(4.9)
 	_expect_state("care growing", g, CropGrowth.State.GROWING)
 	g.tick(0.2)
 	_expect_state("care mature", g, CropGrowth.State.MATURE)
-	_expect_int("care_score full mature", g.compute_care_score(), 100)
-	# 胡萝卜早收固定 45 金（不随品质）
-	_expect_int("carrot harvest price preview", g.get_harvest_price(), 45)
+	_expect_int("D-033 care_score mature with fert = 80", g.compute_care_score(), 80)
+	# 胡萝卜早收基础 45 + 施肥 30 = 75（不随品质）
+	_expect_int("D-033 fertilized carrot harvest price preview 75", g.get_harvest_price(), 75)
 	var gold := g.harvest_early()
-	_expect_int("early harvest gold", gold, 45)
+	_expect_int("D-033 fertilized early harvest gold 75", gold, 75)
+	_expect_int("D-033 dry/unfertilized carrot fertilize_max 1", crop.fertilize_max, 1)
 	_expect_state("empty after harvest", g, CropGrowth.State.EMPTY)
 	_expect_int("harvest on empty returns 0", g.harvest_early(), 0)
+
+	# 未施肥胡萝卜：早收仍为 45，care 80
+	var plain := CropGrowth.new()
+	plain.plant(crop)
+	plain.tick(5.1)
+	plain.water()
+	plain.tick(4.9)
+	plain.tick(0.2)
+	_expect_state("plain carrot mature", plain, CropGrowth.State.MATURE)
+	_expect_int("D-033 plain carrot care 80", plain.compute_care_score(), 80)
+	_expect_int("D-033 plain carrot price preview 45", plain.get_harvest_price(), 45)
+	_expect_int("D-033 plain carrot harvest gold 45", plain.harvest_early(), 45)
+	_expect_int("D-033 pumpkin fertilize_max 1", PUMPKIN.fertilize_max, 1)
+	_expect_int("D-033 fertilize value bonus 30", CropGrowth.FERTILIZE_VALUE_BONUS, 30)
 
 
 func _test_pest_spawn() -> void:
@@ -275,7 +291,7 @@ func _test_pest_spawn() -> void:
 	_expect_bool("carrot pest probabilistic", spawned > 0 and skipped > 0, true)
 
 
-## 南瓜（D-019）：15s 成熟 → 永远保持 MATURE、永不变异；收获按品质结算（care 80→82、100→90）
+## 南瓜（D-019）：15s 成熟 → 永远保持 MATURE、永不变异；收获按品质结算（care 80→82；D-033 施肥后 112）
 func _test_pumpkin_logic() -> void:
 	_expect_bool("pumpkin can_mutate false", PUMPKIN.can_mutate, false)
 	_expect_bool("pumpkin harvest_uses_quality", PUMPKIN.harvest_uses_quality, true)
@@ -303,22 +319,22 @@ func _test_pumpkin_logic() -> void:
 	_expect_int("pumpkin harvest care80 gold", gold, 82)
 	_expect_state("pumpkin empty after harvest", g, CropGrowth.State.EMPTY)
 
-	# care 100（水 + 2 次肥 + 无虫）→ 60 × 1.5 = 90
+	# D-033：水 + 1 次肥 + 无虫 → care 仍 80，直接收获 82 + 30 = 112；第 2 次施肥失败
 	var g2 := CropGrowth.new()
 	g2.plant(PUMPKIN)
 	g2.tick(5.1)
 	g2.water()
 	_expect_int("pumpkin care water", g2.compute_care_score(), 80)
-	g2.fertilize()
-	_expect_int("pumpkin care water+1fert", g2.compute_care_score(), 95)
-	g2.fertilize()
-	_expect_int("pumpkin care water+2fert", g2.compute_care_score(), 100)
+	_expect_bool("D-033 pumpkin first fertilize ok", g2.fertilize(), true)
+	_expect_int("D-033 pumpkin care water+1fert stays 80", g2.compute_care_score(), 80)
+	_expect_bool("D-033 pumpkin second fertilize rejected", g2.fertilize(), false)
 	g2.tick(9.9)
 	g2.tick(0.2)
-	_expect_state("pumpkin mature care100", g2, CropGrowth.State.MATURE)
-	_expect_int("pumpkin price preview care100", g2.get_harvest_price(), 90)
-	_expect_int("pumpkin harvest care100 gold", g2.harvest_early(), 90)
-	_expect_state("pumpkin empty after care100 harvest", g2, CropGrowth.State.EMPTY)
+	_expect_state("pumpkin mature fertilized", g2, CropGrowth.State.MATURE)
+	_expect_int("D-033 pumpkin care stays 80 at maturity", g2.compute_care_score(), 80)
+	_expect_int("D-033 pumpkin price preview 112", g2.get_harvest_price(), 112)
+	_expect_int("D-033 pumpkin harvest fertilized gold 112", g2.harvest_early(), 112)
+	_expect_state("pumpkin empty after fertilized harvest", g2, CropGrowth.State.EMPTY)
 
 	# 未成熟不可收获（生长中 harvest_early 返回 0 且不改变状态）
 	var g3 := CropGrowth.new()
@@ -347,7 +363,7 @@ func _test_co_plant_logic() -> void:
 	_expect_bool("co-plant at mature returns false", late.co_plant(CARROT), false)
 	_expect_bool("mature pumpkin not mixed", late.co_planted, false)
 
-	# 成长中（第 8s）套种：进度 / 水 / 肥 / 品质全部保留
+	# 成长中（第 8s）套种：进度 / 水 / 肥 / 品质全部保留（D-033：肥只 1 次、品质仍 80）
 	var g := CropGrowth.new()
 	g.plant(PUMPKIN)
 	g.tick(5.1)
@@ -358,7 +374,7 @@ func _test_co_plant_logic() -> void:
 	_expect_bool("co-plant allowed while growing", g.can_co_plant(CARROT), true)
 	var progress_before := g.get_progress()
 	var care_before := g.compute_care_score()
-	_expect_int("care before co-plant", care_before, 95)
+	_expect_int("D-033 care before co-plant", care_before, 80)
 	_expect_bool("co-plant carrot ok", g.co_plant(CARROT), true)
 	_expect_bool("co-planted flag", g.co_planted, true)
 	_expect_bool("co-plant partner stored", g.co_partner == CARROT, true)
@@ -371,16 +387,16 @@ func _test_co_plant_logic() -> void:
 	_expect_int("mixed monster hp", g.get_monster_hp(), 200)
 	_expect_int("mixed base recycle price", g.get_base_recycle_price(), 300)
 
-	# 等效一株：水只加一份、肥 +15 且最多 2 次、虫害共享一份品质
+	# 等效一株：水只加一份、肥最多 1 次（不再加品质）、虫害共享一份品质
 	_expect_bool("mixed second water rejected", g.water(), false)
 	_expect_int("mixed water units", g.water_units, 1)
-	g.fertilize()
-	_expect_int("mixed care with 2 fert", g.compute_care_score(), 100)
-	_expect_bool("mixed third fertilize rejected", g.fertilize(), false)
+	_expect_bool("D-033 mixed second fertilize rejected", g.fertilize(), false)
+	_expect_int("D-033 mixed fertilized count stays 1", g.fertilized_count, 1)
+	_expect_int("D-033 mixed care stays 80 with fert", g.compute_care_score(), 80)
 	g.add_pests(1)
-	_expect_int("mixed care with pest", g.compute_care_score(), 90)
+	_expect_int("mixed care with pest", g.compute_care_score(), 60)
 	g.remove_pest()
-	_expect_int("mixed care after pest removed", g.compute_care_score(), 100)
+	_expect_int("mixed care after pest removed", g.compute_care_score(), 80)
 
 	# 到 15s 成熟点：直接进入 MUTATING（跳过 MATURE），预警期不可采收
 	g.tick(6.9)

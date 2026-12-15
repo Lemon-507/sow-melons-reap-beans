@@ -16,6 +16,7 @@ extends Node
 ## VisualController 新信号；HUD BossWarning；Antler 许可（CREDITS/README/ASSET_LIST/CreditsPanel 19 条）。
 ## D-032：成长硬暂停（CropGrowth 门槛/标签/查询）、PestVisual（Ladybug 归一 0.30m + 旧红球 fallback + Pest 契约）、
 ## Credits 19→20（第 20 条 Ladybug）/许可/ASSET_LIST 登记。
+## D-033：商店草叉/手枪描述、水肥成功文案、肥料一次性 +30（care 仍 80）、核心死亡位置落点。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -71,6 +72,7 @@ func _ready() -> void:
 	_check_d029_audio_settings_contracts()
 	_check_d030_boss_contract()
 	_check_d032_contract()
+	_check_d033_contract()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -1485,7 +1487,7 @@ func _check_d032_contract() -> void:
 	_expect_bool("D-032 CropGrowth GROWING gate returns early with no time fallback", tick_body.contains("return") and not tick_body.contains("water_penalty") and not tick_body.contains("1.5"), true)
 	_expect_bool("D-032 CropGrowth watered_ok still set at maturity", tick_body.contains("watered_ok = true") and tick_body.contains("_enter_after_growth()"), true)
 	var care_body := _function_body(growth_src, "compute_care_score")
-	_expect_bool("D-032 CropGrowth care formula drops legacy penalty check and keeps values", care_body.contains("if water_units >= data.water_required:") and care_body.contains("score += 20") and care_body.contains("FERTILIZE_BONUS") and care_body.contains("FERTILIZE_BONUS_CAP") and care_body.contains("if pest_count <= 0:") and not care_body.contains("water_penalty"), true)
+	_expect_bool("D-032/D-033 CropGrowth care formula keeps water/pest terms and drops legacy penalty/fertilizer", care_body.contains("if water_units >= data.water_required:") and care_body.contains("score += 20") and care_body.contains("if pest_count <= 0:") and not care_body.contains("water_penalty") and not care_body.contains("FERTILIZE_BONUS") and not care_body.contains("FERTILIZE_BONUS_CAP") and not care_body.contains("fertilized_count"), true)
 
 	# ---- CropGrowth 行为：标签四态与 is_growth_paused 同判定 ----
 	var carrot_tres := load("res://Resources/Crops/carrot.tres") as CropData
@@ -1566,3 +1568,119 @@ func _check_d032_contract() -> void:
 	var arch_text := FileAccess.get_file_as_string("res://docs/ARCH_LAYERS.md")
 	_expect_bool("D-032 ARCH_LAYERS Pest row now PestVisual + Ladybug + fallback", arch_text.contains("PestVisual") and arch_text.contains("Ladybug") and arch_text.contains("fallback"), true)
 	_expect_bool("D-032 ARCH_LAYERS current Credits count 20", arch_text.contains("20 条"), true)
+
+
+# ================================================================ D-033 商店文本 / 水肥成功文本 / 肥料一次性 +30 / 核心死亡位置落点
+
+func _check_d033_contract() -> void:
+	# ---- 商店文本与物品提示（逐字） ----
+	var run_state_src := FileAccess.get_file_as_string("res://Scripts/autoload/RunState.gd")
+	_expect_bool("D-033 pitchfork desc verbatim in RunState", run_state_src.contains("\"pitchfork\": {\"name\": \"草叉\", \"price\": 20, \"desc\": \"可以用来对付害虫，也可以用来对付作物\"}"), true)
+	_expect_bool("D-033 pistol desc verbatim in RunState", run_state_src.contains("\"pistol\": {\"name\": \"手枪\", \"price\": 150, \"desc\": \"七步之内，枪又准又快\"}"), true)
+	_expect_str("D-033 RunState pitchfork desc value", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "可以用来对付害虫，也可以用来对付作物")
+	_expect_str("D-033 RunState pistol desc value", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "七步之内，枪又准又快")
+	_expect_bool("D-033 old shop descriptions removed from RunState", not run_state_src.contains("反正是用来对付作物的") and not run_state_src.contains("七步之内，枪有准又快"), true)
+	_expect_str("D-033 fertilizer use hint verbatim", RunState.get_item_use_hint("fertilizer"), "左键：对作物施肥（每株最多 1 次，收获售价 +30）")
+	_expect_bool("D-033 old fertilizer hint removed from RunState", not run_state_src.contains("+15 品质，每株最多 2 次"), true)
+	_expect_str("D-033 adou group1 line3 verbatim", TutorialDialogue.get_sentence(1, 2), "也可以给它施肥，每株作物只能施一次，收获后能多卖 30 金。")
+	_expect_str("D-033 adou sentence counts unchanged", "%d/%d/%d/%d/%d" % [TutorialDialogue.get_sentence_count(0), TutorialDialogue.get_sentence_count(1), TutorialDialogue.get_sentence_count(2), TutorialDialogue.get_sentence_count(3), TutorialDialogue.get_sentence_count(4)], "4/5/3/3/1")
+	_expect_int("D-033 adou total lines 16", TutorialDialogue.get_sentence_count(0) + TutorialDialogue.get_sentence_count(1) + TutorialDialogue.get_sentence_count(2) + TutorialDialogue.get_sentence_count(3) + TutorialDialogue.get_sentence_count(4), 16)
+
+	# ---- 资源/数据：fertilize_max = 1 ----
+	var carrot_data := load("res://Resources/Crops/carrot.tres") as CropData
+	var pumpkin_data := load("res://Resources/Crops/pumpkin.tres") as CropData
+	_expect_int("D-033 CropData default fertilize_max 1", CropData.new().fertilize_max, 1)
+	_expect_int("D-033 carrot.tres fertilize_max 1", carrot_data.fertilize_max, 1)
+	_expect_int("D-033 pumpkin.tres fertilize_max 1", pumpkin_data.fertilize_max, 1)
+
+	# ---- CropGrowth：删除旧肥料品质常量/加成，新增最终值 +30；品质倍率不变 ----
+	var growth_src := FileAccess.get_file_as_string("res://Scripts/systems/CropGrowth.gd")
+	_expect_bool("D-033 CropGrowth drops old fertilizer quality constants", not growth_src.contains("const FERTILIZE_BONUS :=") and not growth_src.contains("FERTILIZE_BONUS_CAP"), true)
+	_expect_bool("D-033 CropGrowth adds FERTILIZE_VALUE_BONUS 30", growth_src.contains("const FERTILIZE_VALUE_BONUS := 30"), true)
+	_expect_int("D-033 CropGrowth FERTILIZE_VALUE_BONUS value", CropGrowth.FERTILIZE_VALUE_BONUS, 30)
+	var care_body := _function_body(growth_src, "compute_care_score")
+	_expect_bool("D-033 CropGrowth care keeps base 40 + water 20 + no-pest 20 only", care_body.contains("var score := 40") and care_body.contains("if water_units >= data.water_required:") and care_body.contains("if pest_count <= 0:") and not care_body.contains("fertiliz"), true)
+	_expect_bool("D-033 quality_multiplier formula unchanged", growth_src.contains("return 0.8 + clampf(float(score), 0.0, 100.0) / 100.0 * 0.7"), true)
+	var price_body := _function_body(growth_src, "get_harvest_price")
+	_expect_bool("D-033 get_harvest_price adds +30 after base/quality price", price_body.contains("quality_multiplier(care_score)") and price_body.contains("if fertilized_count > 0:") and price_body.contains("FERTILIZE_VALUE_BONUS") and price_body.find("quality_multiplier(care_score)") < price_body.find("FERTILIZE_VALUE_BONUS"), true)
+	var harvest_body := _function_body(growth_src, "harvest_early")
+	_expect_bool("D-033 harvest_early adds +30 after base/quality price", harvest_body.contains("if data.harvest_uses_quality:") and harvest_body.contains("if fertilized_count > 0:") and harvest_body.contains("FERTILIZE_VALUE_BONUS") and harvest_body.find("quality_multiplier(care_score)") < harvest_body.find("FERTILIZE_VALUE_BONUS"), true)
+	var fertilize_body := _function_body(growth_src, "fertilize")
+	_expect_bool("D-033 CropGrowth.fertilize keeps fertilize_max guard and count sharing", fertilize_body.contains("if fertilized_count >= data.fertilize_max:") and fertilize_body.contains("fertilized_count += 1") and fertilize_body.contains("state == State.MONSTER"), true)
+
+	# 行为：care 80；一次性；直接收获 45/75、82/112；第 2 次失败
+	var cg := CropGrowth.new()
+	cg.plant(carrot_data)
+	cg.tick(5.1)
+	cg.water()
+	_expect_int("D-033 carrot care water/no pest 80", cg.compute_care_score(), 80)
+	_expect_bool("D-033 carrot first fertilize ok", cg.fertilize(), true)
+	_expect_int("D-033 carrot care stays 80 after fertilize", cg.compute_care_score(), 80)
+	_expect_bool("D-033 carrot second fertilize rejected", cg.fertilize(), false)
+	_expect_int("D-033 carrot fertilized_count stays 1", cg.fertilized_count, 1)
+	cg.tick(4.9)
+	cg.tick(0.2)
+	_expect_str("D-033 carrot state mature", cg.get_state_label(), "成熟可收割")
+	_expect_int("D-033 fertilized carrot harvest price 75", cg.get_harvest_price(), 75)
+	_expect_int("D-033 fertilized carrot harvest_early 75", cg.harvest_early(), 75)
+	var cg_plain := CropGrowth.new()
+	cg_plain.plant(carrot_data)
+	cg_plain.tick(5.1)
+	cg_plain.water()
+	cg_plain.tick(4.9)
+	cg_plain.tick(0.2)
+	_expect_int("D-033 unfertilized carrot harvest price 45", cg_plain.get_harvest_price(), 45)
+	_expect_int("D-033 unfertilized carrot harvest_early 45", cg_plain.harvest_early(), 45)
+	var pg := CropGrowth.new()
+	pg.plant(pumpkin_data)
+	pg.tick(5.1)
+	pg.water()
+	_expect_int("D-033 pumpkin care 80", pg.compute_care_score(), 80)
+	pg.tick(9.9)
+	pg.tick(0.2)
+	_expect_int("D-033 unfertilized pumpkin price 82", pg.get_harvest_price(), 82)
+	pg.fertilize()
+	_expect_int("D-033 pumpkin care stays 80 with fertilize", pg.compute_care_score(), 80)
+	_expect_int("D-033 fertilized pumpkin harvest price 112", pg.get_harvest_price(), 112)
+	_expect_int("D-033 fertilized pumpkin harvest_early 112", pg.harvest_early(), 112)
+	_expect_int("D-033 unfertilized mixed core base 300", pumpkin_data.co_plant_base_recycle_price, 300)
+	_expect_int("D-033 RunState core value care80 base 136", RunState.core_value(100, 80), 136)
+	_expect_int("D-033 RunState core value care80 elite 408", RunState.core_value(300, 80), 408)
+	_expect_int("D-033 fertilized base core final 166", RunState.core_value(100, 80) + CropGrowth.FERTILIZE_VALUE_BONUS, 166)
+	_expect_int("D-033 fertilized elite core final 438", RunState.core_value(300, 80) + CropGrowth.FERTILIZE_VALUE_BONUS, 438)
+
+	# ---- Plot：成功文本、核心 +30、死亡位置落点（删除田地中心落点） ----
+	var plot_src := FileAccess.get_file_as_string("res://Scripts/world/Plot.gd")
+	_expect_bool("D-033 Plot water success text verbatim", plot_src.contains("return \"浇水成功！\""), true)
+	_expect_bool("D-033 Plot fertilize success text verbatim", plot_src.contains("return \"施肥成功！\""), true)
+	_expect_bool("D-033 Plot drops old water/fertilize success texts", not plot_src.contains("浇水 +1 格") and not plot_src.contains("施肥 +15 品质"), true)
+	_expect_bool("D-033 Plot fertilize limit text unchanged format", plot_src.contains("return \"施肥已达上限（%d/%d）\" % [_crop.fertilized_count, _crop.data.fertilize_max]"), true)
+	var kill_body := _function_body(plot_src, "on_monster_killed")
+	_expect_bool("D-033 Plot on_monster_killed records death position before reset", kill_body.find("_monster_death_position(monster)") >= 0 and kill_body.find("_monster_death_position(monster)") < kill_body.find("_crop.reset_after_monster()"), true)
+	_expect_bool("D-033 Plot on_monster_killed adds +30 final core value only when fertilized", kill_body.contains("if _crop.fertilized_count > 0:") and kill_body.contains("CropGrowth.FERTILIZE_VALUE_BONUS") and kill_body.contains("RunState.core_value(base_price, care)"), true)
+	_expect_bool("D-033 Plot on_monster_killed drops old field-center core position", not plot_src.contains("core.global_position = global_position + Vector3(0.0, 0.35, 0.0)"), true)
+	_expect_bool("D-033 Plot on_monster_killed drops old core placement expression", kill_body.find("_core_drop_position(death_position") >= 0 and not kill_body.contains("global_position + Vector3"), true)
+	var drop_body := _function_body(plot_src, "_core_drop_position")
+	_expect_bool("D-033 Plot core drop ray uses layer 1 bodies, ignores areas, excludes player/monsters/boss", drop_body.contains("collision_mask = 1") and drop_body.contains("collide_with_areas = false") and drop_body.contains("collide_with_bodies = true") and drop_body.contains("_core_drop_ray_excludes"), true)
+	_expect_bool("D-033 Plot core drop hit adds 0.35 on ground, keeps death xz", drop_body.contains("hit_position.y + 0.35") and drop_body.contains("Vector3(death_position.x, hit_position.y + 0.35, death_position.z)") and drop_body.contains("Vector3(death_position.x, death_position.y + 0.35, death_position.z)"), true)
+	var exclude_body := _function_body(plot_src, "_core_drop_ray_excludes")
+	_expect_bool("D-033 Plot drop ray excludes player/monsters/boss", exclude_body.contains("\"player\"") and exclude_body.contains("\"monsters\"") and exclude_body.contains("\"boss\""), true)
+	_expect_bool("D-033 Plot on_monster_killed uses death position for core", _function_body(plot_src, "on_monster_killed").contains("_monster_death_position(monster)"), true)
+
+	# ---- Boss / BossPlot：传入死亡位置、按死亡 xz 落地、旧玩家侧路径删除、boss_core 仍 -1 ----
+	var boss_src := FileAccess.get_file_as_string("res://Scripts/world/Boss.gd")
+	var die_body := _function_body(boss_src, "_die")
+	_expect_bool("D-033 Boss._die passes death position to plot", die_body.contains("plot.call(\"on_boss_defeated\", global_position)"), true)
+	var boss_plot_src := FileAccess.get_file_as_string("res://Scripts/world/BossPlot.gd")
+	_expect_bool("D-033 BossPlot on_boss_defeated accepts death_position default INF", boss_plot_src.contains("func on_boss_defeated(death_position: Vector3 = Vector3.INF) -> void:"), true)
+	_expect_bool("D-033 BossPlot resolves death position with _boss fallback", boss_plot_src.contains("func _resolve_boss_death_position(") and boss_plot_src.contains("death_position.is_finite()") and boss_plot_src.contains("(_boss as Node3D).global_position"), true)
+	_expect_bool("D-033 BossPlot old player-side drop logic removed", not boss_plot_src.contains("_find_boss_core_drop_position") and not boss_plot_src.contains("_ground_position_at(") and not boss_plot_src.contains("player.global_position - origin"), true)
+	_expect_bool("D-033 BossPlot uses death-xz ground drop", boss_plot_src.contains("func _boss_core_drop_position(death_position: Vector3) -> Vector3:") and boss_plot_src.contains("_boss_core_drop_position(_boss_death_position)") and boss_plot_src.contains("collision_mask = 1") and boss_plot_src.contains("collide_with_areas = false"), true)
+	_expect_bool("D-033 BossPlot drop ray excludes player/monsters/boss", _function_body(boss_plot_src, "_boss_core_ray_excludes").contains("\"player\"") and _function_body(boss_plot_src, "_boss_core_ray_excludes").contains("\"monsters\"") and _function_body(boss_plot_src, "_boss_core_ray_excludes").contains("\"boss\""), true)
+	_expect_bool("D-033 BossPlot boss_core stays value -1 and no fertilizer bonus", boss_plot_src.contains("\"value\": -1") and boss_plot_src.contains("\"ammo\": -1") and not boss_plot_src.contains("FERTILIZE_VALUE_BONUS"), true)
+	var boss_plot_probe: Node = BOSS_PLOT_SCENE.instantiate()
+	_expect_bool("D-033 BossPlot no old _find_boss_core_drop_position method", not boss_plot_probe.has_method("_find_boss_core_drop_position"), true)
+	_expect_bool("D-033 BossPlot has death-xz drop method", boss_plot_probe.has_method("_boss_core_drop_position"), true)
+	boss_plot_probe.free()
+	var tutorial_src := FileAccess.get_file_as_string("res://Scripts/systems/TutorialDialogue.gd")
+	_expect_bool("D-033 TutorialDialogue old line removed", not tutorial_src.contains("提高它的品质，这样能卖更多钱"), true)

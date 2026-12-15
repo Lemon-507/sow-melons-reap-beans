@@ -422,17 +422,19 @@ func _test_shop_catalog() -> void:
 	_expect_int("fertilizer price", int(RunState.SHOP_ITEMS["fertilizer"]["price"]), 10)
 	_expect_int("medkit price", int(RunState.SHOP_ITEMS["medkit"]["price"]), 30)
 
-	# D-031：9 项商品描述逐字；名称/实际价格/解锁提示/顺序不变；仅步枪有价格展示覆盖文本
-	_expect_str("pitchfork desc verbatim", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "反正是用来对付作物的")
+	# D-031/D-033：9 项商品描述逐字；名称/实际价格/解锁提示/顺序不变；仅步枪有价格展示覆盖文本
+	_expect_str("D-033 pitchfork desc verbatim", str(RunState.SHOP_ITEMS["pitchfork"]["desc"]), "可以用来对付害虫，也可以用来对付作物")
 	_expect_str("watering can desc verbatim", str(RunState.SHOP_ITEMS["watering_can"]["desc"]), "给作物浇水，快快长高")
 	_expect_str("carrot seed desc verbatim", str(RunState.SHOP_ITEMS["carrot_seed"]["desc"]), "在这个星球上，胡萝卜似乎产生了意想不到的变化……")
 	_expect_str("pumpkin seed desc verbatim", str(RunState.SHOP_ITEMS["pumpkin_seed"]["desc"]), "南瓜一般不会变异，但万一跟胡萝卜种在一起……？")
 	_expect_str("boss seed desc verbatim", str(RunState.SHOP_ITEMS["boss_seed"]["desc"]), "好吧，这是不一般的南瓜")
-	_expect_str("pistol desc verbatim", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "七步之内，枪有准又快")
+	_expect_str("D-033 pistol desc verbatim", str(RunState.SHOP_ITEMS["pistol"]["desc"]), "七步之内，枪又准又快")
 	_expect_str("rifle desc verbatim", str(RunState.SHOP_ITEMS["rifle"]["desc"]), "我建议最终boss前带上这个")
 	_expect_str("fertilizer desc verbatim", str(RunState.SHOP_ITEMS["fertilizer"]["desc"]), "作物施点肥能卖更贵一些")
 	_expect_str("medkit desc verbatim", str(RunState.SHOP_ITEMS["medkit"]["desc"]), "紧急状态下使用")
 	_expect_str("rifle price display text verbatim", str(RunState.SHOP_ITEMS["rifle"].get("price_text", "")), "300金且物品栏内至少有一个基础核心")
+	_expect_str("D-033 fertilizer use hint verbatim", RunState.get_item_use_hint("fertilizer"), "左键：对作物施肥（每株最多 1 次，收获售价 +30）")
+	_expect_bool("D-033 pitchfork/pistol old desc removed", not str(RunState.SHOP_ITEMS["pitchfork"]["desc"]).contains("反正是用来对付作物的") and not str(RunState.SHOP_ITEMS["pistol"]["desc"]).contains("枪有准又快"), true)
 	for item_id in RunState.SHOP_ITEMS.keys():
 		if item_id == "rifle":
 			_expect_bool("rifle has price_text override", RunState.SHOP_ITEMS[item_id].has("price_text"), true)
