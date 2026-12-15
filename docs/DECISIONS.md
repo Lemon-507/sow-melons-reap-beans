@@ -878,3 +878,58 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 
 - **提交（本地，默认不推送）**：`02ff737`（feat(m5)：D-031 商店商品描述与步枪价格展示文本调整、阿豆台词更新——RunState.gd / ShopPanel.gd / TutorialDialogue.gd）；`376bf10`（test(m5)：D-031 适配商店/阿豆文案断言并重算全量断言——Tests/*.gd）；docs 收尾（本条目所在提交，含 docs 同步与 7 张 `m5_d031_*` 截图）。未 push/force/改写历史。
 - **下一步**：**D-032** 待用户任务；其中用户已计划“不浇水/不杀害虫会停止生长”的设定调整，另行决策与实现。用户实机确认新文案、是否补喷壶购买提示、GitHub 推送待用户处理。
+
+## D-032 作物成长硬暂停 + 害虫 Ladybug 视觉（用户拍板，2026-12-15；下一编号 D-033）
+
+> 关联：D-019 植物/数值 / D-025 物品栏与交互 / D-028 布局与环境套件永久取消 / D-030 Boss 与 Antler 第 19 条 / D-031 文案（不改）。本条目合并用户同轮拍板的两项：A. 不浇水 / 害虫未清除 → 作物停止生长；B. 用户新下载的害虫美术 Ladybug 加载到 Pest 模型（纯视觉，旧红球 fallback）。D-032 是 D-028「新美术素材导入/下载永久取消」的**单项例外**；D-001~D-031 原文、旧审计、旧截图不改；D-031 台词与商店文本不改。
+
+### 1. 用户拍板与机制口径
+
+1. **A. 不浇水 / 害虫未清除 → 作物停止生长**：让 D-031 组 1 第 2/4 句（喷壶浇水 / 清除害虫，否则停止生长）成为真实机制；不改 D-031 任何台词或商店文本。
+2. **只在成长阶段（GROWING）受约束**：发芽（GERMINATING）仍按 5s 照常推进；进入成长后条件不足才停住。MATURE / 异变预警（MUTATING）/ 怪物时间线不变。
+3. **成长推进条件**：`water_units >= data.water_required` 且 `pest_count == 0`。任一不满足时 `growth_elapsed` 不增加、状态保持 GROWING、进度/HUD 百分比冻结；不产生新状态，不改品质结算。`get_progress()` 因 `growth_elapsed` 冻结而自然停住。`state_time += delta` 与浇水冷却倒计时保持原行为（暂停不冻结冷却）。
+4. **完全取消旧“成熟时缺水 → 成长耗时 ×1.5（只罚一次）”**，无任何兜底：删除 `water_penalty_applied` 字段及 `plant()`/`tick()`/`_reset()`/`compute_care_score()` 中全部引用/判断；不修改 `growth_total`、不留 ×1.5；不浇水或害虫未清完的作物无限期停在 GROWING，不会因等待而成熟。浇水并清完害虫后从冻结进度原速继续，不重算、不额外加时。`watered_ok` 保留（到达成熟点时置 true）。
+5. **虫害来源不变**：仍在进入 GROWING 时由 Plot 按既有概率掷一次；概率、数量、HP、武器、击杀逻辑不改。没有生成害虫就没有虫害暂停。
+6. **暂停显示（标签四态）**：`CropGrowth.get_state_label()` 在 GROWING 且暂停时返回——只缺水 `缺水暂停`、只有害虫 `虫害暂停`、两者都有 `缺水+虫害暂停`；条件都满足返回 `成长中`。新增只读查询 `is_growth_paused()`（非 GROWING 或 data null → false；否则同判定）。现有 `Plot.get_prompt()` / `get_crop_status_text()` 已读取该标签，交互提示与顶部作物信息自动显示；未新增 HUD 节点/信号/toast，未改 HUD 布局/字体/autowrap/场景。
+7. **数值与规则不变**：care 仍为 40 基础 + 水 20 + 肥料每次 15（最多 30）+ 无虫 20（上限 100），只删除已废除惩罚字段的判断；胡萝卜 45 / 南瓜 82·90、生长 10s/15s、发芽 5s、成熟窗口 5s、预警 5s、浇水冷却 5s、水需求 1、肥料 2 次/价格、害虫概率/数量全不改；不改 `Resources/Crops/*.tres`、`CropData.gd`；不新增枚举/数据字段。暂停期间仍可浇水/施肥/套种（现有规则不变）。
+8. **BossPlot 不适用**：霸主养育仪式/BOSS/D-030 全部不变。
+9. **DevTools**：`--grow-plots` / `Plot.debug_advance` 语义不改（只推进时间），但不会自动浇水/清虫；未浇水/有虫作物会停在 GROWING，调试/截图需真实照料或测试显式布置。
+
+### 2. 素材与害虫视觉（Ladybug）
+
+- **来源/许可**：`Assets/_inbox/Ladybug by Poly by Google - 0k_YwE0g_C9.glb`（原始包保持不动、不入 git）；`Assets/_inbox/SOURCE.txt` 第 12 行 CC-BY 段原文 `Ladybug by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/0k_YwE0g_C9)`；**CC-BY 3.0，必须署名**，用途仅作害虫世界视觉。复制到 `Assets/Models/Props/Pest/Ladybug.glb`（运行时加载路径；本地保留，不入 git）；未修改模型内容/贴图/材质，不换材质、不加动画/音效/Collision，仅运行时缩放/居中。
+- **引擎 probe 实测**（`tools/probe_glb.gd` 对 `res://Assets/Models/Props/Pest/Ladybug.glb`）：PackedScene；根 `Ladybug`（Node3D）子节点 1；1 个 glTF 节点/场景、1 网格节点、1 网格、2 primitives/surfaces、**760 tris**、691 顶点（初查）、2 材质 `lambert2SG`/`lambert3SG`、1 张内嵌 PNG 贴图（`ladyBugTxt`）、0 动画、0 骨骼（动画计数 0）；原始世界 AABB `pos=(-0.699212,-0.074549,-0.585715)` `size=(1.398424,0.519094,1.25082)`（约 1.398×0.519×1.251m）。
+- **实现**：`Scenes/Props/Pest.tscn` 保留根 Area3D、CollisionShape3D（SphereShape3D radius 0.18、layer 2、mask 0、monitoring false、monitorable true）与 `Visual`；给 `Visual` 挂新脚本 `Scripts/view/PestVisual.gd`（+ `.gd.uid` 随脚本提交）；保留 `Visual/Body` 旧红球**仅作 fallback**。`PestVisual`（Node3D，纯视觉，无逻辑/无碰撞）：`MODEL_PATH := "res://Assets/Models/Props/Pest/Ladybug.glb"`、`TARGET_SIZE := 0.30`；`_ready()` 调 `_build_visual(MODEL_PATH)`；`_build_visual(path)` 先清理旧 `Model` 并恢复 fallback，再以 `ResourceLoader.exists` + `ResourceLoader.load` + `as PackedScene` + `instantiate()` 安全加载，任何一步失败只显示旧红球、不抛 SCRIPT ERROR；正常时在 `Visual/Model` 枢轴下实例化并隐藏 `Visual/Body`；合并子树可见 `MeshInstance3D` 的 AABB（应用节点变换），将最长边缩放到 0.30m，AABB 三轴居中到 Visual 原点（不贴地；旧红球/碰撞球心都在根节点中心）；初始不改朝向（未加 `MODEL_YAW_DEGREES`），不加飞行动画/朝向跟随；只读 `get_visual_mode()`（`"model"`/`"fallback"`）、`get_model_path()`（仅 model 返回 `MODEL_PATH`）、`is_visual_fallback()`；`_build_visual(missing)` 可测试安全回退与重建。视觉层无 CollisionShape/Area/StaticBody。
+- **逻辑不变**：`Pest.gd` 不加载模型、不改碰撞；仅更新顶部注释。HP 5、`_radius=0.55`、`_height=0.35`、`_speed=0.8`、`setup()` 入 `pests` 组、`take_damage`→`plot.on_pest_killed`、`get_aim_plot`、绕圈/瞄准/生成数量与概率全部不变；`Plot._spawn_pests`/`_clear_pests`/`on_pest_killed` 不改。
+- **D-028 关系**：D-028 的永久取消对其它新美术仍有效；本轮仅接入用户新下载并明确要求的 Ladybug，是**单项例外**，不借本轮恢复环境套件/HDRI/其它新美术导入。`docs/ASSET_LIST.md` 的 P1 害虫模型行改为 D-032 已接入（保留 D-028 历史与其它素材永久取消）。
+
+### 3. Credits / 许可（19 → 20）
+
+- `Assets/Licenses/CREDITS.md`：登记表追加 Ladybug 行（`Ladybug.glb`、Poly by Google、`https://poly.pizza/m/0k_YwE0g_C9`、**CC-BY 3.0（必须署名）**、用途“**害虫** Pest 世界视觉（PestVisual 运行时加载；按 AABB 最长边归一 0.30m、三轴居中；旧红球 fallback）”、下载日期 2026-12-15、路径 `Assets/Models/Props/Pest/`、原包 `_inbox/...`、probe 数据）；「必须展示的署名」末尾逐字追加：`Ladybug by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/0k_YwE0g_C9)`；「许可信息完整性说明」追加 D-032（用户新下载并明确要求接入、SOURCE.txt 第 12 行 CC-BY 段须署名、D-028 单项例外、当前完整署名数 20）；顶部日期/状态更新至 D-032。
+- `Scripts/ui/CreditsPanel.gd`：`CREDITS_HEADER := "素材与致谢（Assets/Licenses/CREDITS.md · 全部 20 条必须展示署名）"`；`CREDITS_ENTRIES` 末尾追加 Ladybug 原文（第 20 条）；原 19 条不改、不重排（第 19 条仍 Antler）；注释中 19/18 旧计数更新为 20。未改面板布局/按钮/交互/其它许可条目。
+- `README.md`：CC-BY 3.0 列表加入 `Ladybug（Poly by Google，害虫）`；D-032 许可段加入 Ladybug 必须展示署名原文；更新“当前制作名单 20 条”的现行表述；D-030 的 Antler 第 19 条与历史记录保留。
+- `docs/ASSET_LIST.md`：顶部/§0 状态、Ladybug 到货/接入行（源、许可、probe、路径、fallback）、P1 害虫模型行改为 D-032 已接入、D-028 例外说明、当前无未登记候选；其它素材永久取消保留。`_inbox/SOURCE.txt`、原始包、其它许可条目不改。
+
+### 4. 测试与验收
+
+- **仍 15 个测试文件，不增不删**；旧断言替换而非保留：
+  - `Tests/m2_growth_test.gd`（94 → **185**）：删除旧“缺水 ×1.5、约 12.5s 成熟、growth_total=7.5、干作物 watered_ok=false 可成熟”段（`_test_water_penalty`）；新增 D-032 纯逻辑：只缺水/只有害虫/双条件的冻结（≥100s）、标签四态与 `is_growth_paused()` 一致、发芽 5s 照常、浇水/清虫后按剩余 5.0s 成熟且不重置、成熟窗口 5s/预警 5s/怪物时间线保持、无 ×1.5/`growth_total` 不变、南瓜 15s 成熟永不变异与门槛、混种共享一份水/虫门槛、care 80/95/100 与价格 45/82/90；既有 `_test_timeline` 保持 5s 成长总时长。
+  - `Tests/m2_plot_test.gd`（177 → **272**）：旧快进改为进入成长先清随机虫再推进；新增真实 Plot 集成——缺水暂停（标签/Prompt/CropInfo 缺水暂停 + `水 0/1`、`虫 0`；真实 E 不收获/不改状态/库存；浇水恢复 成长中 并按剩余 5.0s 成熟）；真实 Pest 节点路径（成长入口布置 2 只，4 伤害存活仍暂停、第 5 伤害经 `on_pest_killed` 击杀、清一只仍暂停、清完恢复成熟且不重置进度；HP 5/layer 2/model 视觉）；混种双条件（暂停中仍可套种/施肥、等待不消耗物品/不加冷却、只浇水仍 虫害暂停、清虫后恢复并进入异变预警）。
+  - `Tests/m3_coplant_test.gd`（465 → **507**）：删除 dry carrot ×1.5 段，改为缺水暂停/浇水后剩余 5.0s 成熟；新增南瓜/混种共享水+虫门槛纯逻辑（标签四态与恢复）；既有场景快进改为进入成长清虫。
+  - `Tests/m5_inventory_test.gd`（1936 → **1964**）：`_advance_clean` 改为进入成长时清虫后再推进剩余时间（不自动浇水/不绕过暂停）；新增真实 Plot 缺水暂停/真实 E 不消耗/等待不改库存/浇水恢复 5.0s 成熟/E 收获 45 流程；所有依赖快进成熟/预警的用例保持原期望。
+  - `Tests/m5_run_flow_test.gd`（220 → **223**）：CreditsPanel header 改为 `全部 20 条必须展示署名`，新增 Ladybug 原文与 Antler 第 19 条断言；打开/关闭与 Vending Machine 等条目保持。
+  - `Tests/arch_layers_test.gd`（845 → **930**）：CropGrowth 静态守卫（不再含 `water_penalty_applied`、无 ×1.5、GROWING 先判水/虫再 `growth_elapsed += delta`、care 去掉旧判断）+ 标签/is_growth_paused 行为；Pest 契约（Area3D、唯一 CollisionShape3D SphereShape3D 0.18、layer 2/mask 0/monitoring false/monitorable true、HP 5、0.55/0.35/0.8、pests 组、4+1 伤害经 `on_pest_killed`）；PestVisual（Visual 脚本、MODEL_PATH、TARGET_SIZE 0.30、安全加载链、正常 model/Model 有 mesh/Body 隐藏/无碰撞/AABB 0.30m 三轴居中、缺失路径 fallback 旧红球无 Model→重建 model、get_model_path、无动画/粒子/碰撞）；Pest.gd 逻辑函数无模型/碰撞改动；Credits 20 条逐条、第 19 Antler、第 20 Ladybug、header/source/注释 20、旧 19/18 头删除、README/ASSET_LIST/ARCH_LAYERS 登记、D-028 单项例外；D-030 Antler 第 19 条断言保留。
+  - `Tests/m5_tutorial_test.gd`（保持 1856）：`HISTORY_MARKERS`/`HISTORY_MARKER_DOC` 加 `D-032`；F3 成熟前置改为先浇水→推进 5.1s→清虫→推进 5.1s；现行 9 份文档扫描通过，未放宽真正旧称守卫。
+  - `m3_combat_test` / `m3_loop_test` 等 `debug_advance` 调用改为先满足水并在进入成长后清虫再推进；`m2_growth` 等保留并确认不回归的旧断言（时间线、施肥、虫率、品质、价格、商店、D-031 文案、D-030 Boss、D-028 布局、D-029 外壳等）。测试 helper 仅模拟正常玩家（浇水/清虫）再推进，不绕过暂停；随机虫害不决定测试结果。
+- **全量 15 测试**：**15/15 PASS、断言总数 9881、0 FAIL**（m1=16、m2_growth=185、m2_plot=272、m3_combat=148、m3_economy=539、m3_coplant=507、m3_loop=226、m4_ritual=111、m4_boss=315、m4_result=68、m5_run_flow=223、m5_tutorial=1856、m5_inventory=1964、m5_hud=2521、arch_layers=930；2026-12-15 全量复跑）。`check` PASS（0 project errors、1 条证书白名单噪声）。D-032 增量：m2_growth +91、m2_plot +95、m3_coplant +42、m5_run_flow +3、m5_inventory +28、arch_layers +85（合计 +344）；D-031 的 9537、D-030 的 9499 等仅历史。
+- **真实窗口验收（D-032）**：探针 `Tests/_tmp/d032_growth_probe`（不入 git；真实窗口加载真实 Level01/HUD/Plot01–04/Pest/PauseMenu/CreditsPanel；真实按键选中种子/喷壶/肥料、真实左键种植/浇水/套种/施肥、真实 E；在 Plot 成长入口强制生成真实 Pest 节点，不改正式概率/生产代码；真实 ESC 与鼠标点制作名单）：**1280×720：118 checks / 0 failed；1920×1080：118 checks / 0 failed**；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖见 README「D-032」与 TECH_SPEC §8。perf：1280×720 avg_fps 298.9 / Engine fps 116 / draw_calls 115 / primitives 6250；1920×1080 avg_fps 300.2 / Engine fps 102 / draw_calls 115 / primitives 6250。
+- **HUD 文案实测**：最长混种双条件 Prompt 宽 739 逻辑像素 < 800 固定宽；CropInfo 文本 702 逻辑像素，Label 因最小尺寸自适应向左扩展至 x=434..1136（视口 1152 内），不截断/不溢出/不与 HPBar/TimerLabel/ItemBar 重叠；两分辨率实拍 0 截断；未改 HUD 布局、字体、autowrap 或节点。
+- **回归探针**：D-030 `Tests/_tmp/d030_boss_probe` 的 Credits 断言 19→20，新增第 20 条 Ladybug 与 header 20 检查；两分辨率各 **240 checks / 0 failed**（D-031 后为 239；D-030 Boss/Antler 仍通过）；D-031 `Tests/_tmp/d031_text_probe` 两分辨率各 **134 checks / 0 failed**（D-031 文案未改）；D-029 探针的历史 18 条不为当前基线。
+- **验收截图（5 张，新拍；旧图不重拍）**：`docs/images/m5_d032_water_paused.png`（1920×1080，未浇水胡萝卜 缺水暂停、水 0/1、进度冻结 10%）、`m5_d032_pest_paused.png`（1920×1080，已浇水胡萝卜 + 可见 Ladybug 害虫 虫害暂停、水 1/1、虫 1）、`m5_d032_both_paused_1280.png`（1280×720，混种双条件 缺水+虫害暂停 最长文案）、`m5_d032_resumed_mature.png`（1920×1080，浇水+清虫后恢复并成熟可收割）、`m5_d032_credits_ladybug.png`（1920×1080，CreditsPanel 滚动至第 20 条 Ladybug，Antler 第 19 条仍在上方）。D-031/D-030/D-029 及更早截图保留历史。
+
+### 5. 取代关系、边界与后续
+
+- **取代关系**：D-032 废除 D-019 的“成熟时缺水 → 成长耗时 ×1.5（只罚一次）”与“害虫只影响品质（不影响成长）”旧规则；D-019 其余数值/规则、D-025 物品栏/交互、D-030 Boss/Antler、D-031 文案保持不变；D-001~D-031 原文不改。
+- **未改**：D-031 任何台词/商店文案/价格/解锁/购买/核心消耗/错误与成功文案；HUD 布局/场景布局/坐标/字体/autowrap；Boss/D-030/D-029、关卡、怪物、武器、音频、菜单、设置（CreditsPanel 内容/计数除外）；成长时间、发芽/窗口/预警、水需求/冷却、虫害概率/数量、肥料、价格、品质加成、核心回收、`.tres`；`Pest.gd` 逻辑/碰撞/HP/绕圈/瞄准、害虫生成概率；模型文件/材质/贴图；未新增状态枚举/数据字段/测试文件/素材/动画/音效/特效；不补喷壶购买提示；不重开其它新美术导入。D-028 的永久取消对其它新素材仍有效，Ladybug 为单项例外。
+- **提交（本地，默认不推送）**：`4a0d633`（feat(m5)：CropGrowth 成长硬暂停 + PestVisual/Ladybug + Credits 20）、`79d7af5`（test(m5)：D-032 测试/旧快进与 Credits 19 适配，15 测试 9881 断言）、docs 收尾（本条目所在提交，含 docs/README/CREDITS 与 5 张 `m5_d032_*` 截图）；未提交 `_inbox/`、`Ladybug.glb`、`.import`、临时探针/日志/任何二进制；未 push/force/改写历史。
+- **下一步**：**D-033** 待用户任务；喷壶购买提示仍待用户另行决定；D-032 真实窗口探针与 5 张截图已收尾，用户实机试玩与 GitHub 推送待用户处理。
