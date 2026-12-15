@@ -1,4 +1,4 @@
-# 素材清单与到货状态（ASSET_LIST，D-029 后；D-027 接入自动售货机 Vending Machine，D-028 环境套件/HDRI/新美术导入永久取消，D-029 无新素材/正式音频仍待后续，D-026 新增蘑菇 / 基础核心 / 强化核心 / 霸主核心）
+# 素材清单与到货状态（ASSET_LIST，D-030 后；D-027 接入自动售货机 Vending Machine，D-028 环境套件/HDRI/新美术导入永久取消，D-029 无新素材/正式音频仍待后续，D-026 新增蘑菇 / 基础核心 / 强化核心 / 霸主核心，D-030 接入用户已下载的 Antler（仅地刺视觉，CC-BY 3.0））
 
 > 用途：记录「用户下载 → `Assets/_inbox/` → 探针验收 → 复制到 `Assets/<类别>/` → CREDITS 登记」的到货状态与后续下载清单。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git，含 `.gdignore`），
@@ -6,7 +6,7 @@
 > 许可红线：只收 **CC0 / Public domain** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 > 关联：[CREDITS.md](../Assets/Licenses/CREDITS.md)（逐文件登记 + 必须展示的署名）· [ART_PIPELINE.md](ART_PIPELINE.md) · [ART_BIBLE.md](ART_BIBLE.md)。
 
-## 0. 当前到货与接入状态（2026-12-15，D-029 后）
+## 0. 当前到货与接入状态（2026-12-15，D-030 后）
 
 | 资产 | 作者 / 许可 | 用途（D-026 现状） | 状态 |
 |---|---|---|---|
@@ -27,15 +27,17 @@
 | **`GemGreen.glb`**（D-026 新到货；源 `Gem Green by Quaternius - kbgiCMzdxg.glb`） | **Quaternius / Public domain（CC0）** | **强化核心**：CorePickup（替代旧橙金发光球，视觉约基础核心 1.3×）、掉落物、HUD 图标、第一人称手持；探针 62 tris、1 材质（Atlas，含 1 张贴图）、0 动画，原始 AABB≈0.0056m（按 AABB 归一约 0.416m）；旧橙金球仅保留为模型缺失回退 | ✅ 2026-12-15 到货并接入（`Assets/Models/Items/EliteCore/GemGreen.glb`；原包留 `_inbox`） |
 | **`Jewel.glb`**（D-026 新到货；源 `Jewel by Zsky - KfOELiDp7l.glb`） | **Zsky / CC-BY 3.0** | **霸主核心**（第 15 个 item_id `boss_core`）：霸主南瓜击败掉落、ItemPickup、HUD 图标、第一人称手持；探针 92 tris、1 材质（Red_Jewel02）、0 贴图/0 动画，原始 AABB≈5.75m（按 AABB 归一约 0.38m）；未修改模型，仅缩放/朝向 | ✅ 2026-12-15 到货并接入（`Assets/Models/Items/BossCore/Jewel.glb`；原包留 `_inbox`） |
 | **`VendingMachine.glb`**（D-027 接入；D-028 位置/朝向更新；源 `Vending Machine by J-Toastie - ZhziWexNWk.glb`） | **J-Toastie / CC-BY 3.0** | **自动售货机**世界外观：`ShopTerminal` 运行时加载 VendingMachine.glb（替代旧黄色长方体）；探针 2383 tris、2 网格、5 surfaces、4 材质、1 贴图、0 动画，原始世界 AABB 约 2.17×3.21×1.09m；按 AABB 高度归一到 2.0m、底部 y=0、水平居中；**D-028 位置 `(-5.269635,0,10.200746)`、`MODEL_YAW_DEGREES=180`（背靠飞船、正面 -Z），AABB 1.353×0.677m**；`Visual` 无碰撞，原 Body/Shape（0.8×2.0×0.4）不变；模型缺失回退旧黄色长方体；未修改模型，仅缩放/朝向 | ✅ 2026-12-15 接入（`Assets/Models/Props/VendingMachine/VendingMachine.glb`；原包留 `_inbox`） |
+| **`Antler.glb`**（D-030 接入；用户已下载；源 `Antler by Poly by Google - bZJwq9J1glX.glb`） | **Poly by Google / CC-BY 3.0（必须署名）** | **地刺** 一二阶段世界视觉：`BossVisual` 在 `spikes_emerged(points)` 时于每个地刺点表面生成 1 个 Antler 从地下冒出（纯视觉、无碰撞、不参与判定；D-030 只在 Boss 战使用）；探针：1 网格、1 surface、424 tris、1 材质（lambert2SG）、0 贴图、0 动画，原始 AABB 22.29×40.71×21.08m；按 AABB 高度归一到 **1.2m**、底部对齐地刺点表面、水平居中；模型缺失/加载失败时不生成 Antler（红圈预警照常、0 SCRIPT ERROR、干净 clone 可运行）；未修改模型，仅缩放/朝向 | ✅ 2026-12-15 复制并接入（`Assets/Models/Props/Antler/Antler.glb`，本地不入 git；原包留 `_inbox`） |
 | Kenney Particle Pack 1.1 `spark_04.png` | Kenney / CC0 1.0 | 击杀 VFX（KillBurst） | ✅ 已接入 |
 | Kenney Voiceover Pack: Fighter `kill_it.ogg` | Kenney / CC0 1.0 | 击杀确认音占位 | ✅ 已接入（M5 换正式音效） |
 
-> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship + 2026-12-15 新增 First Aid Kit / Bag Open + 2026-12-15 12:53 新增 Mushrooms / Gem / Jewel / Gem Green 四行；`Vending Machine by J-Toastie` 行早期已在 SOURCE 中，D-027 首次接入）；
+> 原始证据：`Assets/_inbox/SOURCE.txt`（2026-12-13 更新 + 2026-12-14 新增 Quaternius Pumpkin / Astronaut / Spaceship + 2026-12-15 新增 First Aid Kit / Bag Open + 2026-12-15 12:53 新增 Mushrooms / Gem / Jewel / Gem Green 四行；`Vending Machine by J-Toastie` 行早期已在 SOURCE 中，D-027 首次接入 + D-030 首接 `Antler by Poly by Google [CC-BY]` 第 11 行 CC-BY 段（同文件后面的 Public domain 段是 Quaternius 等素材的，不适用于 Antler））；
 > 所有已接入素材逐件登记于 [CREDITS.md](../Assets/Licenses/CREDITS.md)，二进制文件留在本地 `Assets/` / 网盘（D-003 不入 git）。
 > D-023 的 2D 阿豆气泡（`SpeechBubble`）为纯 UI，沿用现有深色面板 + 橙金描边与中文字体，无新外部素材；自动售货机面板沿用既有 UI 主题与样式；自动售货机世界外观已于 D-027 接入 VendingMachine.glb。
 > D-025 的 `Vending Machine by J-Toastie`（CC-BY 3.0）当时仅下载留档；**D-027 已接入 ShopTerminal 并登记 CREDITS**（见 §0/§3）。
 > **D-028：环境套件、HDRI/天空/光照贴图与新美术素材导入永久取消（不是暂缓）**；只用现有灰盒物块和已接入 Prop，`LevelArtRoot.tscn` 保留为未使用历史文件。下方下载/管线章节仅作历史存档。
 > **D-029：无新美术/字体/音频素材**；`default_bus_layout.tres` 是音频总线配置（不是素材），Master/Music/SFX 三线已搭好、Music 留空，占位 SFX 继续用；正式音乐/音效素材仍未到货/未接入，待用户后续提供并逐件登记。D-029 的游戏内制作名单显示 CREDITS.md 全部 18 条，不新增署名。
+> **D-030：仅接入用户已下载的 `Antler by Poly by Google - bZJwq9J1glX.glb`**（`Assets/_inbox` → `Assets/Models/Props/Antler/Antler.glb`，本地不入 git；CC-BY 3.0，必须署名；SOURCE.txt 第 11 行 CC-BY 段，后面的 Public domain 段是 Quaternius 等素材的、不适用于 Antler）；仅作 Boss 地刺视觉（Antler 从地面冒出），不新增其它素材/音效/粒子；游戏内制作名单 CREDITS.md「必须展示的署名」由 18 条增至 **19 条**。**D-028 的新美术素材不再下载/导入决定不变**（本次是用户已下载资产的接入，不是新下载）。
 
 ## 1. 风格路线（已冻结，D-013）
 
@@ -47,7 +49,7 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 ① 玩家枪 viewmodel（Pistol）② 胡萝卜 4 阶段（Carrot）③ 萝卜怪（CarrotCharacter）④ 击杀 VFX（Kenney spark_04）+ 1 音效（Kenney kill_it.ogg）。
 四件套管线验证见 [ART_PIPELINE.md](ART_PIPELINE.md)；D-019 后胡萝卜成为正式作物（10s 成熟 / 早收 45），豆怪正名萝卜怪，新增强化萝卜怪外观（复用 CarrotCharacter）。
 
-## 3. M3 / D-019 / D-025 / D-026 / D-027 / D-028 到货结论
+## 3. M3 / D-019 / D-025 / D-026 / D-027 / D-028 / D-030 到货结论
 
 - **武器链**：草叉（Pitchfork）→ 手枪（Pistol）→ 步枪（Assault_Rifle）+ 喷壶（WaterCan）已齐；D-025 起草叉/喷壶也由自动售货机各 20 金出售、初始 5 格全空。
 - **作物**：胡萝卜（Carrot）+ 普通南瓜（Quaternius Pumpkin）已齐；普通模型与霸主南瓜（CreativeTrio，2.6m）区分明显。
@@ -60,6 +62,7 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 - **D-028 最终布局与售货机**：`VendingMachine.glb` 仍在 `ShopTerminal`（位置 `(-5.269635,0,10.200746)`），`MODEL_YAW_DEGREES=180`（背靠飞船、正面 -Z），碰撞与商店逻辑不变；Level01 删除 CoverA–F、只留 CoverG，BossPlot 移到 `(4.8138185,0,0)` 并补回 `plot_id="boss"`；**无新素材**，环境套件/HDRI/新美术导入永久取消。
 - **已永久取消**：环境套件（P0）、HDRI/天空/光照贴图、害虫模型、UI 套件、普通南瓜替换、NPC/飞船替换等**新美术素材**不再下载/导入（D-028，不是暂缓）；只用现有灰盒物块与已接入 Prop。正式音效/音乐等非美术项仍可按用户后续任务另行决定。
 - **D-029 状态**：无新素材到货/登记；游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单）只用现有 UI 资源与默认字体；音频只搭总线/设置，正式音效与音乐尚未接入。
+- **D-030 接入 Antler（用户已下载，非新下载）**：`Antler by Poly by Google - bZJwq9J1glX.glb` 从 `Assets/_inbox/` 复制到 `Assets/Models/Props/Antler/Antler.glb`（本地，不入 git）；**Poly by Google / CC-BY 3.0（必须署名）**；用途仅 **Boss 地刺视觉**（`BossVisual` 运行时加载；每刺 3 个、AABB 高度归一到 1.2m、底对齐地刺点表面、冒出 0.12s/停留 0.35s/缩回 0.18s、总寿命 0.65s<1s；模型缺失/失败只不生成 Antler、红圈预警照常、0 SCRIPT ERROR；纯视觉无碰撞）；probe：1 网格节点、1 surface、424 tris、1 材质 lambert2SG、0 贴图、0 动画、原始 AABB pos=(-1.61858,-1.356474,-1.965068) size=(22.29147,40.70784,21.08491)；未修改模型，仅缩放/朝向；已登记 CREDITS 登记表 + 必须展示署名 + README + 游戏内 CreditsPanel（18 → 19 条）；**D-028「不再下载/导入新美术素材」不变**（本次是用户已下载资产接入）。
 
 ## 4. 下载与交付规格（减少返工）
 
@@ -83,7 +86,7 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 - 在 [CREDITS.md](../Assets/Licenses/CREDITS.md) 逐件登记并更新署名段；
 - 截图验收（`dev.ps1 shot` / `Tests/_tmp` 探针）→ check + 全量 15 测试回归 → commit。
 
-## 6. 待下载清单（D-029 后：新美术素材永久取消；正式音频/音乐仍待用户后续决定）
+## 6. 待下载清单（D-030 后：新美术素材永久取消；正式音频/音乐仍待用户后续决定）
 
 | 优先级 | 类别 | 需求 | 候选（需逐条核实许可） | 状态 |
 |---|---|---|---|---|
@@ -94,6 +97,6 @@ M3 起不中途换路线。新素材要求：低多边形 + 扁平色/单贴图�
 | — | HDRI / 天空 / 光照贴图 | M4 光照用 | — | ⛔ **永久取消（D-028）**：不接 HDRI，保持现有光照 |
 | — | 普通南瓜替换（可选） | 同风格 CC0/CC-BY 普通南瓜 | — | ⛔ **永久取消（D-028）**：不导入新美术素材；沿用 Quaternius |
 | — | NPC/飞船替换（可选） | 同风格 CC0/CC-BY 低模 | — | ⛔ **永久取消（D-028）**：不导入新美术素材；沿用现有 Astronaut/Spaceship |
-**注意**：**D-028 起不再下载/导入任何新美术素材**（环境套件、HDRI、UI 套装、模型替换等全部永久取消）；只用现有灰盒物块与已接入 Prop。历史流程/规格仅作存档，不再执行。
+**注意**：**D-028 起不再下载/导入任何新美术素材**（环境套件、HDRI、UI 套装、模型替换等全部永久取消）；只用现有灰盒物块与已接入 Prop。**D-030 仅接入用户已下载的 Antler（地刺视觉，CC-BY 3.0），不构成新的下载/导入计划**。历史流程/规格仅作存档，不再执行。
 
 > 已完成的旧候选：`Vending Machine by J-Toastie`（CC-BY 3.0）已于 D-027 接入 `ShopTerminal` 并登记 CREDITS，D-028 更新位置/朝向；不再属于待下载/待评估清单。
