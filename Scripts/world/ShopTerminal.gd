@@ -1,19 +1,20 @@
 extends Interactable
-## 自动售货机终端（M3-S2；D-023 术语统一；D-027 接入 Vending Machine 美术资源）：
+## 自动售货机终端（M3-S2；D-023 术语统一；D-027 接入 Vending Machine 美术资源；D-028 朝向调整）：
 ## 靠近按 E 打开自动售货机面板（暂停游戏，ESC 关闭）；提示/交互距离/碰撞与商品逻辑均不变。
 ##
 ## 三层拆分（D-008）：逻辑根 Node3D（本脚本，继承 Interactable，interactables 组）+
-## Visual（D-027 运行时加载 VendingMachine.glb，按网格 AABB 高度归一到 2.0m、底部贴地、正面朝向玩家出生点；
-## 缺失/加载失败时构建旧黄色长方体回退，不产生 SCRIPT ERROR）+ Body/Shape（StaticBody3D + BoxShape3D，
+## Visual（D-027 运行时加载 VendingMachine.glb，按网格 AABB 高度归一到 2.0m、底部贴地；D-028 固定 yaw 180°：
+## 背靠飞船、正面朝世界 -Z，与玩家初始朝向一致；缺失/加载失败时构建旧黄色长方体回退，不产生 SCRIPT ERROR）
+## + Body/Shape（StaticBody3D + BoxShape3D，
 ## 0.8×2.0×0.4、中心 y=1，保持 Level01 布局/阻挡不变）。
 
 ## 新模型路径（来自 Assets/_inbox/Vending Machine by J-Toastie - ZhziWexNWk.glb）
 const MODEL_PATH := "res://Assets/Models/Props/VendingMachine/VendingMachine.glb"
 ## 归一目标高度（米）；与旧黄盒占位高度一致，避免明显改变商店在场景中的体量。
 const TARGET_HEIGHT := 2.0
-## 模型正面为局部 +Z；Level01 的 ShopTerminal 在 (2,0,12)，玩家出生点约 (0,1.05,13)，
-## 朝向出生点方向 (-2,0,1) 的 yaw ≈ atan2(-2, 1) = -63.4°（纯视觉，不改碰撞/布局）。
-const MODEL_YAW_DEGREES := -63.4
+## 模型正面为局部 +Z；D-028：Level01 的 ShopTerminal 在 (-5.269635,0,10.200746)，背靠飞船
+## （CrashedShip 在 (-5.8,0,13)）。旋转 180° 后正面朝世界 -Z（与玩家初始朝向一致），背面朝 +Z 即飞船方向。
+const MODEL_YAW_DEGREES := 180.0
 ## 模型缺失时的旧外观回退（与原场景灰盒视觉一致）
 const FALLBACK_SIZE := Vector3(0.8, 2.0, 0.4)
 const FALLBACK_COLOR := Color(0.95, 0.8, 0.15, 1)
