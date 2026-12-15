@@ -197,9 +197,9 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://docs/ENVIRONMENT_SLOTS.md",
 	"res://Assets/Licenses/CREDITS.md",
 ]
-## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025/D-026/D-027/D-028/D-029 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / 历史标注 / 历史说明 / 旧称对照 之一"
+## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025~D-030 取代/历史标注）；表格行同样按整行判定
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -295,6 +295,7 @@ func _ready() -> void:
 	# 8) DevTools：自动显示保护开关 + 新参数/守卫
 	_test_devtools_flags()
 	_test_devtools_debug_args()
+	await _test_devtools_d030()
 	# 7) 自动售货机解锁（状态 + UI）
 	_test_shop_unlock()
 	# 9) 术语/清理静态扫描 + 渲染文本
@@ -1035,6 +1036,90 @@ func _test_devtools_debug_args() -> void:
 
 	_dev_restore(devtools, snapshot)
 	_reset_state(false, false)
+
+
+# ================================================================ 8c) D-030 DevTools：--boss-telegraph 新 kind / --boss-phase2 新转阶段
+
+func _test_devtools_d030() -> void:
+	var devtools := get_node_or_null("/root/DevTools")
+	_expect_bool("D-030 devtools autoload exists", devtools != null, true)
+	if devtools == null:
+		return
+	var src := FileAccess.get_file_as_string("res://Scripts/autoload/DevTools.gd")
+	var devtools_script: GDScript = load("res://Scripts/autoload/DevTools.gd") as GDScript
+	var constants: Dictionary = devtools_script.get_script_constant_map()
+	var values: Array = constants.get("BOSS_TELEGRAPH_VALUES", [])
+	_expect_int("D-030 --boss-telegraph exposes 4 kinds", values.size(), 4)
+	for kind in ["charge", "spikes", "spores", "quake"]:
+		_expect_bool("D-030 --boss-telegraph kind " + kind, values.has(kind), true)
+	_expect_bool("D-030 --boss-telegraph drops slam", not values.has("slam") and not src.contains("\"slam\""), true)
+	for marker in ["--boss-telegraph=<charge|spikes|spores|quake>", "BOSS_TELEGRAPH_VALUES.has(_boss_telegraph)", "--boss-telegraph: unknown kind", "if (_boss_telegraph != \"\" or _force_boss_phase2) and _frame_count == 16:", "node.call(\"debug_show_telegraph\", _boss_telegraph)", "node.call(\"debug_enter_phase_two\")"]:
+		_expect_bool("D-030 DevTools source has " + marker, src.contains(marker), true)
+	_expect_bool("D-030 DevTools source parses --boss-telegraph without a kind check at parse time", src.contains("elif arg.begins_with(BOSS_TELEGRAPH_ARG):") and src.contains("_boss_telegraph = arg.substr(BOSS_TELEGRAPH_ARG.length())"), true)
+
+	# 行为：第 16 帧触发 debug_show_telegraph(kind) 与 debug_enter_phase_two（真实 Boss 场景 + 真实 HUD 字幕）
+	var saved_telegraph: String = str(devtools.get("_boss_telegraph"))
+	var saved_phase2: bool = bool(devtools.get("_force_boss_phase2"))
+	var saved_frame: int = int(devtools.get("_frame_count"))
+	var pre_monsters := get_tree().get_nodes_in_group("monsters").duplicate()
+	var pre_spores := get_tree().get_nodes_in_group("spores").duplicate()
+	var boss_scene: PackedScene = load("res://Scenes/Props/Boss.tscn") as PackedScene
+	var boss: Node = boss_scene.instantiate()
+	add_child(boss)
+	_expect_bool("D-030 test boss in boss group", boss.is_in_group("boss"), true)
+	devtools.set("_boss_telegraph", "spikes")
+	devtools.set("_force_boss_phase2", false)
+	devtools.set("_frame_count", 15)
+	devtools.call("_process", 0.0)
+	_expect_int("D-030 DevTools frame counter advanced to 16", int(devtools.get("_frame_count")), 16)
+	_expect_str("D-030 --boss-telegraph=spikes calls debug_show_telegraph", str(boss.call("get_pending_attack")), "spikes")
+	_expect_str("D-030 --boss-telegraph=spikes enters TELEGRAPH", str(boss.call("get_state_name")), "TELEGRAPH")
+	_expect_str("D-030 DevTools consumes _boss_telegraph", str(devtools.get("_boss_telegraph")), "")
+	if _hud != null and _hud.has_method("is_boss_warning_visible"):
+		_expect_bool("D-030 spikes debug hook shows HUD boss warning", bool(_hud.call("is_boss_warning_visible")), true)
+	# --boss-phase2 → debug_enter_phase_two → SHIFT / 2 只强化萝卜怪 / 新 toast
+	devtools.set("_boss_telegraph", "")
+	devtools.set("_force_boss_phase2", true)
+	devtools.set("_frame_count", 15)
+	devtools.call("_process", 0.0)
+	_expect_int("D-030 --boss-phase2 enters phase 2", int(boss.call("get_phase")), 2)
+	_expect_str("D-030 --boss-phase2 enters SHIFT", str(boss.call("get_state_name")), "SHIFT")
+	_expect_bool("D-030 --boss-phase2 consumes flag", bool(devtools.get("_force_boss_phase2")), false)
+	var new_monsters := 0
+	var new_elites := 0
+	for monster in get_tree().get_nodes_in_group("monsters"):
+		if pre_monsters.has(monster):
+			continue
+		new_monsters += 1
+		if str(monster.get("kind")) == "carrot_monster_elite" and int(monster.call("get_hp")) == 200:
+			new_elites += 1
+	_expect_int("D-030 --boss-phase2 summons 2 monsters", new_monsters, 2)
+	_expect_int("D-030 --boss-phase2 summons carrot_monster_elite HP 200", new_elites, 2)
+	_expect_str("D-030 --boss-phase2 uses new D-030 toast", _toast_text(), "霸主南瓜进入二阶段：召唤强化萝卜怪 + 地刺 + 孢子弹幕 + 震地！")
+	if _hud != null and _hud.has_method("is_boss_warning_visible"):
+		_expect_bool("D-030 --boss-phase2 clears HUD boss warning", bool(_hud.call("is_boss_warning_visible")), false)
+	# 清掉本次新增的 Boss / 强化萝卜怪 / 孢子，并恢复 DevTools 字段与 HUD
+	for monster in get_tree().get_nodes_in_group("monsters"):
+		if not pre_monsters.has(monster):
+			if monster.get_parent() != null:
+				monster.get_parent().remove_child(monster)
+			monster.free()
+	for spore in get_tree().get_nodes_in_group("spores"):
+		if not pre_spores.has(spore):
+			if spore.get_parent() != null:
+				spore.get_parent().remove_child(spore)
+			spore.free()
+	if is_instance_valid(boss):
+		if boss.get_parent() != null:
+			boss.get_parent().remove_child(boss)
+		boss.free()
+	devtools.set("_boss_telegraph", saved_telegraph)
+	devtools.set("_force_boss_phase2", saved_phase2)
+	devtools.set("_frame_count", saved_frame)
+	if _hud != null and _hud.has_method("clear_boss_warning"):
+		_hud.call("clear_boss_warning")
+	_clear_toast()
+	await get_tree().process_frame
 
 
 # ================================================================ 7) 自动售货机解锁（状态 + UI）

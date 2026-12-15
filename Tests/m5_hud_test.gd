@@ -273,6 +273,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 
 	await _test_structure_and_layout()
+	await _test_boss_warning()
 	await _test_slot_states_and_styles()
 	await _test_item_info_and_badges()
 	await _test_icon_lifecycle_and_limits()
@@ -315,6 +316,8 @@ func _test_structure_and_layout() -> void:
 	_expect_bool("HUD exposes set_prompt", _hud.has_method("set_prompt"), true)
 	_expect_bool("HUD exposes set_crop_info", _hud.has_method("set_crop_info"), true)
 	_expect_bool("HUD exposes show_toast", _hud.has_method("show_toast"), true)
+	_expect_bool("D-030 HUD exposes show_boss_warning", _hud.has_method("show_boss_warning"), true)
+	_expect_bool("D-030 HUD exposes clear_boss_warning", _hud.has_method("clear_boss_warning"), true)
 	_expect_bool("HUD dropped old tool slot API", not _hud.has_method(OLD_TOOL_SLOT_STATE), true)
 	_expect_bool("HUD dropped old seed slot API", not _hud.has_method(OLD_SEED_SLOT_STATE), true)
 	_expect_bool("HUD dropped old seed info API", not _hud.has_method(OLD_SEED_INFO_TEXT), true)
@@ -342,6 +345,7 @@ func _test_structure_and_layout() -> void:
 		"Root/Crosshair", "Root/HitFlash", "Root/Debug", "Root/ItemBar",
 		"Root/ItemBar/ItemSlot1", "Root/ItemBar/ItemSlot2", "Root/ItemBar/ItemSlot3",
 		"Root/ItemBar/ItemSlot4", "Root/ItemBar/ItemSlot5", "Root/ItemInfo", "Root/Controls",
+		"Root/BossWarning",
 	]
 	for path in required_paths:
 		_expect_bool("HUD has " + path, _hud.get_node_or_null(path) != null, true)
@@ -351,7 +355,7 @@ func _test_structure_and_layout() -> void:
 	_expect_bool("HPBar/HPText is Label", _hud.get_node("Root/HPBar/HPText") is Label, true)
 	_expect_bool("BossBar is ProgressBar", _hud.get_node("Root/BossBar") is ProgressBar, true)
 	_expect_bool("BossBar/BossText is Label", _hud.get_node("Root/BossBar/BossText") is Label, true)
-	for label_path in ["Root/TimerLabel", "Root/Debug", "Root/Prompt", "Root/AmmoInfo", "Root/GoldLabel", "Root/CropInfo", "Root/Crosshair", "Root/Toast", "Root/ItemInfo", "Root/Controls"]:
+	for label_path in ["Root/TimerLabel", "Root/Debug", "Root/Prompt", "Root/AmmoInfo", "Root/GoldLabel", "Root/CropInfo", "Root/Crosshair", "Root/Toast", "Root/ItemInfo", "Root/Controls", "Root/BossWarning"]:
 		_expect_bool(label_path + " is Label", _hud.get_node(label_path) is Label, true)
 	_expect_bool("HitFlash is ColorRect", _hud.get_node("Root/HitFlash") is ColorRect, true)
 	_expect_bool("ItemBar is HBoxContainer", _hud.get_node("Root/ItemBar") is HBoxContainer, true)
@@ -493,6 +497,12 @@ func _test_structure_and_layout() -> void:
 	_expect_rect("CropInfo preserved rect 592..1136 x 12..40", crop_rect, Rect2(vp.x - 560.0, 12.0, 544.0, 28.0))
 	_expect_rect("Crosshair preserved rect 566..586 x 308..340", crosshair_rect, Rect2(vp.x * 0.5 - 10.0, vp.y * 0.5 - 16.0, 20.0, 32.0))
 	_expect_rect("Toast preserved rect 256..896 x 372..408", toast_rect, Rect2(vp.x * 0.5 - 320.0, vp.y * 0.5 + 48.0, 640.0, 36.0))
+	var boss_warning_rect := (_hud.get_node("Root/BossWarning") as Control).get_global_rect()
+	_expect_rect("D-030 BossWarning rect 96..1056 x 224..278 (screen middle)", boss_warning_rect, Rect2(vp.x * 0.5 - 480.0, vp.y * 0.5 - 100.0, 960.0, 54.0))
+	_expect_bool("D-030 BossWarning does not overlap Crosshair", not boss_warning_rect.intersects(crosshair_rect), true)
+	_expect_bool("D-030 BossWarning does not overlap Toast", not boss_warning_rect.intersects(toast_rect), true)
+	_expect_bool("D-030 BossWarning does not overlap Prompt", not boss_warning_rect.intersects(prompt_rect), true)
+	_expect_bool("D-030 BossWarning does not overlap ItemBar", not boss_warning_rect.intersects(bar_rect), true)
 	_expect_rect("HitFlash covers logical viewport", hitflash_rect, Rect2(0.0, 0.0, vp.x, vp.y))
 
 	# 保留元素的默认状态
@@ -501,6 +511,7 @@ func _test_structure_and_layout() -> void:
 	_expect_bool("CropInfo hidden by default", not (_hud.get_node("Root/CropInfo") as Control).visible, true)
 	_expect_bool("Debug hidden by default (F3 toggles)", not (_hud.get_node("Root/Debug") as Control).visible, true)
 	_expect_bool("BossBar hidden by default", not (_hud.get_node("Root/BossBar") as Control).visible, true)
+	_expect_bool("D-030 BossWarning hidden by default", not (_hud.get_node("Root/BossWarning") as Control).visible, true)
 	_expect_bool("Crosshair visible by default", (_hud.get_node("Root/Crosshair") as Control).visible, true)
 	_expect_str("AmmoInfo text empty initially", (_hud.get_node("Root/AmmoInfo") as Label).text, "")
 	_expect_bool("TimerLabel shows formatted run time", (_hud.get_node("Root/TimerLabel") as Label).text.begins_with("用时 "), true)
@@ -545,6 +556,70 @@ func _test_structure_and_layout() -> void:
 	_expect_bool("HUD Root mouse_filter IGNORE", root.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
 	_expect_bool("HUD contains no BaseButton", _hud.find_children("*", "BaseButton", true, false).is_empty(), true)
 
+	await get_tree().process_frame
+
+
+# ================================================================ A2) D-030 BossWarning 屏幕中间字幕
+
+func _test_boss_warning() -> void:
+	RunState.reset_run()
+	var warning := _hud.get_node("Root/BossWarning") as Label
+	_expect_bool("D-030 BossWarning is Label", warning != null, true)
+	if warning == null:
+		return
+	_expect_bool("D-030 BossWarning hidden by default", not warning.visible, true)
+	_expect_bool("D-030 BossWarning mouse_filter IGNORE", warning.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+	_expect_str("D-030 BossWarning default text empty", warning.text, "")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var warning_rect := warning.get_global_rect()
+	_expect_bool("D-030 BossWarning horizontally centered", absf(warning_rect.get_center().x - vp.x * 0.5) <= 0.5, true)
+	_expect_bool("D-030 BossWarning in screen middle (upper half, above center line)", warning_rect.position.y > 100.0 and warning_rect.end.y < vp.y * 0.5, true)
+	_expect_int("D-030 BossWarning font size 26", warning.get_theme_font_size("font_size"), 26)
+	_expect_bool("D-030 BossWarning has outline", warning.get_theme_constant("outline_size") >= 1, true)
+	_expect_int("D-030 BossWarning horizontal alignment center", warning.horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER)
+	_expect_int("D-030 BossWarning vertical alignment center", warning.vertical_alignment, VERTICAL_ALIGNMENT_CENTER)
+	var quake_text := "霸主南瓜高高跃起 —— 登上高台躲避震地！"
+	var font := warning.get_theme_font("font")
+	var font_size := warning.get_theme_font_size("font_size")
+	if font != null:
+		var text_width := font.get_string_size(quake_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var text_height := font.get_height(font_size)
+		_expect_bool("D-030 quake warning text fits BossWarning width in one line (%.1f <= %.1f)" % [text_width, warning_rect.size.x], text_width <= warning_rect.size.x + 0.5, true)
+		_expect_bool("D-030 quake warning text fits BossWarning height (%.1f <= %.1f)" % [text_height, warning_rect.size.y], text_height <= warning_rect.size.y + 0.5, true)
+	# 显示满 duration 秒（delta 计时）；不改游戏暂停/鼠标/输入
+	var paused_before := get_tree().paused
+	var mouse_before := Input.mouse_mode
+	_hud.call("show_boss_warning", quake_text, 3.0)
+	_expect_bool("D-030 show_boss_warning makes label visible", warning.visible, true)
+	_expect_str("D-030 show_boss_warning sets exact text", warning.text, quake_text)
+	_expect_bool("D-030 show_boss_warning does not pause game", get_tree().paused == paused_before, true)
+	_expect_bool("D-030 show_boss_warning does not change mouse mode", Input.mouse_mode == mouse_before, true)
+	_expect_float("D-030 show_boss_warning timer equals duration 3.0", float(_hud.get("_boss_warning_timer")), 3.0, 0.0001)
+	# show_toast 不覆盖/不提前隐藏 BossWarning
+	_hud.call("show_toast", "toast 不应覆盖 Boss 字幕")
+	_expect_bool("D-030 show_toast keeps BossWarning visible", warning.visible, true)
+	_expect_str("D-030 show_toast keeps BossWarning text", warning.text, quake_text)
+	_hud.call("_process", 1.5)
+	_expect_bool("D-030 BossWarning visible after 1.5s of 3.0s", warning.visible, true)
+	_expect_float("D-030 BossWarning timer after 1.5s", float(_hud.get("_boss_warning_timer")), 1.5, 0.001)
+	_hud.call("_process", 1.4)
+	_expect_bool("D-030 BossWarning still visible after 2.9s of 3.0s", warning.visible, true)
+	_hud.call("_process", 0.2)
+	_expect_bool("D-030 BossWarning hidden after full 3.0s elapsed", warning.visible, false)
+	_expect_float("D-030 BossWarning timer clamps at 0", float(_hud.get("_boss_warning_timer")), 0.0, 0.0001)
+	# 默认 duration = 3.0；clear 立即隐藏并清空文本
+	_hud.call("show_boss_warning", "默认时长")
+	_expect_float("D-030 show_boss_warning default duration 3.0", float(_hud.get("_boss_warning_timer")), 3.0, 0.0001)
+	_hud.call("clear_boss_warning")
+	_expect_bool("D-030 clear_boss_warning hides immediately", warning.visible, false)
+	_expect_str("D-030 clear_boss_warning clears text", warning.text, "")
+	_expect_float("D-030 clear_boss_warning resets timer", float(_hud.get("_boss_warning_timer")), 0.0, 0.0001)
+	# 回归：HUD layer 10 / 原有节点/操作行/全部 Control mouse_filter IGNORE / 无按钮
+	_expect_int("D-030 HUD layer remains 10", (_hud as CanvasLayer).layer, 10)
+	_expect_bool("D-030 HUD still has no BaseButton", _hud.find_children("*", "BaseButton", true, false).is_empty(), true)
+	_expect_str("D-030 HUD Controls row unchanged", str(_hud.call("get_controls_text")), CONTROLS_TEXT)
+	_expect_mouse_ignore("D-030 all HUD controls mouse_filter IGNORE incl. BossWarning")
+	_expect_bool("D-030 BossWarning still hidden before next frame", not warning.visible, true)
 	await get_tree().process_frame
 
 

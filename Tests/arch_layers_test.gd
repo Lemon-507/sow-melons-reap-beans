@@ -12,6 +12,8 @@ extends Node
 ## D-026：蘑菇/基础核心/强化核心/霸主核心模型替换、ViewModel 全 15 item_id 配置、HUD/ItemIcon3D 15 配置、
 ## GuideNPC 霸主核心 F 交付结算分支与 boss_result_shown 闸门契约。
 ## D-027：ShopTerminal 接入 Vending Machine 模型（逻辑/Visual/碰撞三层、AABB 归一、朝向、缺失回退）。
+## D-030：Boss 招式表/SHIFT/地刺表面/震地/二阶段强化萝卜怪；BossVisual 地刺红圈/Antler/孢子扇形/全地面红区；
+## VisualController 新信号；HUD BossWarning；Antler 许可（CREDITS/README/ASSET_LIST/CreditsPanel 19 条）。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -56,6 +58,7 @@ func _ready() -> void:
 	_check_d026_contracts()
 	_check_d029_ui_contracts()
 	_check_d029_audio_settings_contracts()
+	_check_d030_boss_contract()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -125,7 +128,7 @@ func _check_monster_contract(scene: PackedScene) -> void:
 func _check_boss_contract(scene: PackedScene) -> void:
 	var boss: Node = scene.instantiate()
 	add_child(boss)
-	for signal_name in ["phase_changed", "exposed_changed", "hurt", "died", "telegraph_requested", "telegraph_cleared"]:
+	for signal_name in ["phase_changed", "exposed_changed", "hurt", "died", "telegraph_requested", "telegraph_cleared", "spikes_telegraph", "spikes_emerged"]:
 		_expect(boss.has_signal(signal_name), "Boss.tscn 有信号 " + signal_name)
 	_expect(boss.has_method("take_damage"), "Boss.tscn 保留逻辑 API take_damage()")
 	_expect(boss.has_method("get_hp"), "Boss.tscn 保留逻辑 API get_hp()")
@@ -952,9 +955,9 @@ func _check_d029_ui_contracts() -> void:
 	_expect_bool("D-029 CreditsPanel BackButton connected close", _button_connected(credits_panel, "BackButton", "close"), true)
 	var credits_text := _find_text(credits_panel, "CreditsText")
 	var required_credits := _required_credits_from_credits_md()
-	_expect_int("D-029 CREDITS.md required attribution count", required_credits.size(), 18)
+	_expect_int("D-029/D-030 CREDITS.md required attribution count", required_credits.size(), 19)
 	for index in range(required_credits.size()):
-		_expect_bool("D-029 CreditsText contains required attribution %d" % (index + 1), credits_text.contains(required_credits[index]), true)
+		_expect_bool("D-029/D-030 CreditsText contains required attribution %d" % (index + 1), credits_text.contains(required_credits[index]), true)
 	remove_child(credits_panel)
 	credits_panel.free()
 
@@ -1091,3 +1094,297 @@ func _required_credits_from_credits_md() -> Array[String]:
 		else:
 			entries.append(content)
 	return entries
+
+# ================================================================ D-030 Boss 招式重做 / 地刺 Antler / HUD BossWarning / 许可契约
+
+func _check_d030_boss_contract() -> void:
+	var boss_src := FileAccess.get_file_as_string("res://Scripts/world/Boss.gd")
+	var visual_src := FileAccess.get_file_as_string("res://Scripts/view/BossVisual.gd")
+	var monster_src := FileAccess.get_file_as_string("res://Scripts/world/Monster.gd")
+	var devtools_src := FileAccess.get_file_as_string("res://Scripts/autoload/DevTools.gd")
+	var boss_script: GDScript = load("res://Scripts/world/Boss.gd") as GDScript
+	var boss_consts: Dictionary = boss_script.get_script_constant_map()
+	var antler_attribution := "Antler by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/bZJwq9J1glX)"
+
+	# ---- VisualController 新事件 ----
+	var controller_script: GDScript = load("res://Scripts/view/VisualController.gd") as GDScript
+	var event_signals: Array = controller_script.get_script_constant_map().get("EVENT_SIGNALS", [])
+	_expect_bool("D-030 VisualController EVENT_SIGNALS includes spikes_telegraph", event_signals.has(&"spikes_telegraph"), true)
+	_expect_bool("D-030 VisualController EVENT_SIGNALS includes spikes_emerged", event_signals.has(&"spikes_emerged"), true)
+	_expect_bool("D-030 VisualController keeps telegraph_requested/telegraph_cleared", event_signals.has(&"telegraph_requested") and event_signals.has(&"telegraph_cleared"), true)
+
+	# ---- Boss 逻辑常量 / 信号 / 方法 ----
+	var boss: Node = BOSS_SCENE.instantiate()
+	add_child(boss)
+	_expect_bool("D-030 Boss exposes spikes_telegraph signal", boss.has_signal("spikes_telegraph"), true)
+	_expect_bool("D-030 Boss exposes spikes_emerged signal", boss.has_signal("spikes_emerged"), true)
+	for method_name in ["_spike_damage", "_floor_height_at", "_quake_damage", "_enter_phase_two", "_summon_phase_two_elites", "debug_enter_phase_two", "debug_show_telegraph", "get_state_name", "get_spike_points", "get_pending_attack"]:
+		_expect_bool("D-030 Boss method exists: " + method_name, boss.has_method(method_name), true)
+	_expect_bool("D-030 Boss state list includes SHIFT", boss_src.contains("[\"CHASE\", \"TELEGRAPH\", \"ACTIVE\", \"EXPOSED\", \"SHIFT\"]"), true)
+
+	var p1: Array = boss_consts.get("ATTACKS_P1", [])
+	var p2: Array = boss_consts.get("ATTACKS_P2", [])
+	_expect_bool("D-030 ATTACKS_P1 = [charge, spikes]", p1.size() == 2 and str(p1[0]) == "charge" and str(p1[1]) == "spikes" and not p1.has("slam"), true)
+	_expect_bool("D-030 ATTACKS_P2 = [spikes, spores, quake]", p2.size() == 3 and str(p2[0]) == "spikes" and str(p2[1]) == "spores" and str(p2[2]) == "quake", true)
+	var telegraph: Dictionary = boss_consts.get("TELEGRAPH_TIME", {})
+	_expect_bool("D-030 TELEGRAPH_TIME = charge 1.0 / spikes 0.8 / spores 0.8 / quake 3.0 (no slam)", telegraph.size() == 4 and absf(float(telegraph.get("charge", -1.0)) - 1.0) <= 0.0001 and absf(float(telegraph.get("spikes", -1.0)) - 0.8) <= 0.0001 and absf(float(telegraph.get("spores", -1.0)) - 0.8) <= 0.0001 and absf(float(telegraph.get("quake", -1.0)) - 3.0) <= 0.0001 and not telegraph.has("slam"), true)
+	var active_time: Dictionary = boss_consts.get("ACTIVE_TIME", {})
+	_expect_bool("D-030 ACTIVE_TIME = charge 0.7 / spikes 0.1 / spores 0.1 / quake 0.1 (no slam)", active_time.size() == 4 and absf(float(active_time.get("charge", -1.0)) - 0.7) <= 0.0001 and absf(float(active_time.get("spikes", -1.0)) - 0.1) <= 0.0001 and absf(float(active_time.get("spores", -1.0)) - 0.1) <= 0.0001 and absf(float(active_time.get("quake", -1.0)) - 0.1) <= 0.0001 and not active_time.has("slam"), true)
+	_expect_float("D-030 PHASE_SHIFT_TIME 1.0", float(boss_consts.get("PHASE_SHIFT_TIME", -1.0)), 1.0, 0.0001)
+	_expect_float("D-030 QUAKE_JUMP_HEIGHT 4.0", float(boss_consts.get("QUAKE_JUMP_HEIGHT", -1.0)), 4.0, 0.0001)
+	_expect_int("D-030 QUAKE_DAMAGE 50", int(boss_consts.get("QUAKE_DAMAGE", -1)), 50)
+	_expect_str("D-030 QUAKE_WARNING_TEXT exact", str(boss_consts.get("QUAKE_WARNING_TEXT", "")), "霸主南瓜高高跃起 —— 登上高台躲避震地！")
+	_expect_str("D-030 PHASE_TWO_TOAST exact", str(boss_consts.get("PHASE_TWO_TOAST", "")), "霸主南瓜进入二阶段：召唤强化萝卜怪 + 地刺 + 孢子弹幕 + 震地！")
+	_expect_int("D-030 MAX_HP kept 3000", int(boss_consts.get("MAX_HP", -1)), 3000)
+	_expect_int("D-030 EXPOSED_DAMAGE_MULTIPLIER kept 3", int(boss_consts.get("EXPOSED_DAMAGE_MULTIPLIER", -1)), 3)
+	_expect_float("D-030 PHASE_TWO_RATIO kept 0.5", float(boss_consts.get("PHASE_TWO_RATIO", -1.0)), 0.5, 0.0001)
+	_expect_float("D-030 CHASE_TIME kept 1.2", float(boss_consts.get("CHASE_TIME", -1.0)), 1.2, 0.0001)
+	_expect_float("D-030 PHASE_ONE_EXPOSE kept 3.0", float(boss_consts.get("PHASE_ONE_EXPOSE", -1.0)), 3.0, 0.0001)
+	_expect_float("D-030 PHASE_TWO_EXPOSE kept 1.8", float(boss_consts.get("PHASE_TWO_EXPOSE", -1.0)), 1.8, 0.0001)
+	_expect_float("D-030 SPEED kept 1.6", float(boss_consts.get("SPEED", -1.0)), 1.6, 0.0001)
+	_expect_float("D-030 CHARGE_SPEED kept 15.0", float(boss_consts.get("CHARGE_SPEED", -1.0)), 15.0, 0.0001)
+	_expect_float("D-030 CHARGE_RANGE_HIT kept 2.4", float(boss_consts.get("CHARGE_RANGE_HIT", -1.0)), 2.4, 0.0001)
+	var offsets: Array = boss_consts.get("SPIKE_OFFSETS", [])
+	_expect_bool("D-030 SPIKE_OFFSETS = (0,0,0)/(1.3,0,0.6)/(-0.9,0,1.2)", offsets.size() == 3 and (offsets[0] as Vector3).is_equal_approx(Vector3(0, 0, 0)) and (offsets[1] as Vector3).is_equal_approx(Vector3(1.3, 0, 0.6)) and (offsets[2] as Vector3).is_equal_approx(Vector3(-0.9, 0, 1.2)), true)
+	_expect_float("D-030 SPIKE_HIT_RADIUS 1.2", float(boss_consts.get("SPIKE_HIT_RADIUS", -1.0)), 1.2, 0.0001)
+	_expect_int("D-030 SPIKE_DAMAGE 15", int(boss_consts.get("SPIKE_DAMAGE", -1)), 15)
+	_expect_float("D-030 SPIKE_SURFACE_TOLERANCE 0.25", float(boss_consts.get("SPIKE_SURFACE_TOLERANCE", -1.0)), 0.25, 0.0001)
+	_expect_float("D-030 QUAKE_SAFE_HEIGHT = 1.5 - 0.05", float(boss_consts.get("QUAKE_SAFE_HEIGHT", -1.0)), 1.45, 0.0001)
+	_expect_str("D-030 PHASE_TWO_MONSTER_KIND elite", str(boss_consts.get("PHASE_TWO_MONSTER_KIND", "")), "carrot_monster_elite")
+	_expect_int("D-030 PHASE_TWO_MONSTER_HP 200", int(boss_consts.get("PHASE_TWO_MONSTER_HP", -1)), 200)
+
+	# ---- Boss 源码契约 ----
+	_expect_bool("D-030 Boss.gd source drops slam", not boss_src.contains("\"slam\"") and not boss_src.contains("_slam_damage"), true)
+	var begin_telegraph := _function_body(boss_src, "_begin_telegraph")
+	_expect_bool("D-030 _begin_telegraph emits spikes_telegraph(points)", begin_telegraph.contains("spikes_telegraph.emit(_spike_points)"), true)
+	_expect_bool("D-030 _begin_telegraph shows HUD warning for spikes/quake", begin_telegraph.contains("_show_hud_warning(SPIKE_WARNING_TEXT, float(TELEGRAPH_TIME[\"spikes\"]))") and begin_telegraph.contains("_show_hud_warning(QUAKE_WARNING_TEXT, float(TELEGRAPH_TIME[\"quake\"]))"), true)
+	_expect_bool("D-030 _begin_telegraph clears old HUD warning first", begin_telegraph.find("_clear_hud_warning()") < begin_telegraph.find("_show_hud_warning("), true)
+	_expect_bool("D-030 _begin_telegraph records quake ground y", begin_telegraph.contains("_quake_ground_y = global_position.y"), true)
+	var begin_active := _function_body(boss_src, "_begin_active")
+	_expect_bool("D-030 _begin_active dispatches spikes/spores/quake and no slam", not begin_active.contains("slam") and begin_active.contains("\"spikes\"") and begin_active.contains("\"spores\"") and begin_active.contains("\"quake\""), true)
+	_expect_bool("D-030 _begin_active restores quake ground y", begin_active.contains("global_position.y = _quake_ground_y"), true)
+	var spike_damage := _function_body(boss_src, "_spike_damage")
+	_expect_bool("D-030 _spike_damage emits spikes_emerged(points)", spike_damage.contains("spikes_emerged.emit(_spike_points)"), true)
+	_expect_bool("D-030 _spike_damage uses SPIKE_HIT_RADIUS + SPIKE_SURFACE_TOLERANCE + SPIKE_DAMAGE", spike_damage.contains("SPIKE_HIT_RADIUS") and spike_damage.contains("SPIKE_SURFACE_TOLERANCE") and spike_damage.contains("SPIKE_DAMAGE"), true)
+	_expect_bool("D-030 _spike_damage drops old jump immunity (airborne_height)", not spike_damage.contains("airborne_height"), true)
+	_expect_bool("D-030 _spike_damage uses _floor_height_at(player) not player y", spike_damage.contains("_floor_height_at(_player.global_position.x, _player.global_position.z)") and not spike_damage.contains("_player.global_position.y"), true)
+	var floor_fn := _function_body(boss_src, "_floor_height_at")
+	_expect_bool("D-030 _floor_height_at raycast mask 1 / no areas / fallback 0.0", floor_fn.contains("collision_mask = 1") and floor_fn.contains("collide_with_areas = false") and floor_fn.contains("return 0.0") and floor_fn.contains("intersect_ray"), true)
+	var excludes_fn := _function_body(boss_src, "_floor_ray_excludes")
+	_expect_bool("D-030 floor ray excludes boss/player/monsters", excludes_fn.contains("get_rid()") and excludes_fn.contains("\"monsters\"") and excludes_fn.contains("_player"), true)
+	var quake_damage_fn := _function_body(boss_src, "_quake_damage")
+	_expect_bool("D-030 _quake_damage requires is_on_floor + QUAKE_SAFE_HEIGHT", quake_damage_fn.contains("is_on_floor") and quake_damage_fn.contains("QUAKE_SAFE_HEIGHT") and quake_damage_fn.contains("_floor_height_at"), true)
+	_expect_bool("D-030 _quake_damage calls take_damage(QUAKE_DAMAGE, Vector3.ZERO)", quake_damage_fn.contains("take_damage") and quake_damage_fn.contains("QUAKE_DAMAGE") and quake_damage_fn.contains("Vector3.ZERO"), true)
+	_expect_bool("D-030 Boss.gd never touches player invulnerability (_invulnerable)", not boss_src.contains("_invulnerable"), true)
+	var jump_fn := _function_body(boss_src, "_quake_jump_height")
+	_expect_bool("D-030 quake jump rises to QUAKE_JUMP_HEIGHT and falls back to 0", jump_fn.contains("QUAKE_JUMP_HEIGHT") and jump_fn.contains("QUAKE_RISE_TIME") and jump_fn.contains("QUAKE_HANG_END_TIME"), true)
+	var take_damage_fn := _function_body(boss_src, "take_damage")
+	_expect_bool("D-030 take_damage dies before phase transition on lethal hit", take_damage_fn.find("_die()") >= 0 and take_damage_fn.find("_enter_phase_two()") >= 0 and take_damage_fn.find("_die()") < take_damage_fn.find("_enter_phase_two()") and take_damage_fn.find("if hp <= 0:") < take_damage_fn.find("_die()"), true)
+	var phase_two_fn := _function_body(boss_src, "_enter_phase_two")
+	_expect_bool("D-030 _enter_phase_two resets attack index/pending/spike points", phase_two_fn.contains("_attack_index = 0") and phase_two_fn.contains("_pending = \"\"") and phase_two_fn.contains("_spike_points.clear()"), true)
+	_expect_bool("D-030 _enter_phase_two enters SHIFT with PHASE_SHIFT_TIME", phase_two_fn.contains("State.SHIFT") and phase_two_fn.contains("PHASE_SHIFT_TIME"), true)
+	_expect_bool("D-030 _enter_phase_two cleans telegraphs/HUD warning/exposure", phase_two_fn.contains("telegraph_cleared.emit()") and phase_two_fn.contains("_clear_hud_warning()") and phase_two_fn.contains("exposed_changed.emit(false)"), true)
+	_expect_bool("D-030 _enter_phase_two summons elites + shows new toast", phase_two_fn.contains("_summon_phase_two_elites()") and phase_two_fn.contains("PHASE_TWO_TOAST"), true)
+	var summon_fn := _function_body(boss_src, "_summon_phase_two_elites")
+	_expect_bool("D-030 elite summon guarded once (_summoned_phase_two)", summon_fn.find("_summoned_phase_two") >= 0 and summon_fn.find("if _summoned_phase_two:") >= 0, true)
+	_expect_bool("D-030 elite summon uses PHASE_TWO_MONSTER_KIND + PHASE_TWO_MONSTER_HP + no plot", summon_fn.contains("PHASE_TWO_MONSTER_KIND") and summon_fn.contains("PHASE_TWO_MONSTER_HP") and summon_fn.contains("null)"), true)
+	var die_fn := _function_body(boss_src, "_die")
+	_expect_bool("D-030 _die clears telegraphs and HUD warning", die_fn.contains("telegraph_cleared.emit()") and die_fn.contains("_clear_hud_warning()"), true)
+	_expect_bool("D-030 Boss HUD warning helpers guard has_method", boss_src.contains("has_method(\"show_boss_warning\")") and boss_src.contains("has_method(\"clear_boss_warning\")"), true)
+	var spawn_spores_fn := _function_body(boss_src, "_spawn_spores")
+	_expect_bool("D-030 _spawn_spores keeps 5 spores and (index-2)*0.09 spread", spawn_spores_fn.contains("range(5)") and spawn_spores_fn.contains("(index - 2) * 0.09"), true)
+	_expect_bool("D-030 BossSpike helper present (_compute_spike_points)", _function_body(boss_src, "_compute_spike_points").contains("_floor_height_at(x, z)"), true)
+
+	# ---- BossVisual 契约 ----
+	var visual := boss.get_node_or_null("Visual")
+	_expect_bool("D-030 BossVisual found", visual != null, true)
+	if visual != null:
+		_expect_bool("D-030 BossVisual has on_spikes_telegraph", visual.has_method("on_spikes_telegraph"), true)
+		_expect_bool("D-030 BossVisual has on_spikes_emerged", visual.has_method("on_spikes_emerged"), true)
+		for method_name in ["_spawn_antler", "_try_load_antler", "_get_antler_scene", "_show_quake_warning", "_show_spore_fan"]:
+			_expect_bool("D-030 BossVisual method exists: " + method_name, visual.has_method(method_name), true)
+		var visual_script := visual.get_script() as GDScript
+		var visual_consts: Dictionary = visual_script.get_script_constant_map()
+		_expect_str("D-030 ANTLER_PATH constant", str(visual_consts.get("ANTLER_PATH", "")), "res://Assets/Models/Props/Antler/Antler.glb")
+		_expect_float("D-030 ANTLER_TARGET_HEIGHT 1.2", float(visual_consts.get("ANTLER_TARGET_HEIGHT", -1.0)), 1.2, 0.0001)
+		_expect_float("D-030 SPIKE_WARNING_RADIUS 1.3", float(visual_consts.get("SPIKE_WARNING_RADIUS", -1.0)), 1.3, 0.0001)
+		_expect_int("D-030 SPORE_WARNING_COUNT 5", int(visual_consts.get("SPORE_WARNING_COUNT", -1)), 5)
+		_expect_float("D-030 SPORE_WARNING_SPREAD 0.09", float(visual_consts.get("SPORE_WARNING_SPREAD", -1.0)), 0.09, 0.0001)
+		_expect_bool("D-030 Antler emerge time 0.10-0.15s", float(visual_consts.get("ANTLER_EMERGE_TIME", -1.0)) >= 0.10 and float(visual_consts.get("ANTLER_EMERGE_TIME", -1.0)) <= 0.15, true)
+		_expect_bool("D-030 Antler hold time 0.3-0.4s", float(visual_consts.get("ANTLER_HOLD_TIME", -1.0)) >= 0.3 and float(visual_consts.get("ANTLER_HOLD_TIME", -1.0)) <= 0.4, true)
+		_expect_bool("D-030 Antler total life < 1.0s", float(visual_consts.get("ANTLER_TOTAL_LIFE", 9.0)) < 1.0, true)
+		_expect_bool("D-030 BossVisual source drops slam branch", not visual_src.contains("\"slam\""), true)
+		var telegraph_fn := _function_body(visual_src, "on_telegraph_requested")
+		_expect_bool("D-030 on_telegraph_requested handles charge/spores/quake only", telegraph_fn.contains("\"charge\"") and telegraph_fn.contains("\"spores\"") and telegraph_fn.contains("\"quake\"") and not telegraph_fn.contains("\"spikes\"") and not telegraph_fn.contains("slam"), true)
+		var loader_fn := _function_body(visual_src, "_try_load_antler")
+		_expect_bool("D-030 Antler loader uses ResourceLoader.exists + load + PackedScene + null fallback", loader_fn.contains("ResourceLoader.exists(path)") and loader_fn.contains("ResourceLoader.load(path)") and loader_fn.contains("as PackedScene") and loader_fn.contains("return null"), true)
+		var spawn_antler_fn := _function_body(visual_src, "_spawn_antler")
+		_expect_bool("D-030 _spawn_antler normalizes to ANTLER_TARGET_HEIGHT + tween + queue_free", spawn_antler_fn.contains("ANTLER_TARGET_HEIGHT") and spawn_antler_fn.contains("create_tween()") and spawn_antler_fn.contains("queue_free"), true)
+		var spikes_telegraph_fn := _function_body(visual_src, "on_spikes_telegraph")
+		_expect_bool("D-030 on_spikes_telegraph shows circles at points", spikes_telegraph_fn.contains("_show_circle(") and spikes_telegraph_fn.contains("SPIKE_WARNING_RADIUS"), true)
+		var spikes_emerged_fn := _function_body(visual_src, "on_spikes_emerged")
+		_expect_bool("D-030 on_spikes_emerged hides circles + spawns Antler per point", spikes_emerged_fn.contains("visible = false") and spikes_emerged_fn.contains("_spawn_antler("), true)
+		var quake_visual_fn := _function_body(visual_src, "_show_quake_warning")
+		_expect_bool("D-030 quake warning paints ground red and marks platforms safe", quake_visual_fn.contains("_warning_material") and quake_visual_fn.contains("_safe_material") and quake_visual_fn.contains("QUAKE_WALKABLE_SURFACE_MIN") and quake_visual_fn.contains("QuakeGroundWarning"), true)
+		_expect_bool("D-030 spore fan draws 5 strips", _function_body(visual_src, "_show_spore_fan").contains("SPORE_WARNING_SPREAD") and visual_src.contains("for index in range(SPORE_WARNING_COUNT)"), true)
+		_expect_bool("D-030 visual controller connected spikes signals", boss.get_signal_connection_list("spikes_telegraph").size() >= 1 and boss.get_signal_connection_list("spikes_emerged").size() >= 1, true)
+
+		# 行为：debug_show_telegraph("spikes") → spikes_telegraph 经 VisualController → 按表面点显示 3 个红圈
+		boss.call("debug_show_telegraph", "spikes")
+		var circles: Array = visual.get("_circles")
+		_expect_int("D-030 spike telegraph shows 3 red circles via VisualController", circles.size(), 3)
+		var circles_ok := circles.size() == 3
+		for circle in circles:
+			var circle_node := circle as MeshInstance3D
+			if circle_node == null or not circle_node.visible or absf(circle_node.scale.x - 1.3) > 0.001:
+				circles_ok = false
+		_expect_bool("D-030 red circles visible with radius 1.3 at surface y+0.03", circles_ok, true)
+		if circles.size() == 3:
+			var spike_points: Array = boss.call("get_spike_points")
+			var surface_y := (spike_points[0] as Vector3).y if spike_points.size() > 0 else 0.0
+			_expect_float("D-030 red circle y = surface point y + 0.03", (circles[0] as Node3D).global_position.y, surface_y + 0.03, 0.001)
+		visual.call("on_telegraph_cleared")
+		var circles_hidden := true
+		for circle in circles:
+			if (circle as MeshInstance3D).visible:
+				circles_hidden = false
+		_expect_bool("D-030 telegraph_cleared hides spike circles", circles_hidden, true)
+
+		# 行为：Antler 已在工作区（本地素材）时冒出 3 个；缺失路径时安全回退不生成
+		var antler_points: Array = [Vector3(0.0, 0.0, 0.0), Vector3(1.3, 0.0, 0.6), Vector3(-0.9, 0.0, 1.2)]
+		if ResourceLoader.exists("res://Assets/Models/Props/Antler/Antler.glb"):
+			_expect_bool("D-030 Antler scene loads from ANTLER_PATH", bool(visual.call("has_antler_scene")), true)
+			visual.call("on_spikes_emerged", antler_points)
+			var holders: Array = []
+			for child in visual.get_children():
+				if child is Node3D and bool(child.get_meta("antler_spike", false)):
+					holders.append(child)
+			_expect_int("D-030 spikes_emerged spawns 3 AntlerSpike holders", holders.size(), 3)
+			if holders.size() == 3:
+				var holder0 := holders[0] as Node3D
+				_expect_bool("D-030 Antler holder is top_level world-anchored at surface", holder0.top_level and holder0.global_position.is_equal_approx(Vector3(0.0, 0.0, 0.0)), true)
+				_expect_bool("D-030 Antler holder 2 at second spike surface", (holders[1] as Node3D).global_position.is_equal_approx(Vector3(1.3, 0.0, 0.6)) and (holders[2] as Node3D).global_position.is_equal_approx(Vector3(-0.9, 0.0, 1.2)), true)
+				var model := holder0.get_child(0) as Node3D if holder0.get_child_count() > 0 else null
+				_expect_bool("D-030 Antler holder contains model instance", model != null, true)
+				if model != null:
+					var box: AABB = visual.call("_aabb_in_space", model, holder0)
+					_expect_float("D-030 Antler AABB normalized height 1.2m", box.size.y, 1.2, 0.01)
+					_expect_bool("D-030 Antler starts buried below its surface before emerge tween", box.position.y + box.size.y <= 0.001, true)
+		else:
+			print("[arch_layers_test]   note: Antler.glb not present locally; fallback-only checks run")
+		visual.call("debug_set_antler_path", "res://Assets/Models/Props/Antler/__missing_for_test__.glb")
+		_expect_bool("D-030 Antler missing path -> has_antler_scene false", bool(visual.call("has_antler_scene")), false)
+		var count_before := 0
+		for child in visual.get_children():
+			if child is Node3D and bool(child.get_meta("antler_spike", false)):
+				count_before += 1
+		visual.call("on_spikes_emerged", antler_points)
+		var count_after := 0
+		for child in visual.get_children():
+			if child is Node3D and bool(child.get_meta("antler_spike", false)):
+				count_after += 1
+		_expect_int("D-030 missing Antler model spawns no Antler (safe fallback)", count_after, count_before)
+		visual.call("debug_set_antler_path", "")
+		# 震地预警视觉：debug_show_telegraph("quake") 不移动 Boss，并生成全地面红区容器（测试场景无 StaticBody 时为空但无错）
+		var y_before := (boss as Node3D).global_position.y
+		boss.call("debug_show_telegraph", "quake")
+		_expect_float("D-030 debug quake telegraph does not move boss", (boss as Node3D).global_position.y, y_before, 0.0001)
+		visual.call("on_telegraph_cleared")
+	remove_child(boss)
+	boss.free()
+
+	# ---- HUD BossWarning 契约 ----
+	var hud := HUD_SCENE.instantiate() as CanvasLayer
+	add_child(hud)
+	_expect_int("D-030 HUD layer stays 10", hud.layer, 10)
+	var warning := hud.get_node_or_null("Root/BossWarning") as Label
+	_expect_bool("D-030 HUD has Root/BossWarning Label", warning != null, true)
+	_expect_bool("D-030 HUD exposes show_boss_warning", hud.has_method("show_boss_warning"), true)
+	_expect_bool("D-030 HUD exposes clear_boss_warning", hud.has_method("clear_boss_warning"), true)
+	if warning != null:
+		_expect_bool("D-030 BossWarning hidden by default", not warning.visible, true)
+		_expect_bool("D-030 BossWarning mouse_filter IGNORE", warning.mouse_filter == Control.MOUSE_FILTER_IGNORE, true)
+		_expect_bool("D-030 BossWarning anchored to screen center", is_equal_approx(warning.anchor_left, 0.5) and is_equal_approx(warning.anchor_right, 0.5) and is_equal_approx(warning.anchor_top, 0.5) and is_equal_approx(warning.anchor_bottom, 0.5), true)
+		_expect_bool("D-030 BossWarning sits above center (no crosshair/Toast overlap)", warning.offset_top < -60.0 and warning.offset_bottom <= -40.0, true)
+		_expect_bool("D-030 BossWarning horizontally centered text", warning.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and warning.vertical_alignment == VERTICAL_ALIGNMENT_CENTER, true)
+		_expect_int("D-030 BossWarning font size 26", warning.get_theme_font_size("font_size"), 26)
+		_expect_bool("D-030 BossWarning has outline", warning.get_theme_constant("outline_size") >= 1, true)
+		_expect_bool("D-030 BossWarning mouse_filter IGNORE in source", FileAccess.get_file_as_string("res://Scenes/UI/HUD.tscn").contains("[node name=\"BossWarning\" type=\"Label\" parent=\"Root\"]"), true)
+	for path in ["Root/Crosshair", "Root/Toast", "Root/Prompt", "Root/ItemBar", "Root/ItemInfo", "Root/Controls", "Root/BossBar", "Root/HPBar", "Root/HitFlash", "Root/TimerLabel", "Root/Debug"]:
+		_expect_bool("D-030 HUD keeps original node " + path, hud.get_node_or_null(path) != null, true)
+	_expect_str("D-030 HUD Controls row unchanged", (hud.get_node("Root/Controls") as Label).text, "WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付")
+	var mouse_offenders: Array[String] = []
+	for node in hud.find_children("*", "Control", true, false):
+		if (node as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			mouse_offenders.append(str(node.name))
+	_expect_bool("D-030 all HUD Controls mouse_filter IGNORE " + ",".join(mouse_offenders), mouse_offenders.is_empty(), true)
+	_expect_bool("D-030 HUD contains no BaseButton", hud.find_children("*", "BaseButton", true, false).is_empty(), true)
+	if warning != null:
+		hud.call("show_boss_warning", "字幕A", 3.0)
+		_expect_bool("D-030 show_boss_warning shows text", warning.visible and warning.text == "字幕A", true)
+		hud.call("show_toast", "toastB")
+		_expect_bool("D-030 show_toast does not hide/override BossWarning", warning.visible and warning.text == "字幕A", true)
+		hud.call("_process", 1.5)
+		_expect_bool("D-030 BossWarning still visible after 1.5s of 3.0s", warning.visible, true)
+		hud.call("_process", 1.4)
+		_expect_bool("D-030 BossWarning still visible after 2.9s of 3.0s", warning.visible, true)
+		hud.call("_process", 0.2)
+		_expect_bool("D-030 BossWarning hidden after 3.0s elapsed", warning.visible, false)
+		hud.call("show_boss_warning", "字幕C", 3.0)
+		hud.call("clear_boss_warning")
+		_expect_bool("D-030 clear_boss_warning hides immediately", warning.visible, false)
+		_expect_str("D-030 clear_boss_warning clears text", warning.text, "")
+	_expect_bool("D-030 BossWarning never pauses the tree", get_tree().paused == false, true)
+	remove_child(hud)
+	hud.free()
+
+	# ---- 怪物近战垂直容差 / 孢子弹幕 ----
+	var monster_script: GDScript = load("res://Scripts/world/Monster.gd") as GDScript
+	var monster_consts: Dictionary = monster_script.get_script_constant_map()
+	_expect_float("D-030 Monster MELEE_VERTICAL_TOLERANCE 1.0", float(monster_consts.get("MELEE_VERTICAL_TOLERANCE", -1.0)), 1.0, 0.0001)
+	var monster_physics := _function_body(monster_src, "_physics_process")
+	_expect_bool("D-030 Monster melee checks vertical gap before take_damage", monster_physics.contains("absf(_player.global_position.y - global_position.y)") and monster_physics.contains("vertical_gap <= MELEE_VERTICAL_TOLERANCE") and monster_physics.find("vertical_gap") < monster_physics.find("take_damage"), true)
+	_expect_bool("D-030 Monster melee still requires horizontal distance + cooldown", monster_physics.contains("distance <= attack_range") and monster_physics.contains("_attack_timer <= 0.0"), true)
+	var elite_stats: Dictionary = (monster_consts.get("STATS", {}) as Dictionary).get("carrot_monster_elite", {})
+	_expect_bool("D-030 elite stats unchanged (20 / 2.6 / 1.5 / 1.0)", int(elite_stats.get("damage", -1)) == 20 and absf(float(elite_stats.get("speed", -1.0)) - 2.6) <= 0.0001 and absf(float(elite_stats.get("attack_range", -1.0)) - 1.5) <= 0.0001 and absf(float(elite_stats.get("attack_cooldown", -1.0)) - 1.0) <= 0.0001, true)
+	var spore_script: GDScript = load("res://Scripts/world/SporeProjectile.gd") as GDScript
+	var spore_consts: Dictionary = spore_script.get_script_constant_map()
+	_expect_float("D-030 SporeProjectile SPEED 7.5", float(spore_consts.get("SPEED", -1.0)), 7.5, 0.0001)
+	_expect_float("D-030 SporeProjectile LIFETIME 3.5", float(spore_consts.get("LIFETIME", -1.0)), 3.5, 0.0001)
+	_expect_int("D-030 SporeProjectile DAMAGE 10", int(spore_consts.get("DAMAGE", -1)), 10)
+	_expect_float("D-030 SporeProjectile HIT_RADIUS 0.7", float(spore_consts.get("HIT_RADIUS", -1.0)), 0.7, 0.0001)
+
+	# ---- DevTools --boss-telegraph 新 kind ----
+	var devtools_script: GDScript = load("res://Scripts/autoload/DevTools.gd") as GDScript
+	var dt_consts: Dictionary = devtools_script.get_script_constant_map()
+	var telegraph_values: Array = dt_consts.get("BOSS_TELEGRAPH_VALUES", [])
+	_expect_bool("D-030 DevTools BOSS_TELEGRAPH_VALUES = charge/spikes/spores/quake", telegraph_values.size() == 4 and telegraph_values.has("charge") and telegraph_values.has("spikes") and telegraph_values.has("spores") and telegraph_values.has("quake") and not telegraph_values.has("slam"), true)
+	_expect_bool("D-030 DevTools drops slam kind from source", not devtools_src.contains("\"slam\""), true)
+	_expect_bool("D-030 DevTools --boss-phase2 still calls debug_enter_phase_two", devtools_src.contains("node.call(\"debug_enter_phase_two\")"), true)
+	_expect_bool("D-030 DevTools validates unknown boss-telegraph kinds with warning", devtools_src.contains("--boss-telegraph: unknown kind"), true)
+
+	# ---- Antler 许可：CREDITS / README / ASSET_LIST / 游戏内 Credits 19 条 ----
+	var required_credits := _required_credits_from_credits_md()
+	_expect_int("D-030 CREDITS.md required attribution count 19", required_credits.size(), 19)
+	var last_required := required_credits[required_credits.size() - 1] if required_credits.size() > 0 else ""
+	_expect_str("D-030 CREDITS.md last required attribution is Antler", last_required, antler_attribution)
+	var credits_md := FileAccess.get_file_as_string("res://Assets/Licenses/CREDITS.md")
+	_expect_bool("D-030 CREDITS.md registers Antler.glb row with CC-BY 3.0", credits_md.contains("| **Antler.glb**") and credits_md.contains("https://poly.pizza/m/bZJwq9J1glX") and credits_md.contains("**CC-BY 3.0**（必须署名"), true)
+	_expect_bool("D-030 CREDITS.md notes Antler is CC-BY not Public domain", credits_md.contains("不适用于本素材"), true)
+	_expect_bool("D-030 CREDITS.md credits Antler usage as 地刺", credits_md.contains("**地刺** 一二阶段世界视觉"), true)
+	var credits_panel: Node = CREDITS_PANEL_SCENE.instantiate()
+	add_child(credits_panel)
+	var credits_text := _find_text(credits_panel, "CreditsText")
+	_expect_bool("D-030 CreditsPanel contains Antler attribution (19th)", credits_text.contains(antler_attribution), true)
+	_expect_bool("D-030 CreditsPanel header says 19 attributions", credits_text.contains("全部 19 条必须展示署名"), true)
+	var credits_panel_src := FileAccess.get_file_as_string("res://Scripts/ui/CreditsPanel.gd")
+	_expect_bool("D-030 CreditsPanel source holds 19 entries incl. Antler", credits_panel_src.contains("全部 19 条必须展示署名") and credits_panel_src.contains(antler_attribution), true)
+	_expect_bool("D-030 CreditsPanel source drops 18-entry header", not credits_panel_src.contains("全部 18 条必须展示署名"), true)
+	remove_child(credits_panel)
+	credits_panel.free()
+	var readme_text := FileAccess.get_file_as_string("res://README.md")
+	_expect_bool("D-030 README includes Antler attribution verbatim", readme_text.contains(antler_attribution), true)
+	_expect_bool("D-030 README credits Antler as CC-BY 3.0 地刺", readme_text.contains("Antler（Poly by Google，地刺）"), true)
+	var asset_list_text := FileAccess.get_file_as_string("res://docs/ASSET_LIST.md")
+	_expect_bool("D-030 ASSET_LIST registers Antler.glb with probe data", asset_list_text.contains("`Antler.glb`") and asset_list_text.contains("bZJwq9J1glX") and asset_list_text.contains("424 tris") and asset_list_text.contains("1.2m"), true)
+	_expect_bool("D-030 ASSET_LIST marks Antler as CC-BY 3.0 must-attribute", asset_list_text.contains("Poly by Google / CC-BY 3.0（必须署名）"), true)
