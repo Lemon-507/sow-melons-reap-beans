@@ -1,7 +1,7 @@
 # 垂直切片计划（VS_PLAN）
 
 > 项目：Sow Melons, Reap Beans! — 作品集 / 求职展示用垂直切片（Godot 4.8）
-> 更新：2026-12-15（D-028 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读）
+> 更新：2026-12-15（D-029 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读）
 > 相关：[TECH_SPEC.md](TECH_SPEC.md)（技术规格）· [DECISIONS.md](DECISIONS.md)（决策编号）
 
 ## 1. 定位与范围
@@ -26,9 +26,9 @@
 | M0 基建 | 工程骨架、固定引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | 0.5–1 天 | ✅ 完成 |
 | M1 玩法移植 | 逻辑 / 资源 / 测试 / 灰盒关卡按 v0.5.0 移植 | 1–2 天 | ✅ 完成（commit `4790c96`） |
 | M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 胡萝卜 4 阶段 + 1 萝卜怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | ✅ 完成（2026-12-13）：四件套 4/4 + 音效接入、试玩反馈已修；**风格已冻结（路线 B，ART_BIBLE）** |
-| M3 资产量产 | 工具 / 作物 / 怪物 / 霸主南瓜 / 已接入 Prop / UI 成套资产 + 登记；**含 D-015 / D-019 玩法改版、D-021 阿豆、D-022 物品栏/交付、D-023 气泡/解锁、D-024 HUD、D-025 5 格物品栏、D-026 四件新素材 + 霸主核心 + 全物品手持、D-027 自动售货机外观；D-028 环境套件/HDRI 永久取消** | 1–2 周 | 🚧 进行中：D-015～D-027 已落地；D-028 后当前 15/15 PASS、8699 断言、arch_layers 497；自动售货机已接入 Vending Machine（D-027 接入；D-028 位置 (-5.269635,0,10.200746)、正面朝 -Z/背靠飞船、碰撞与商店逻辑不变）；环境套件/HDRI/新美术导入永久取消；普通南瓜、Astronaut、Spaceship、FirstAidKit、FertilizerBag、Mushrooms/Gem/GemGreen/Jewel、Vending Machine 已接入 |
-| M4 场景 Art Pass | 用户亲手用现有灰盒物块定稿 Level01 最终布局；环境套件/HDRI 永久取消 | 3–5 天 | ✅ **布局定稿（D-028）**：删 CoverA–F、只留 CoverG、BossPlot (4.8138185,0,0)、ShopTerminal (-5.269635,0,10.200746) 且背面朝飞船/正面 -Z、补回 plot_id="boss"；环境套件/HDRI 与新美术导入永久取消、只保留现有灰盒物块与已接入 Prop；无环境 Art Pass |
-| M5 体验打磨 | 动画 / VFX / 音频接入、武器手感、菜单 / Credits；**D-021 阿豆 / D-023 气泡对话 / D-024 HUD 优化 / D-025 物品栏与交付重构 / D-026 霸主核心通关与全物品手持 / D-027 自动售货机外观 / D-028 最终布局与朝向** | 3–5 天 | 🚧 渐进中：D-021 阿豆、D-023 2D 气泡/解锁、D-025 5 格物品栏与 F 直接交付、D-026 霸主核心直接结算与 15 项第一人称手持、D-027 自动售货机外观、**D-028 最终布局/朝向 180°/环境套件永久取消**已落地；NPC 动画待定；自动保留按钮以后再加；其余打磨、MainMenu/PauseMenu、Credits 未开始 |
+| M3 资产量产 | 工具 / 作物 / 怪物 / 霸主南瓜 / 已接入 Prop / UI 成套资产 + 登记；**含 D-015 / D-019 玩法改版、D-021 阿豆、D-022 物品栏/交付、D-023 气泡/解锁、D-024 HUD、D-025 5 格物品栏、D-026 四件新素材 + 霸主核心 + 全物品手持、D-027 自动售货机外观、D-028 最终布局；D-029 环境套件/HDRI 永久取消、M4 缩减关闭** | 1–2 周 | 🚧 进行中：D-015～D-028 已落地；D-029 后当前 15/15 PASS、8993 断言、arch_layers 675；D-027 自动售货机 + D-028 最终布局/朝向 180°/plot_id 保留；环境套件/HDRI/新美术导入永久取消；D-029 无新素材；普通南瓜、Astronaut、Spaceship、FirstAidKit、FertilizerBag、Mushrooms/Gem/GemGreen/Jewel、Vending Machine 已接入 |
+| M4 场景 Art Pass | 用户亲手用现有灰盒物块定稿 Level01 最终布局；光照/雾/后处理与美术 Art Pass 按 D-029 缩减范围关闭 | 3–5 天 | ✅ **按缩减范围关闭（D-029）**：D-028 布局定稿保留（删 CoverA–F、只留 CoverG、BossPlot (4.8138185,0,0)、ShopTerminal (-5.269635,0,10.200746) 背靠飞船/正面 -Z、补 plot_id="boss"）；**光照/雾/后处理跳过（不做）**；环境套件/HDRI/新美术导入永久取消、只用现有灰盒物块与已接入 Prop；无环境 Art Pass |
+| M5 体验打磨 | 游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单/音频总线）+ 动画 / VFX / 音频素材接入、武器手感、菜单 / Credits | 3–5 天 | 🚧 渐进中：D-021 阿豆、D-023 2D 气泡/解锁、D-025 5 格物品栏与 F 直接交付、D-026 霸主核心直接结算与 15 项第一人称手持、D-027 自动售货机外观、D-028 最终布局、**D-029 游戏外壳/音频总线/M4 缩减关闭**已完成；正式音乐/音效素材未接入（Music 留空）、NPC 动画待定、自动保留按钮以后再加；其余打磨、M6 包装未开始 |
 | M6 作品集包装 | 构建 zip、README、GIF / 截图、Release | 2–3 天 | ⏳ 未开始 |
 
 ## 3. M0 基建（已完成）
@@ -84,7 +84,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `m5_run_flow_test` | 20 | PASS |
 | **合计** | **178** | **10/10 PASS，0 FAIL** |
 
-**当前状态（2026-12-15，D-028 后）**：M2 已完成并冻结风格；M3/M5 进行中——D-015 玩法改版、D-017 武器调参、D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向修正、D-021 阿豆、D-023 气泡/解锁、D-024 HUD 优化、D-025 5 格物品栏、D-026 四件新素材+霸主核心通关+全物品手持、D-027 自动售货机外观、**D-028 用户亲手定稿 Level01 最终布局（删 CoverA–F、留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机 180°）+ 永久取消环境套件/HDRI/新美术素材导入**均已完成并回归全绿（**15/15 PASS、断言 8699**；分项见 [TECH_SPEC.md](TECH_SPEC.md) §8）；下一步：用户试玩 D-028、用户自行处理 GitHub 推送 → M5/发布准备。
+**当前状态（2026-12-15，D-029 后）**：M2 已完成并冻结风格；M3/M5 进行中——D-015 玩法改版、D-017 武器调参、D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向修正、D-021 阿豆、D-023 气泡/解锁、D-024 HUD 优化、D-025 5 格物品栏、D-026 四件新素材+霸主核心通关+全物品手持、D-027 自动售货机外观、D-028 最终布局、**D-029 游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单/音频总线）+ M4 缩减关闭（光照/雾/后处理跳过）**均已完成并回归全绿（**15/15 PASS、断言 8993**；分项见 [TECH_SPEC.md](TECH_SPEC.md) §8）；下一步：用户试玩 D-029、用户自行处理 GitHub 推送 → 正式音频素材/M5 后续/M6。
 
 ## 5. M1 移植映射表（与 BOOTSTRAP §3.1 对应）
 
@@ -117,9 +117,9 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
   [`docs/ARCH_LAYERS.md`](ARCH_LAYERS.md)）；产出 `docs/ART_BIBLE.md`、
   `docs/ART_PIPELINE.md` 与灰盒 vs 美术对比截图；本阶段结束前**冻结风格**。
   下载清单、到货状态与候选来源见 [`docs/ASSET_LIST.md`](ASSET_LIST.md)（用户浏览器下载 → `Assets/_inbox/<pack名>/` + `SOURCE.txt`）。
-- **M3**：玩家 4 工具 viewmodel、胡萝卜 / 南瓜双作物 + 套种混种体、萝卜怪 / 强化萝卜怪、害虫、霸主南瓜、地块 / 道具、UI 美术；逐类截图 + 60 FPS 预算内。**D-019 已落地**；**D-021 已落地**；**D-023 已落地**（气泡 4 阶段 5 组、种子解锁；旧通关流程由 D-026 更新，历史标注）；**D-025 已落地**（5 格物品栏、商店 9 项、左键使用、E 拾取/收获物品化、Q 丢弃、F 金币交付、HUD 5 格 + ItemInfo + 操作行、医疗包/肥料）；**D-026 已落地**（四件新素材、boss_core 第 15 项、BossPlot 掉核、ViewModel 15 项手持、ItemIcon3D 15 配置、ItemPickup 15 项全 GLB）；**D-027 已落地**（自动售货机接入 Vending Machine，原碰撞/商店面板/9 项商品不变，缺失回退黄盒，CC-BY 3.0 署名）；**D-028 已落地**（最终 Level01 布局：删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机 180°；环境套件/HDRI 永久取消）；测试 15/15、断言 8699；普通南瓜（Quaternius）、Astronaut、Spaceship、FirstAidKit、FertilizerBag、Mushrooms/Gem/GemGreen/Jewel、Vending Machine 已接入。
-- **M4**：用户已亲手用现有灰盒物块定稿最终布局（D-028）；删 CoverA–F、只留 CoverG、BossPlot (4.8138185,0,0)、ShopTerminal (-5.269635,0,10.200746) 且背靠飞船/正面 -Z、补回 plot_id="boss"；环境套件/HDRI/新美术导入**永久取消（D-028）**，只保留现有灰盒物块与已接入 Prop；AI 只负责 `check` + 15 测试回归 + 截图；D-021 的 GuideNPC/CrashedShip 最终摆位 (-1.8,0,11.9)/(-5.8,0,13)；不再有环境 Art Pass。
-- **M5**：动画 / VFX / 音频全接入、武器手感（克制）、菜单 / 暂停 / 设置 / 操作说明 / Credits；D-021 阿豆 / D-023 气泡 / D-024 HUD / D-025 5 格物品栏与 F 交付 / D-026 霸主核心与全物品手持 / D-027 自动售货机外观 / D-028 最终布局与朝向已落地（台词按 D-023/D-025 定稿；NPC 动画待定；自动保留按钮以后再加；基础操作行已随 D-024 完成并在 D-025 更新文案，Q5 关闭）；试玩三问 + 60 FPS + 0 错误。MainMenu/PauseMenu 未做；HUD 目标线不做。
+- **M3**：玩家 4 工具 viewmodel、胡萝卜 / 南瓜双作物 + 套种混种体、萝卜怪 / 强化萝卜怪、害虫、霸主南瓜、地块 / 道具、UI 美术；逐类截图 + 60 FPS 预算内。**D-019 已落地**；**D-021 已落地**；**D-023 已落地**（气泡 4 阶段 5 组、种子解锁；旧通关流程由 D-026 更新，历史标注）；**D-025 已落地**；**D-026 已落地**；**D-027 已落地**；**D-028 已落地**（最终 Level01 布局/售货机 180°/永久取消环境套件）；**D-029 已落地**（游戏外壳/音频总线/无新素材、M4 缩减关闭）；测试 15/15、断言 8993；普通南瓜（Quaternius）、Astronaut、Spaceship、FirstAidKit、FertilizerBag、Mushrooms/Gem/GemGreen/Jewel、Vending Machine 已接入。
+- **M4**：用户已亲手用现有灰盒物块定稿最终布局（D-028）；删 CoverA–F、只留 CoverG、BossPlot (4.8138185,0,0)、ShopTerminal (-5.269635,0,10.200746) 且背靠飞船/正面 -Z、补回 plot_id="boss"；**按缩减范围关闭（D-029）：光照/雾/后处理跳过（不是完成）**；环境套件/HDRI/新美术素材导入永久取消，只保留现有灰盒物块与已接入 Prop；D-021 的 GuideNPC/CrashedShip 最终摆位 (-1.8,0,11.9)/(-5.8,0,13)；不再有环境 Art Pass。
+- **M5**：动画 / VFX / 音频全接入、武器手感（克制）、菜单 / 暂停 / 设置 / 操作说明 / Credits；**D-029 游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单/音频总线）已落地**；D-021 阿豆 / D-023 气泡 / D-024 HUD / D-025 5 格物品栏与 F 交付 / D-026 霸主核心与全物品手持 / D-027 自动售货机外观 / D-028 最终布局与朝向已落地（台词按 D-023/D-025 定稿；正式音乐/音效素材未接入、Music 留空；NPC 动画待定；自动保留按钮以后再加；基础操作行已随 D-024 完成并在 D-025 更新文案，Q5 关闭）；试玩三问 + 60 FPS + 0 错误。HUD 目标线不做。
 - **M6**：`SowMelons-win64-v1.0.0-demo.zip` 干净机器解压即玩；README / CREDITS 完整；
   30–60 秒 GIF + 4–6 张截图；GitHub Release（或 itch.io）。
 
@@ -176,13 +176,21 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 - **截图**：2 张已落盘 `docs/images/`：`m3_d027_shop_terminal.png`（1920×1080）、`m3_d027_shop_terminal_1280.png`（1280×720）；旧截图不重拍；命令见 TECH_SPEC §10/HANDOFF。
 - **已完成收尾（Lead）**：D-027 提交 e00f16e（feat）、b34868e（test）、7bd12f8（docs）；D-025/D-026 提交与 D-027 提交均未从本环境推送，用户自行处理 GitHub 认证/推送（不 force push）。
 
-### 6.6 D-028 验收摘要（2026-12-15，当前）
+### 6.6 D-028 验收摘要（2026-12-15，历史标注；布局结论仍有效，测试/探针基线由 D-029 更新）
 
 - **D-028 摘要**：用户亲手定稿 Level01 最终布局——删 CoverA–F、只留 CoverG (-3,0.3,11)、BossPlot (4.8138185,0,0) 并补回场景 `plot_id="boss"`、ShopTerminal (-5.269635,0,10.200746)、其余节点不动；`ShopTerminal.gd` `MODEL_YAW_DEGREES=180`（背靠飞船、正面朝 -Z，与玩家初始朝向一致）；环境套件/HDRI/新美术素材导入永久取消（不是暂缓），只用现有灰盒物块与已接入 Prop，`LevelArtRoot.tscn` 保留但不实例化；`project.godot` 编辑器格式重排已还原、不提交；`Level01.tscn` 保留编辑器 uid/unique_id。
 - **测试与断言**：15/15 PASS、断言总数 **8699**、0 FAIL（m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=128、m5_tutorial=1780、m5_inventory=1927、m5_hud=2476、arch_layers=497）；`check` PASS（0 project errors、1 条证书噪声）；D-027 的 8692、D-026 的 8654 仅历史。
 - **真实窗口验收**：探针 `Tests/_tmp/d028_layout_probe`（不入 git）：**1280×720 与 1920×1080 各 146 checks / 0 failed**（最终坐标/CoverA–F 缺失/CoverG/BossPlot plot_id 源断言、开局蘑菇 3 朵不卡障碍、售货机实际 180°/AABB/碰撞、新位置真实 E 开 9 项面板/ESC、阿豆组 0、新 BossPlot 位置与霸主核心全流程、旧功能回归）；perf avg_fps 300.0 / Engine fps 102–136 / draw_calls 113–115 / primitives 5034 / 活动粒子 0；5 图标 5 SubViewport 全 `UPDATE_ONCE`；日志仅证书白名单噪声、0 SCRIPT ERROR。
 - **截图**：4 张已落盘 `docs/images/`：`m4_d028_layout_overview.png`、`m4_d028_spawn_view.png`、`m4_d028_shop_front.png`、`m4_d028_boss_arena.png`；旧 `m3_d027_*` 等保留历史、不重拍；命令见 TECH_SPEC §10/HANDOFF。
-- **已完成收尾（Lead）**：D-027 提交 `e00f16e`/`b34868e`/`7bd12f8`；D-028 提交 `7025af0`（feat）、`bec0ca4`（test）、docs 交接收尾（本文件所在提交）；`project.godot` 不提交；D-025/D-026/D-027/D-028 均在本地未推送，由用户处理 GitHub（不 force push）。下一步决策编号 **D-029**。
+- **已完成收尾（Lead）**：D-027 提交 `e00f16e`/`b34868e`/`7bd12f8`；D-028 提交 `7025af0`（feat）、`bec0ca4`（test）、`f6cee95`（docs）；`project.godot` 不提交；D-025/D-026/D-027/D-028 均在本地未推送，由用户处理 GitHub（不 force push）。
+
+### 6.7 D-029 验收摘要（2026-12-15，当前）
+
+- **D-029 摘要**：M5 游戏外壳——MainMenu 为项目主场景（layer 40/`main_menu` 组；开始游戏→`RunState.reset_run()`→取消暂停→Level01）；`PauseMenu` 作为 Level01 根实例（layer 40/`pause_menu` 组/ALWAYS/初始隐藏）；共享 Settings/Controls/Credits 面板默认隐藏、暂停中可交互；GameSettings（`user://settings.cfg`；三路音量+全屏；API、clamp、headless 安全）与 `default_bus_layout.tres`（Master/Music/SFX；Sfx 走 SFX；Music 留空）；PlayerController 临时 ESC 鼠标切换分支删除；DevTools `--keep-menu`/`--open-menu` 与主菜单等待；制作名单显示 CREDITS.md 18 条逐字；无新素材/字体；`project.godot` 只改主场景与 autoload；M4 按缩减范围关闭（光照/雾/后处理跳过，环境套件/HDRI 永久取消）；Level01 其它节点/坐标/D-028 布局不变。
+- **测试与断言**：15/15 PASS、断言总数 **8993**、0 FAIL（m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=220、m5_tutorial=1802、m5_inventory=1927、m5_hud=2478、arch_layers=675）；`check` PASS（0 project errors、1 条证书噪声）；D-028 8699、D-027 8692、D-026 8654 仅历史。
+- **真实窗口验收**：`Tests/_tmp/d029_menu_probe`（不入 git，持久根驱动 + 真实键鼠）1280×720 / 1920×1080 各 **89 checks / 0 failed**；覆盖 MainMenu 标题/按钮/真实点击开始→Level01 可移动、ESC 暂停/继续、设置三路滑条/AudioServer/GameSettings 一致、全屏开/关恢复、恢复默认、操作说明 12 行、制作名单 18 条、子面板/ShopPanel/失败面板 ESC 优先级、R 重开、暂停→返回主菜单、5 图标 `UPDATE_ONCE`；日志仅证书白名单噪声、0 SCRIPT ERROR；perf：1280 avg_fps 322.6 / Engine fps 107 / draw_calls 130 / primitives 23506；1920 avg_fps 326.1 / Engine fps 115 / draw_calls 130 / primitives 24082；活动粒子 0。旧 D-028 探针各 146 checks 作为布局基线保留。
+- **截图**：5 张已落盘 `docs/images/`：`m5_d029_main_menu.png`、`m5_d029_pause_menu.png`、`m5_d029_settings.png`、`m5_d029_controls.png`、`m5_d029_credits.png`；旧 `m4_d028_*` 等保留历史、不重拍；命令见 TECH_SPEC §10/HANDOFF。
+- **已完成收尾（Lead）**：D-029 提交 `27ca304`（feat）、`ede2930`（test）、docs 交接收尾（本文件所在提交）；`project.godot` 仅必需改动；未新增/提交任何素材、探针或日志；D-025~D-028 与 D-029 均在本地未推送，由用户处理 GitHub（不 force push）；**下一步决策编号 D-030**。
 
 ## 7. 风险与对策（摘要）
 
@@ -191,19 +199,20 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 | 公共素材风格不统一（最致命） | M2 只选 1 套主风格 + 统一色板 / 光照；不为单件素材破坏风格，宁可换件 |
 | 没有 FPS 手臂 / 作物 4 阶段 / BOSS 模型 | 默认枪-only viewmodel；缩放 / 换材质 / 节点组合出阶段；BOSS 用大型怪物 + 程序化动作 |
 | 引擎被 Steam 自动升级 | 工程内固定 4.8 便携版 + 每次运行版本校验（D-002） |
-| 移植后数值漂移 / 改版回归 | 15 个测试 + `arch_layers_test` 为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-028 后当前 15/15 PASS、断言 8699；M3 / M4 每次回归 |
+| 移植后数值漂移 / 改版回归 | 15 个测试 + `arch_layers_test` 为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-029 后当前 15/15 PASS、断言 8993；M3 / M4 / M5 每次回归 |
 | 气泡自动首显挡住自动化 / 镜头遮挡 | headless（check/测试）与 `--shot` 默认跳过；`--tutorial`/`-Tutorial` 强制（逻辑首显）；拍气泡截图加 `-Yaw 58` 面向阿豆；D-026 组 4 交付前 E 只轮播最后一句、不结算，结算用 `-GrantItems "boss_core" -GuideGroup 4 -DeliverItem -Yaw 58`；`m5_tutorial_test` 覆盖自动首显等规则；镜头遮挡只投影隐藏 / 背对 E 不跳句列入真实窗口验收 |
 | 霸主核心通关 / 新素材 / 全物品手持（D-026） | `m5_tutorial_test` 全流程（掉核/无结算/新 toast/满格/交付前 E/缺失面板/F 立即结算/不折金币/ESC 后 E/未看最后一句/`--guide-group=4` 不结算）；`m5_inventory_test` 15 项与 boss_core 拾取/满格/丢弃/提示/缺面板；`m5_hud_test` 15 配置/新模型图标/5 视口/新 toast 单行；`arch_layers_test` ViewModel 15 配置实切、Mushroom/CorePickup/ItemPickup/GuideNPC/BossPlot 契约；`m4_*` 掉核与新 toast；真实窗口探针 121 checks / 0 failed（真实键鼠全流程 + 世界蘑菇/核心/掉落物截图） |
-| 自动售货机 Vending Machine 外观（D-027 接入；D-028 位置/朝向更新） | `arch_layers_test` ShopTerminal 契约当前 497 断言（D-027 +38 至 496；D-028 增实际 180° 朝向）：Interactable/组/提示逐字、旧 Mesh/BoxMesh 移除、Body/Shape 尺寸/位置/阻挡保留、模型路径/常量/存在性、至少 2 网格、AABB 高度≈2.0m/贴地/居中、缺失注入→FallbackBox/无碰撞/重建恢复、interact 仍开 shop_panel；D-028 位置 (-5.269635,0,10.200746)、`MODEL_YAW_DEGREES=180`（背靠飞船、正面 -Z）、AABB 1.353×0.677m；`d028_layout_probe` 各 146 checks/0 failed（新位置真实 E 开 9 项面板/ESC）；VendingMachine 许可登记 CC-BY 3.0 |
-| D-028 最终布局 / 售货机朝向 / 环境套件永久取消 | `arch_layers_test` 497 断言（MODEL_YAW_DEGREES=180、模型内容实际 180°、AABB 1.353×0.677m、Body/Shape 不变）；`m5_tutorial_test` 1780 断言（9 处最终坐标、Plot02–04、BossPlot plot_id 源断言、CoverG 存在、CoverA–F 缺失）；`d028_layout_probe` 各 146 checks/0 failed（真实窗口）；`project.godot` 不提交；`LevelArtRoot.tscn` 不实例化；环境套件/HDRI/新美术导入永久取消；CREDITS 不变 |
+| 自动售货机 Vending Machine 外观（D-027 接入；D-028 位置/朝向更新） | `arch_layers_test` 当前 675 断言（含 ShopTerminal 与 D-029 外壳契约；ShopTerminal 专项 +38 后 D-028 增实际 180° 朝向）：Interactable/组/提示逐字、旧 Mesh/BoxMesh 移除、Body/Shape 尺寸/位置/阻挡保留、模型路径/常量/存在性、AABB 高度≈2.0m/贴地/居中、缺失注入→FallbackBox/无碰撞/重建恢复、interact 仍开 shop_panel；D-028 位置 (-5.269635,0,10.200746)、`MODEL_YAW_DEGREES=180`（背靠飞船、正面 -Z）、AABB 1.353×0.677m；`d028_layout_probe` 各 146 checks/0 failed（新位置真实 E 开 9 项面板/ESC，仍为布局基线）；VendingMachine 许可登记 CC-BY 3.0 |
+| D-028 最终布局 / 售货机朝向 / 环境套件永久取消（历史标注；布局结论仍有效） | D-028 当时 `arch_layers_test` 497、`m5_tutorial_test` 1780（9 处最终坐标、Plot02–04、BossPlot plot_id 源断言、CoverG 存在、CoverA–F 缺失）、`d028_layout_probe` 各 146 checks/0 failed；D-029 后总断言 8993（arch 675、tutorial 1802）；`LevelArtRoot.tscn` 不实例化；环境套件/HDRI/新美术导入永久取消；`project.godot` 编辑器噪声不提交 |
+| D-029 游戏外壳 / ESC 优先级 / 音频总线 / 设置 | `arch_layers_test` 675 断言（MainMenu/PauseMenu/共享面板/layer/组/ALWAYS、GameSettings API/默认/clamp/保存/清理、Master/Music/SFX 与 Sfx 池、CREDITS 18 条、DevTools/dev.ps1、PlayerController 去 ESC 临时分支）；`m5_run_flow_test` 220 断言（PauseMenu open/close/暂停拒绝/ESC 优先级、MainMenu 子面板、Settings 滑条/全屏/恢复默认、Controls/Credits、清理）；真实窗口探针各 89 checks/0 failed（真实键鼠、全屏开/关恢复、返回主菜单、R 重开、性能）；无新音频/美术素材；settings.cfg 只在测试/探针清理，正式音乐/音效仍待用户提供 |
 | 5 格物品栏 / 商店 9 项 / F 金币交付（D-025，D-026 延续） | 单测与真实窗口双覆盖：`m5_inventory_test` 覆盖初始 5 空/选格/自动选槽/不堆叠/信号、商店 9 项与购买规则、三类 E 拾取、收获物品化、左键全规则、Q 丢弃与 ItemPickup、F 金币交付、旧 API 清理；`m5_hud_test` 覆盖 HUD 5 格/ItemInfo/Controls/暂停中购买；`m5_tutorial_test` 覆盖 F 金币交付与组 0→1 信号；真实窗口探针 121 checks / 0 failed（D-026） |
 | 物品栏满格 / 核心消耗 / 自动选槽回归（D-025/D-026） | 满格：E 拾取（含 boss_core）/收获/非步枪购买拒绝且实体/作物/金币不变；步枪购买即使原 5 格全满也可买；自动选槽：选中槽被使用/丢弃/交付/消耗变空 → 从该槽起 +1 循环找最近非空槽，全空停留原槽；boss_core 被 F 交付后自动选下一非空槽；`m5_inventory_test` / `m3_economy_test` / `m4_ritual_test` / `m5_tutorial_test` 覆盖 |
 | 阶段/解锁/通关流程回归（D-023/D-025/D-026） | `guide_met` 首次 E 置位、`guide_auto_shown` 不重置；组 0→1 仅由 `RunState.mushroom_delivered()` 触发；卖核心不清解锁/阶段；D-026 击败不弹结算但生成 1 个 boss_core 掉落+新 toast，交付前 E 不结算，F 交付立即 `ResultPanel.open`（boss_result_shown、! 熄灭、组 4 已读、不折金币），ESC 后 E 重看/重开；`--guide-group=4` 不生成核心、E 不再结算；`reset_run` 重置规则；`m5_tutorial_test` / `m5_run_flow_test` / `m4_*` 覆盖 |
-| 旧称/旧设定/旧文档残留（D-023/D-024/D-025/D-026/D-027/D-028） | 现行文档与玩家可见文本统一 **基础核心 / 强化核心 / 霸主核心 / 自动售货机 / 喷壶 / 物品栏**；现行文档不再描述旧物品栏、旧交付面板、旧 HUD、旧键位、旧 API、旧 14 项、3 项 Fallback、ViewModel 仅工具、旧阶段 4 结算与旧击败 toast、旧 Level01 坐标/售货机 -63.4°；旧称只留在 DECISIONS 旧条目与带 `D-025`/`D-026`/`D-027`/`D-028`/`历史标注` 的取代关系段；`m5_tutorial_test` 逐行扫描 9 份现行文档与生产脚本；`m5_hud_test` 扫描 HUD/ItemIcon3D/ShopPanel 无旧标识符/旧文案 |
+| 旧称/旧设定/旧文档残留（D-023/D-024/D-025/D-026/D-027/D-028/D-029） | 现行文档与玩家可见文本统一 **基础核心 / 强化核心 / 霸主核心 / 自动售货机 / 喷壶 / 物品栏**；现行文档不再描述旧物品栏、旧交付面板、旧 HUD、旧键位、旧 API、旧 14 项、3 项 Fallback、ViewModel 仅工具、旧阶段 4 结算与旧击败 toast、旧 Level01 坐标/售货机 -63.4°、旧“MainMenu/PauseMenu 未做/待 M5”“M4 未开始”口径；旧称只留在 DECISIONS 旧条目与带 `D-025`/`D-026`/`D-027`/`D-028`/`D-029`/`历史标注` 的取代关系段；`m5_tutorial_test` 逐行扫描 9 份现行文档与生产脚本；`m5_hud_test` 扫描 HUD/ItemIcon3D/ShopPanel 无旧标识符/旧文案 |
 | HUD 5 格 / `ItemInfo` / 操作行 / 3D 图标回归（D-025/D-026） | `m5_hud_test` 覆盖 HUD 节点/布局、槽位与角标、`ItemIcon3D` 15 配置（全部模型路径、四个新模型、fallback 符号仅缺失 override 显示、5 视口上限、一次性 UPDATE_ONCE）、只读 API、暂停中购买即时刷新、新击败 toast 单行宽高、旧 HUD 清理；`arch_layers_test` 守 ViewModel 15 配置实切与 HUD boss_core 图标接线；1920×1080 与 1280×720 实拍自查 |
 | 新素材 AABB 差异极大与许可（D-025/D-026） | D-026：Gem 原始 AABB≈22 万、Jewel≈5.75m、Mushrooms≈0.64m、GemGreen≈0.0056m；Mushroom/CorePickup 世界归一 0.42/0.32(×1.3=0.416)m，ItemPickup 0.38–0.42m，ViewModel normalize 0.10–0.19；四件均未修改模型、仅缩放/朝向；Gem/Jewel/Mushrooms 为 CC-BY 3.0 必须署名、GemGreen（Quaternius，SOURCE 无 [CC-BY]）为 CC0 礼节署名；`Vending Machine` 原为未接入候选；**D-027 已接入并登记 CREDITS/必须署名（J-Toastie，CC-BY 3.0）** |
-| 真实窗口/CLI 验收（D-026/D-027/D-028） | D-028 探针 `Tests/_tmp/d028_layout_probe`（不入 git）1280×720 / 1920×1080 各 **146 checks / 0 failed**；perf avg_fps 300.0 / Engine fps 102–136、draw calls 113–115、primitives 5034、活动粒子 0；5 图标 5 SubViewport 全 `UPDATE_ONCE`；日志仅证书白名单噪声、0 SCRIPT ERROR；用户实机试玩待办。历史标注：D-027 探针 29 checks/0 failed、D-026 探针 121 checks/0 failed、D-025 为 114 checks/0 failed |
-| 范围/数值被擅自改动 | 设计变更须用户明确授权并记入 DECISIONS（D-015/D-017/D-018/D-019/D-025/D-026/D-027/D-028 先例）；标题/工程名/目录名不改；D-025 只改库存/交付/HUD/素材，D-026 只改四件新素材/霸主核心通关/手持/图标/DevTools 调试语义，D-027 只改 ShopTerminal 外观/模型加载/许可，D-028 只改用户亲手定稿的布局/售货机朝向/plot_id 并永久取消环境套件，未改价格、生长/品质/血量/伤害/评级/商店规则等数值；D-019 肥料数值仍为待试玩调参项 |
+| 真实窗口/CLI 验收（D-026/D-027/D-028/D-029） | D-029 探针 `Tests/_tmp/d029_menu_probe`（不入 git）1280×720 / 1920×1080 各 **89 checks / 0 failed**（真实键鼠菜单/设置/音频/ESC/R/返回主菜单/性能）；日志仅证书白名单噪声、0 SCRIPT ERROR；旧 D-028 探针各 146 checks（布局基线）、D-027 29、D-026 121、D-025 114 checks/0 failed 均保留历史；`--shot` 旧 D-026/D-028 无 -Scene 命令仍自动进 Level01；用户实机试玩待办 |
+| 范围/数值被擅自改动 | 设计变更须用户明确授权并记入 DECISIONS（D-015/D-017/D-018/D-019/D-025/D-026/D-027/D-028/D-029 先例）；标题/工程名/目录名不改；D-025 只改库存/交付/HUD/素材，D-026 只改新素材/霸主核心通关/手持/图标/DevTools，D-027 只改 ShopTerminal 外观/模型/许可，D-028 只改用户布局/售货机朝向/plot_id 并永久取消环境套件，D-029 只加游戏外壳/音频总线/设置、关闭 M4 缩减范围，均未改价格、生长/品质/血量/伤害/评级/商店规则等数值；D-019 肥料数值仍为待试玩调参项 |
 | 素材许可踩坑 | 只收 CC0 / CC-BY，逐文件登记，原包留档 `Assets/_inbox/`（二进制不入 git，见 D-003） |
 
 ## 8. 汇报与提交节奏
@@ -211,9 +220,9 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 每个里程碑：`check` PASS → 截图 → commit（`feat(m1): ...` / `art(m3): ...` / `fix(...)`）→ 中文四问汇报
 （做了什么 / 现在能否玩 / 下一步 / 需要用户做什么）。玩法或范围变更必须先问用户。
 
-**下一步（2026-12-15，D-028 后）**：
-1. 用户实机试玩 D-028（`dev.ps1 run`）：最终 Level01 布局（只留 CoverG、四田、BossPlot/售货机新位置）、售货机正面 -Z/背靠飞船朝向、开阔 Boss 场；同轮可确认 D-027 自动售货机模型、D-026 霸主核心全流程/四件新素材/15 项手持、D-025 5 格物品栏/自动售货机 9 项、D-023 气泡/解锁、D-019 数值。
-2. D-028 验收记录已收尾：最终断言数（8699；分项见 [TECH_SPEC.md](TECH_SPEC.md) §8；m5_tutorial 1780、arch_layers 497）、探针 146 checks/0 failed（1280×720 与 1920×1080）、4 张 `m4_d028_*` 截图、D-027 与 D-028 提交哈希已记录；D-025 `26d9f89`、D-026、D-027、D-028 均在本地，GitHub 推送待用户自行处理（不 force push）。
-3. M4 布局已由用户亲手定稿（D-028）；环境套件/HDRI/新美术导入**永久取消**，不再有环境 Art Pass。后续 M5 其余打磨（NPC 动画、音频/菜单/Credits 等）→ M6 包装与 Release。
-4. 素材：环境套件/HDRI/新美术导入永久取消（D-028）；可选害虫低模/替换等新增美术也不再导入；`Vending Machine` 已由 D-027 接入并登记；D-019 肥料（10 金 / +15）仍是待调参项；D-026 图标/手持与 D-028 自动售货机朝向参数按需微调（朝向当前锁定 180°，不回改 -63.4）。
-5. 下一步决策编号 **D-029**；D-028 收尾后不要擅自重摆布局或开工 M5/M6 大改，先等用户试玩反馈与任务。
+**下一步（2026-12-15，D-029 后）**：
+1. 用户实机试玩 D-029（`dev.ps1 run`）：MainMenu→开始游戏→Level01、ESC 暂停/继续、设置（三路音量/全屏/恢复默认）、操作说明、制作名单、返回主菜单/退出；同轮复核 D-028 布局/售货机朝向、D-026/D-025/D-023/D-019 玩法与占位 SFX。
+2. D-029 验收记录已收尾：最终断言数（8993；分项见 [TECH_SPEC.md](TECH_SPEC.md) §8；m5_run_flow 220、m5_tutorial 1802、m5_hud 2478、arch_layers 675）、探针 89 checks/0 failed（1280×720 与 1920×1080）、5 张 `m5_d029_*` 截图、D-027/D-028/D-029 提交哈希已记录；D-025 `26d9f89`、D-026、D-027、D-028、D-029 均在本地，GitHub 推送待用户自行处理（不 force push）。
+3. **M4 已按缩减范围关闭（D-029）**：D-028 布局保留；光照/雾/后处理跳过（不做）；环境套件/HDRI 永久取消，不再有环境 Art Pass。后续 M5：正式音乐/音效素材（待用户提供并登记）、NPC 动画等；M6 包装与 Release 仍待做。
+4. 素材：环境套件/HDRI/新美术导入永久取消（D-028）；`Vending Machine` 已由 D-027 接入并登记；D-029 无新素材；正式音乐/音效素材未接入（Music 留空），由用户后续提供；D-019 肥料（10 金 / +15）仍是待调参项；D-026 图标/手持与 D-028 售货机朝向参数按需微调（朝向当前锁定 180°，不回改 -63.4）。
+5. 下一步决策编号 **D-030**；D-029 收尾后不要擅自重摆布局或开工 M5/M6 大改，先等用户试玩反馈与任务。

@@ -713,3 +713,50 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 - **未变**：D-019/D-025/D-026/D-027 玩法、数值、15 item_id、霸主核心流程、商店 9 项、HUD、碰撞语义、交互距离、键位、提示、素材与许可（CREDITS 不变）；无新素材；15 个测试文件不增删。
 - **注意**：`BossPlot.gd` 未导出 `plot_id`，该场景覆盖值当前无运行时消费者；按用户要求仅补回场景值并做 Level01.tscn 源断言，不改脚本。`Scenes/World/LevelArtRoot.tscn` 保留但未使用/未实例化；环境套件与 HDRI 永久取消，`_inbox` 不再导入新美术素材。
 - **待办**：用户实机检查最终布局与售货机朝向；D-029 待用户任务；GitHub 推送由用户自行处理（不 force push、不改写历史）。**下一步决策编号 D-029**。
+
+## D-029 游戏外壳：MainMenu / PauseMenu / 设置 / 操作说明 / 制作名单 + 音频总线（用户拍板，2026-12-15）
+
+> 关联：D-009 主场景布局 / D-019 数值 / D-025 HUD 与 5 格物品栏 / D-026 霸主核心通关 / D-027 自动售货机外观 / D-028 最终布局与环境套件永久取消。本条目只记录 D-029 增量，D-001~D-028 原文、旧审计、旧截图不改。
+
+### 1. 用户拍板（2026-12-15）
+
+1. **M4 关闭（缩减范围）**：布局已由用户在编辑器亲手定稿（D-028）；光照/雾/后处理**跳过/不做**，保留现有 WorldEnvironment/Sun/glow；环境套件/HDRI 仍永久取消，以后也不加。
+2. **M5 第一个任务 = 游戏外壳**：MainMenu、PauseMenu、Settings、操作说明（Controls）、制作名单（Credits）。
+3. **启动流程**：MainMenu 作为项目主场景；保留 `--shot`/开发直进 Level01 的旁路，不破坏现有截图/测试/探针流程。
+4. **本轮只搭音频系统**：`default_bus_layout.tres`（Master/Music/SFX 三条总线）+ 音量设置 + Sfx 走 SFX 总线；**不下载/不接入正式音效或音乐**（占位 SFX 继续用；Music 总线先留空，素材以后由用户提供）。
+5. **设置只做**：Master/Music/SFX 音量滑条、全屏开关、操作说明；鼠标灵敏度/画质/语言/存档等不做。
+6. **决策编号 D-029**；不改 D-019/D-025/D-026/D-027/D-028 玩法数值、15 item_id、霸主核心流程、商店 9 项、HUD 布局/文案、键位（ESC 语义由新外壳接管）、交互距离、Level01 布局；不加新关卡/存档/联机/武器/作物/数值；测试文件仍 15 个。
+7. 已知 D-027 已提交（feat `e00f16e`、test `b34868e`、docs `7bd12f8`）且 D-028 已提交（feat `7025af0`、test `bec0ca4`、docs `f6cee95`），D-029 在其之后另做独立 feat/test/docs 提交。
+
+### 2. 实现
+
+- **启动/主场景**：`project.godot` 的 `run/main_scene` 改为 `res://Scenes/UI/MainMenu.tscn`，`[autoload]` 追加 `GameSettings="*res://Scripts/autoload/GameSettings.gd"`；InputEvent 序列化未重排。正常启动 MainMenu（鼠标可见）；开始游戏 = `RunState.reset_run()` → 取消暂停 → `change_scene_to_file("res://Scenes/World/Level01.tscn")`，由 Player 捕获鼠标。
+- **新增场景/脚本**：`Scenes/UI/MainMenu.tscn`/`Scripts/ui/MainMenu.gd`、`Scenes/UI/PauseMenu.tscn`/`Scripts/ui/PauseMenu.gd`、`Scenes/UI/{SettingsPanel,ControlsPanel,CreditsPanel}.tscn` + 对应脚本、`Scripts/autoload/GameSettings.gd`、工程根 `default_bus_layout.tres`；新增 `.gd.uid` 随脚本入库；无二进制/新素材/新字体。`Level01.tscn` 根下只追加 `PauseMenu` 实例（ext_resource），D-028 锁定的坐标/几何/其它节点不动。
+- **MainMenu**：CanvasLayer layer 40、`main_menu` 组；Root/Title 逐字 `Sow Melons, Reap Beans!`；按钮 `开始游戏`/`设置`/`操作说明`/`制作名单`/`退出游戏`；三个共享子面板默认隐藏并位于 Root 最后，打开时盖住菜单内容（菜单标题/按钮隐藏）；子面板不暂停/不改鼠标；主菜单根 ESC 不做任何事；ESC 仅在子面板可见时关闭并 `set_input_as_handled`。
+- **PauseMenu**：CanvasLayer layer 40、`pause_menu` 组、`process_mode=ALWAYS`、初始隐藏；Root/Title `已暂停`、Hint `按 ESC 继续`；按钮 `继续游戏`/`设置`/`操作说明`/`制作名单`/`返回主菜单`/`退出游戏`；三个共享子面板实例位于 Root 下。`open()` 在已可见/树已暂停/有可见的 `shop_panel` 或 `result_panel` 时拒绝；成功时关闭子面板、显示菜单内容、暂停、鼠标可见。`close()` 关闭子面板、隐藏、取消暂停、鼠标捕获。`return_to_main_menu()` 关闭子面板、隐藏、取消暂停、鼠标可见、`RunState.reset_run()`、切回 MainMenu；`quit_game()` 退出。子面板在暂停树中因 process_mode 继承 ALWAYS 仍可交互。
+- **ESC 优先级（PauseMenu._unhandled_input）**：① 本菜单可见：子面板可见 → 关闭子面板；否则 `close()`；两种情况都 `set_input_as_handled()`。② 本菜单不可见：`get_tree().paused` 为真 → 直接 return，不处理/不标记（ShopPanel/ResultPanel/失败面板自行处理）；存在可见的 `shop_panel`/`result_panel` → 直接 return；否则 `open()` 并标记。删除 `PlayerController._unhandled_input` 的临时 ESC 鼠标切换分支（注释一并删除），保留鼠标视角；失败面板仍不可 ESC 关闭，通关面板/自动售货机面板 ESC 行为不变。
+- **共享面板**：SettingsPanel/ControlsPanel/CreditsPanel 均为全屏 Control 根、初始隐藏、`mouse_filter=STOP`，不自行暂停/恢复/改鼠标、不处理 ESC（由父菜单统一处理）；名称精确：SettingsPanel（Title、MasterSlider/MasterValue、MusicSlider/MusicValue、SfxSlider/SfxValue、FullscreenToggle、ResetButton、BackButton；滑条 0..100 step 1；标签逐字 `主音量：%d%%`/`音乐音量：%d%%`/`音效音量：%d%%`；`全屏`/`恢复默认`/`返回`）、ControlsPanel（Title、ControlsText、BackButton；12 行操作说明逐字）、CreditsPanel（Title、CreditsText、BackButton；可滚动；CREDITS.md 全部 18 条必须展示署名逐字）。设置面板只调用 GameSettings；HUD 底部操作行保持 D-025 原文。
+- **GameSettings**：默认 Master/Music/SFX=1.0、fullscreen=false；`user://settings.cfg` 保存 `audio/{master,music,sfx}` 与 `display/fullscreen`；`_ready` 读取并应用；缺失/非法值回默认并钳制 0..1；API `get_volume_linear`/`set_volume_linear`/`get_fullscreen`/`set_fullscreen`/`reset_to_defaults`/`load_settings`/`save_settings`；音量立即 `AudioServer.set_bus_volume_db`（0 用 clampf 0.0001 下限，避免 -inf/NaN）；全屏在 headless 只记录偏好、真实窗口才调用 `DisplayServer.window_set_mode`；`reset_to_defaults` 立即应用并存盘。设置文件是配置，不是游戏存档。
+- **音频**：`default_bus_layout.tres` 总线顺序 Master(0)/Music(1)/SFX(2)，Music/SFX send 到 Master，无效果器；`Sfx.gd` 的 6 个池播放器全部 `bus="SFX"`；4 个占位音效/音量/池/未知名警告不变；不新增音频文件、正式素材或音乐播放器。
+- **DevTools/dev.ps1**：新增只读 `is_shot_mode()`/`should_skip_menu()`；解析 `--keep-menu`、`--open-menu=<pause|settings|controls|credits>`（均仅 `--shot` 生效；未知值/无 pause_menu 时 WARNING 跳过；有 pause-menu 时第 8 帧打开 PauseMenu 及子面板）。主菜单等待：`--shot` 且当前场景在 `main_menu` 组且未传 `--keep-menu` 时，不累加 `_frame_count`、不应用开发覆盖、不打印覆盖相关 ERROR；Level01 成为当前场景并 ready 后才应用覆盖并开始计数；`--keep-menu` 保留菜单且不应用开发覆盖、帧计数/截图照常；`-Scene` 探针场景行为保持；`_apply_dev_overrides()` 仍可直接调用。MainMenu 自动旁路把换场景延后到场景树安全时机（修复 `_ready` 中直接 change_scene 的 remove_child busy 错误）。`dev.ps1` 新增 `-KeepMenu`/`-OpenMenu` 与帮助，保持 UTF-8 BOM。
+- **未变**：D-019/D-025/D-026/D-027/D-028 的玩法、数值、15 个 item_id、自动售货机 9 项、霸主核心流程、HUD 布局/操作行、键位（除 ESC 由暂停菜单接管）、交互距离、碰撞、模型/回退、布局/售货机朝向/plot_id；无新关卡/存档/联机/武器/作物/数值；测试文件仍 15 个；环境套件/HDRI 不恢复；`LevelArtRoot.tscn` 不实例化。
+
+### 3. 测试与验收
+
+- **测试文件仍 15 个，不增删**。D-029 新增/适配：
+  - `Tests/arch_layers_test.gd`（497→**675**）：MainMenu/PauseMenu/共享面板场景与类型/layer/组/process_mode/逐字文本、Level01 的 PauseMenu 实例（源断言 + m5_tutorial 实例断言）、CREDITS.md 18 条逐条、音频总线与 Sfx 池全部 SFX、GameSettings autoload/API/默认/clamp/保存/清理、PlayerController 去临时 ESC 分支、DevTools/dev.ps1 新参数、project.godot 主场景/autoload。
+  - `Tests/m5_run_flow_test.gd`（128→**220**）：PauseMenu open/close/已暂停拒绝、真实子面板与 ESC 优先级辅助路径、ShopPanel/ResultPanel 阻挡、MainMenu 打开/关闭共享面板、SettingsPanel 真实滑条/全屏/恢复默认/刷新/保存、Controls 12 行、Credits 打开/关闭、测试清理（暂停/RunState/GameSettings/删除 settings.cfg）。
+  - `Tests/m5_hud_test.gd`（2476→**2478**）：project.godot 主场景 MainMenu 与 GameSettings autoload；HUD 布局/Controls 逐字回归继续通过。
+  - `Tests/m5_tutorial_test.gd`（1780→**1802**）：HISTORY_MARKERS 加 `D-029`；DevTools 新方法/默认/源码守卫；Level01 PauseMenu 实例（隐藏/layer 40/ALWAYS/共享面板）；文档扫描通过。
+  - 其余 11 个测试文件不改断言语义但全量回归；未保留被取代的旧断言。
+- **全量 15 测试**：**15/15 PASS、断言总数 8993、0 FAIL**（m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=111、m4_boss=49、m4_result=68、m5_run_flow=220、m5_tutorial=1802、m5_inventory=1927、m5_hud=2478、arch_layers=675）；`check` PASS（0 project errors、1 条证书白名单噪声）。D-028 的 8699、D-027 的 8692 等仅历史。
+- **真实窗口验收**：探针 `Tests/_tmp/d029_menu_probe`（不入 git，持久根驱动 + 真实鼠标/键盘）：**1280×720：89 checks / 0 failed；1920×1080：89 checks / 0 failed**。覆盖 MainMenu 标题/按钮/真实点击开始→Level01 未暂停/鼠标捕获/真实 W 可移动；真实 ESC 开/关暂停、继续按钮；设置三路真实滑条/AudioServer dB/GameSettings 一致、全屏开/关恢复、恢复默认、操作说明 12 行、制作名单 18 条；子面板/ShopPanel/失败面板 ESC 优先级、R 重开、暂停→返回主菜单；5 HUD 图标/5 SubViewport 全 `UPDATE_ONCE`；日志仅证书白名单噪声、0 SCRIPT ERROR。perf：1280×720 avg_fps 322.6 / Engine fps 107 / draw_calls 130 / primitives 23506；1920×1080 avg_fps 326.1 / Engine fps 115 / draw_calls 130 / primitives 24082；活动粒子 0。
+- **旧命令回归**：不传 `-KeepMenu` 的旧 D-026（`boss_core` 交付结算）与 D-028 截图命令（不带 `-Scene`）仍自动进入 Level01 并生成正确截图；`-KeepMenu` 真实主场景启动显示 MainMenu；`-OpenMenu pause|settings|controls|credits` 均正常打开。
+- **验收截图（5 张，1920×1080，新拍）**：`m5_d029_main_menu.png`、`m5_d029_pause_menu.png`、`m5_d029_settings.png`、`m5_d029_controls.png`、`m5_d029_credits.png`；已落盘 `docs/images/`；旧 `m4_d028_*`、`m3_d027_*` 等不重拍。
+- **提交（本地，默认不推送）**：D-029 `27ca304`（feat(m5)：游戏外壳/音频总线/GameSettings）、`ede2930`（test(m5)）、docs 交接收尾（本条目所在提交）。D-027 `e00f16e`/`b34868e`/`7bd12f8`；D-028 `7025af0`/`bec0ca4`/`f6cee95`。`project.godot` 仅 D-029 必需改动（主场景、GameSettings autoload），InputEvent 序列化未重排；未提交任何探针/日志/未登记二进制。
+
+### 4. 取代关系 / 未变 / 待办
+
+- **取代关系**：此前现行文档中的 “MainMenu/PauseMenu 未做/待 M5”、“M4 未开始”、“光照/雾/后处理待做”等表述由 D-029 取代/更新；M4 按缩减范围关闭（布局仍以 D-028 为准；光照/雾/后处理跳过，不是完成）；环境套件/HDRI 永久取消不变；D-027/D-028 的视觉/布局/朝向/商店状态不变；D-028 布局断言保留。
+- **未变/注意**：无新美术/音频素材、无新字体；`default_bus_layout.tres` 是配置不是素材；正式音乐/音效仍是 M5 后续（待用户下载到 `_inbox` + SOURCE 后再登记/接入）；HUD 操作行、自动售货机 9 项、霸主核心/15 item_id、D-028 布局/碰撞不变；`GameSettings` 文件是配置，**不是存档**；headless 下全屏只记录偏好。
+- **待办**：用户实机试玩游戏外壳与设置；决定是否/何时提供正式音乐/音效素材；GitHub 推送由用户自行处理（不 force push、不改写历史）；**下一步决策编号 D-030**。
