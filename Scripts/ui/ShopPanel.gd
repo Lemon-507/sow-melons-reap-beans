@@ -92,7 +92,10 @@ func get_item_state(item_id: String) -> Dictionary:
 
 
 func _item_text(item_id: String, item: Dictionary) -> String:
-	var text := "%s    %d 金    —  %s" % [item["name"], item["price"], item["desc"]]
+	# D-031：可选 price_text 覆盖默认价格展示；实际价格/购买规则仍由 RunState.buy_item 处理
+	var price_text := str(item.get("price_text", ""))
+	var price_display := price_text if not price_text.is_empty() else "%d 金" % int(item["price"])
+	var text := "%s    %s    —  %s" % [item["name"], price_display, item["desc"]]
 	var hint := get_item_lock_hint(item_id)
 	if not hint.is_empty():
 		text += "    · %s" % hint

@@ -101,15 +101,15 @@ const MUSHROOM_PRICE := 20
 
 ## 自动售货机 9 项商品（顺序固定；D-025：新增草叉/喷壶各 20 金，均始终可买）
 const SHOP_ITEMS := {
-	"pitchfork": {"name": "草叉", "price": 20, "desc": "近战 10 伤害 / 2.2m / 0.6s；选中后按左键使用"},
-	"watering_can": {"name": "喷壶", "price": 20, "desc": "给 2m 内作物浇水；选中后按左键使用"},
-	"carrot_seed": {"name": "胡萝卜种子", "price": 20, "desc": "胡萝卜 ×1；10 秒成熟，5 秒窗口内可早收 45 金，否则变异；选中后按左键种植"},
-	"pumpkin_seed": {"name": "南瓜种子", "price": 30, "desc": "南瓜 ×1；永不异变，成熟按品质收获 60 金起；未成熟时可套种胡萝卜；选中后按左键种植", "lock_hint": "未解锁：获得基础核心后解锁"},
-	"boss_seed": {"name": "霸主种子", "price": 250, "desc": "在霸主南瓜地举行破土仪式（仪式还需 1 个强化核心）；选中后按左键种下", "lock_hint": "未解锁：获得强化核心后解锁"},
-	"pistol": {"name": "手枪", "price": 150, "desc": "15 伤害 / 6 发 / 只能点按 / 换弹 1.2s；选中后按左键使用"},
-	"rifle": {"name": "步枪", "price": 300, "desc": "15 伤害 / 30 发 / 可长按连发 / 换弹 1.6s；需 1 个基础核心（物品栏内，购买消耗）"},
-	"fertilizer": {"name": "肥料", "price": 10, "desc": "选中后按左键对作物施肥：+15 品质（每株最多 2 次）"},
-	"medkit": {"name": "医疗包", "price": 30, "desc": "选中后按左键使用：回复 50 HP"},
+	"pitchfork": {"name": "草叉", "price": 20, "desc": "反正是用来对付作物的"},
+	"watering_can": {"name": "喷壶", "price": 20, "desc": "给作物浇水，快快长高"},
+	"carrot_seed": {"name": "胡萝卜种子", "price": 20, "desc": "在这个星球上，胡萝卜似乎产生了意想不到的变化……"},
+	"pumpkin_seed": {"name": "南瓜种子", "price": 30, "desc": "南瓜一般不会变异，但万一跟胡萝卜种在一起……？", "lock_hint": "未解锁：获得基础核心后解锁"},
+	"boss_seed": {"name": "霸主种子", "price": 250, "desc": "好吧，这是不一般的南瓜", "lock_hint": "未解锁：获得强化核心后解锁"},
+	"pistol": {"name": "手枪", "price": 150, "desc": "七步之内，枪有准又快"},
+	"rifle": {"name": "步枪", "price": 300, "desc": "我建议最终boss前带上这个", "price_text": "300金且物品栏内至少有一个基础核心"},
+	"fertilizer": {"name": "肥料", "price": 10, "desc": "作物施点肥能卖更贵一些"},
+	"medkit": {"name": "医疗包", "price": 30, "desc": "紧急状态下使用"},
 }
 
 ## 5 格物品栏（空槽 = {}）；第 i 格 = 第 i+1 件（1-5 键）
