@@ -407,3 +407,151 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 10. **不做 / 待办**：不做 HUD 目标线/任务系统；HUD 不做鼠标交互/拖拽/自定义排序；不做图标动画（静态姿势）；不新增素材/不改 CREDITS/不改 Level01 布局；不改价格/解锁/玩法/气泡流程；旧截图不重拍；D-019 肥料待调参项不变；MainMenu/PauseMenu 仍待 M5。
 
 **红线**：不改植物/套种/武器/怪物数值、D-018 蘑菇规则、D-019/D-020/D-022/D-023 玩法与流程；旧 DECISIONS 原文与 `docs/audits/*.md` 不改；不联网下载素材；不开 GUI 编辑器；旧仓只读；标题/project/exe/目录名不改；二进制不入 git；`GuideNPC`/`BossPlot`/`ResultPanel` 等既有位置与碰撞不变；旧称只在 DECISIONS 旧条目与 D-023/D-024 取代关系说明中出现。
+
+## D-025 五格实体物品栏与统一拾取/丢弃/使用/交付（无背包；删除 Tab / InventoryPanel；作物物品化）
+
+**日期** 2026-12-15 ｜ **状态** 已采纳（用户 Q1–Q15 拍板；破坏性重构，不做兼容层）
+
+**取代/修改关系**（旧 DECISIONS 条目原文与本文件 D-001~D-024 不改；`docs/audits/*` 不改）：
+
+- **D-015** 的“初始草叉+喷壶”“底部工具快捷栏/1–4 切换”“Q 切种子循环”“靠近自动拾取/采集入包”等旧库存与操作口径 → 被本决策的「初始 5 格空物品栏 + 无背包 + E 拾取/左键使用/Q 丢弃/F 交付」取代；D-015 的武器链（草叉→手枪→步枪）、蘑菇经济、初始 0 金、无存档等定位不变。
+- **D-018** 的“蘑菇 E 采集入 `mushroom_count`、靠近自动吸附核心入包” → 改为所有地面物品统一 **E 拾取为实体物品**（占 1 格、不堆叠）；核心取消自动吸附/自动入包；蘑菇刷新节奏/避障（3 朵/8 秒/上限 6/20 金、MushroomSpawner 避障）不变。
+- **D-019** 的“E 种植/套种/投喂”“F 施肥”“收获直接加金币”“强化核心投喂自动取最低价值”“强化萝卜怪/萝卜怪核心自动入包” → 全部改为「选中物品 + 左键」；E 只保留成熟/预警胡萝卜与成熟南瓜的收获、地面拾取与阿豆/商店；作物收获物化为物品、不直接加金币；强化核心投喂只消耗**选中的那枚**；**步枪仍消耗 5 格内最低价值基础核心**；D-019 的全部数值（种子 20/30/250、成熟 10s/15s、早收 45、南瓜品质 65–90、套种 15s 预警/20s 强化萝卜怪 HP200/伤20/速2.6、品质公式、肥料 10 金/+15/每株最多 2 次、基础核心 100 基价/强化核心 300 基价、草叉 10/2.2m/0.6s、手枪/步枪、医疗包 30 金/+50 HP）不变。
+- **D-021** 的“阿豆旁 F 打开交付面板/`deliver()` 旧一次卖光入口” → 旧面板与 `GuideNPC.deliver()` 删除；F 改为**在阿豆旁直接交付当前选中物**（不要求阿豆是最近可交互对象；不暂停/不改鼠标/不开面板；不在范围无动作无提示）；D-021 的阿豆/坠毁飞船资产、默认摆位与三层契约保留。
+- **D-022** 的“Tab 只读物品栏 / F 打开交付面板逐条勾选 / 全选-清空-确认交付 / 旧 `deliver_selected` 等 API” → **全部删除**（`InventoryPanel.gd/.uid`、`InventoryPanel.tscn`、`inventory` 动作、`inventory_panel` 组、Level01 实例、交互组件/阿豆/商店中的入口与互斥）；**最低价值步枪消耗保留**；可交付范围改为 `base_core / elite_core / mushroom / carrot / pumpkin`（作物新增可交付）；无任何背包/面板。
+- **D-023** 的“组 0→1 在 InventoryPanel 关闭时自动显示”“F 打开交付面板”“提示含按 F 交付核心/蘑菇” → 组 0→1 改由 `RunState.mushroom_delivered()` 信号（成功交付蘑菇）触发；F 相关提示/文案改为「交付选中物品」；`guide_met`/`guide_auto_shown` 语义、E 气泡翻页、自动首显、头顶「!」、4 阶段 5 组、自动售货机解锁、阶段 4 延后结算、R 重开不自动冒泡等其余规则不变；组 0 第 3 句与组 1 第 2 句按 D-025 改写，其余 11 句不变。
+- **D-024** 的“底部 4 格工具快捷栏 + 右侧单槽种子栏 + 旧操作行 + `seed_changed`/`tools_changed` + 未拥有 toast + 空槽永不选中” → 改为「5 格统一物品栏 `ItemBar/ItemSlot1..5` + 左下 `ItemInfo` + 新操作行 + `inventory_changed` + 空槽也可选 + 种子角标」；`get_tool_slot_state`/`get_seed_slot_state` 等旧 API 全删；HP/计时/Debug/Prompt/AmmoInfo/GoldLabel/BossBar/CropInfo/Crosshair/Toast/HitFlash 的原位/原样、HUD layer 10 / SpeechBubble layer 9 / 全部 HUD Control `mouse_filter=IGNORE`、`SpeechBubble.BOTTOM_RESERVED=184`、Prompt 顶 -172/底 -142、ItemBar 底 -36、Controls 底 -8/13px 单行等约束保持。
+- **未变**：D-003 二进制不入 git；D-006 编码；D-008 三层拆分；D-009 Level01 布局不重摆（仅移除 InventoryPanel 实例/ext_resource）；D-013 风格冻结；D-017 武器调参；D-019/D-020 数值与朝向；D-023 其余流程；标题/project/exe/仓库目录名不变；无新关卡/存档/联机/新武器/新作物/新配方/新音效/新粒子；Vending Machine 不接入；旧截图、旧审计、D-001~D-024 原文保留。
+
+**用户拍板（Q1–Q15，不得再改）**：
+
+- **Q1**：5 格统一物品栏取代旧工具栏+种子栏；工具/种子/肥料/医疗包/蘑菇/核心/霸主种子/作物全部占格，全部不堆叠。
+- **Q2**：种植/套种/浇水/施肥/霸主种子/强化核心全部改为「选中物品+左键」；E 保留阿豆对话、自动售货机、成熟收获、地面拾取；空地与霸主地 E 不再推进；左键目标用最近地块（浇水/施肥 2.0m，种子/霸主种子/强化核心沿用旧 E 的 2.5m），不要求准星瞄准；基础核心/蘑菇没有主动使用效果，左键只提示用途。
+- **Q3**：**作物物品化**：收获后得到「胡萝卜」/「南瓜」物品而非直接加金币；可交给阿豆换金币（胡萝卜 45 金；南瓜按品质，沿用原收获价值）；不触发「首次卖蘑菇」阶段。
+- **Q4**：空槽也可被 1–5 选中（左键/丢弃无动作）；使用、丢弃、交付使当前选中格变空后，自动选中右侧循环方向最近的非空槽，全空则停在该槽。
+- **Q5**：自动售货机购买直接进第一个空槽；满 5 格拒绝且不扣钱；购买成功后自动选中新物品；步枪允许在「5 格已满但栏内有基础核心」时购买（消耗核心腾位）。
+- **Q6**：地面物品（蘑菇、核心、玩家丢弃物）统一 E 拾取；满 5 格不能拾且物品留原地；取消核心自动吸附/自动入包；Q 丢当前选中物品到面前地面（可见 3D 模型、可再 E 拾起、不消失）；R 重开清空；所有物品都能丢。
+- **Q7**：阿豆旁 F 直接交付当前选中格的可交付物品，无交付面板、无勾选、不暂停、不改鼠标；仅基础核心、强化核心、蘑菇、胡萝卜、南瓜可交付；F 不再是施肥键。
+- **Q8**：首次卖出 ≥1 朵蘑菇后立即自动显示组 1 第 1 句（替代旧「交付面板关闭」触发；只卖核心/作物不触发）。
+- **Q9**：Tab 直接删掉：删除 InventoryPanel 及相关入口；不保留任何背包面板。
+- **Q10**：霸主仪式消耗**选中的那枚**强化核心；步枪购买仍自动消耗**最低价值**的基础核心（必须已在 5 格内）。
+- **Q11**：可以重复购买工具/武器（取消「已拥有」限制）；每件工具/武器是普通物品，可买多件、可丢、可拾。
+- **Q12**：医疗包变成物品（选中左键回 50 HP 并消耗；满血拒绝不消耗；30 金不变）；肥料变成物品（选中左键对最近地块施肥 +15 品质、每株最多 2 次并消耗；10 金不变）。
+- **Q13**：医疗包 = First Aid Kit；肥料 = Bag Open；种子复用现有作物模型：胡萝卜种子→Carrot、南瓜种子→Pumpkin、**霸主种子直接用霸主南瓜模型**；蘑菇/核心沿用现有 3D 表现；核心 HUD 图标用 2D 符号「核」「强」；Vending Machine 本轮不接入。
+- **Q14**：逐字文案按任务 §6 执行（操作行不含 `Tab 物品栏`）。
+- **Q15**：其余数值/规则不变；按破坏性重构处理（旧 API/旧面板/旧测试可删改，不做兼容层）；新增 D-025；测试文件仍 15 个，重写 `m5_inventory_test` 与 `m5_hud_test`，其余适配；断言数重新统计；清理已知文档陈旧点。
+
+1. **统一物品模型（14 个 item_id，所有位置一致）**
+
+   | item_id | 名称 | 获取 | 左键使用 | F 可交付/价值 |
+   |---|---|---|---|---|
+   | `pitchfork` | 草叉 | 售货机 20 金 | 近战攻击（10 伤害/2.2m/0.6s） | 否 |
+   | `watering_can` | 喷壶 | 售货机 20 金 | 对 2.0m 内最近地块浇水（不消耗喷壶） | 否 |
+   | `pistol` | 手枪 | 售货机 150 金 | 点按射击 / 换弹 1.2s（6 发） | 否 |
+   | `rifle` | 步枪 | 售货机 300 金 + 消耗 1 个栏内基础核心 | 长按连射 / 换弹 1.6s（30 发） | 否 |
+   | `carrot_seed` | 胡萝卜种子 | 售货机 20 金 | 对 2.5m 内最近地块：空地种植；南瓜未成熟时套种；否则只提示不消耗 | 否 |
+   | `pumpkin_seed` | 南瓜种子 | 售货机 30 金（基础核心解锁） | 对 2.5m 内最近地块：空地种植 | 否 |
+   | `boss_seed` | 霸主种子 | 售货机 250 金（强化核心解锁） | 对 2.5m 内最近霸主南瓜地种下 | 否 |
+   | `carrot` | 胡萝卜 | E 收获成熟/异变预警胡萝卜获得 | 无（仅提示交给阿豆） | 是，固定 45 金 |
+   | `pumpkin` | 南瓜 | E 收获成熟南瓜获得 | 无（仅提示交给阿豆） | 是，按品质价值：60×倍率（65–90） |
+   | `mushroom` | 蘑菇 | 地面刷新后 E 拾取 | 无（仅提示交给阿豆） | 是，20 金/朵 |
+   | `base_core` | 基础核心 | 萝卜怪掉落，E 拾取 | 无主动消耗；只提示用途（可买步枪/可交阿豆/仪式需强化核心） | 是，按掉落时价值（108–150） |
+   | `elite_core` | 强化核心 | 强化萝卜怪掉落，E 拾取 | 对 2.5m 内霸主南瓜地仪式第 3 步投喂（消耗**选中的这枚**） | 是，按掉落时价值（324–450） |
+   | `fertilizer` | 肥料 | 售货机 10 金 | 对 2.0m 内最近地块施肥（成功消耗选中 1 个；+15 品质，每株最多 2 次） | 否 |
+   | `medkit` | 医疗包 | 售货机 30 金 | 自身回复 50 HP（成功消耗选中 1 个；满血拒绝） | 否 |
+
+   - 所有物品**不堆叠**：一颗种子、一朵蘑菇、一个核心、一袋肥料、一个医疗包、一把工具、一个作物各占 1 格；购买一次只给 1 件。
+   - 槽位字典 `{item_id, name, value, ammo}`：价值物品保存实际 value（核心价值=掉落时 `RunState.core_value(base, care)`；胡萝卜恒 45；南瓜=品质价；蘑菇 20）；`ammo` 只对手枪/步枪有意义（新购满弹 6/30、丢弃/拾取保留当前弹药）；非价值物品 value=-1；非枪械 ammo=-1。`get_slot()`/`get_selected_item()` 返回副本。
+   - 可交付仅 `base_core`、`elite_core`、`mushroom`、`carrot`、`pumpkin`；蘑菇/胡萝卜/南瓜交付只加金币，不推进阶段；只有卖蘑菇置 `guide_mushroom_delivered` 并 emit `mushroom_delivered()`；基础/强化核心**成功入栏**置 `guide_base_core_obtained`/`guide_elite_core_obtained`（满格失败不置）；卖核心不清解锁/阶段。
+   - 调试默认值（仅 `add_item(id)` 省略 value / DevTools 省略 value）：蘑菇 20、胡萝卜 45、南瓜 82、基础核心 150、强化核心 450；游戏内路径必须传真实价值。
+
+2. **初始、重置、选中与自动选槽**
+
+   - 初始：`gold=0`、`hp=100`、5 格空、`selected_slot=0`（第 1 格）；无草叉/喷壶/种子。`reset_run()` 清空 5 格、`selected_slot=0`、金币/HP/计时/run_active、guide_group_seen/guide_mushroom_delivered/guide_base_core_obtained/guide_elite_core_obtained/boss_defeated/boss_result_shown 归零/重置；`guide_met`、`guide_auto_shown` 仍不重置（D-023）；emit `health_changed` + `inventory_changed`（不再有旧种子/工具信号）。
+   - 选中：`selected_slot` 0..4；1–5 可选任意槽（含空槽；空槽高亮照常）；`select_slot` 合法 0..4、非法 false、变化时 emit；空槽左键/丢弃无动作、不弹提示、不消耗、不 emit。
+   - 新物品入栏：一律放**第一个空槽**（从 1 到 5）；拾取/收获不改变当前选中槽（除非选中的就是被填入的空槽，自然仍选中）；购买成功后把选中槽设为新物品所在槽；不自动堆叠。
+   - 使用/丢弃/交付/消耗使**当前选中槽**变空时：自动选右侧循环方向最近非空槽；全空停在原槽。移除**非选中槽**（如买步枪消耗别处的核心）不因该移除跳转（随后新物品自动选中）。
+   - `RunState` 保留：`gold`、`hp`、`run_time`、`run_active`、`MAX_HP`、`MEDKIT_HEAL=50`、`MUSHROOM_PRICE=20`、`CROPS`、`get_crop()`、`quality_multiplier()`、`core_value()`、`damage/heal/reset_health/format_run_time/compute_rating`、全部 guide/boss 标记与 `get_guide_group()`、`has_unread_guide_content()`、`mark_guide_group_seen()`、`is_shop_item_unlocked()`/`get_shop_item_lock_hint()`、`buy_item()`、`SHOP_ITEMS`、`reset_run()`。
+   - 新增：`signal inventory_changed()`、`signal mushroom_delivered()`、`const INVENTORY_SIZE := 5`、`get_selected_slot/select_slot/get_slot/get_selected_item/get_selected_item_id/get_item_count/find_item_slot/has_free_slot/add_item/remove_item_at/deliver_selected_item/set_slot_ammo/get_item_name/is_deliverable/is_seed_item/is_valued_item/get_item_use_hint/format_pickup_prompt/format_pickup_toast`；`add_item(item_id, value=-1, ammo=-1) -> int`。
+   - 旧字段/API 全部删除（不做兼容层）：`core_values/elite_core_values/mushroom_count/seed_stock/selected_seed_id/owned_tools/current_tool_id/fertilizer_count/TOOL_SLOTS/SEED_ORDER/seed_changed/tools_changed/seed_count/consume_seed/cycle_seed/select_seed/selected_crop/add_mushroom/sell_mushrooms/mushroom_total_gold/add_core/add_elite_core/core_count/elite_core_count/core_total_gold/elite_core_total_gold/recycle_cores/recycle_elite_cores/consume_core/consume_elite_core/deliver_selected/deliver_cores_and_mushrooms/consume_fertilizer/select_tool/select_tool_by_id/current_tool_name/TOOL_NAMES`。
+
+3. **操作、输入与归属**
+
+   - 键位：`WASD` 移动、`Shift` 冲刺、`Space` 跳跃、`E` 交互/拾取、`鼠标左键` 使用当前选中物品、`1-5` 选格、`Q` 丢弃选中、`F` 在阿豆旁交付选中、`ESC` 关闭面板/切换鼠标、`R` 重开、`F3` Debug；`Tab` 不绑定任何功能。
+   - `project.godot` InputMap：删 `seed_cycle`、`fertilize`、`inventory`；增 `drop_item`=Q(81)、`deliver`=F(70)、`hotbar_5`=5(53)；保留 `hotbar_1..4`、`interact`、`tool_use`、`restart` 等。
+   - `PlayerTool`：处理 `hotbar_1..5`（`RunState.select_slot`；空槽无提示）、`tool_use`（使用选中物品）、`drop_item`（Q 丢弃）、`deliver`（F 交付）；物理帧维护长按步枪连发/换弹/槽位弹药；删除 `_handle_fertilize_key/_fertilize/try_secondary_interact/debug_fertilize`；公开 `debug_use_tool()/debug_drop_item()/debug_deliver()`（测试/DevTools 共用；`get_tree().paused` 时全部不生效/返回 false）。
+   - `PlayerController`：删除 `seed_cycle` 分支（Q 不再切种子），保留移动/镜头/ESC；不消费 Q。`InteractionComponent`：E 保持最近可交互对象；`try_secondary_interact` 删除，F 不再经过它。`GuideNPC.secondary_interact` 执行直接交付，F 入口由 `PlayerTool` 按与 `guide_npc` 距离 ≤ `interaction_range`（2.8m）调用（不要求阿豆是最近可交互对象）。
+   - `ViewModel`：按 `RunState.get_selected_item_id()` 切换模型（4 个工具/武器照旧）；选中非工具/空槽隐藏；不再读 `current_tool_id`；`tool_used` 信号/后坐力保留。
+   - 左键目标：水/肥 2.0m 最近 `plots`（含霸主地）；carrot/pumpkin 种子 2.5m 最近 `plots`；boss_seed/elite_core 2.5m 最近 `boss_plots`（不拿普通地块代替）；无目标/失败只 toast、不消耗、不改物。
+
+4. **世界交互（E / Q / F / 左键）**
+
+   - **E 拾取**：蘑菇/核心/丢弃物全部 E 拾取（不自动吸附、不自动入包）；成功放入第一个空槽、不自动选中、toast 逐字；满 5 格 toast `物品栏已满（5/5），无法拾取` 且实体留原地；核心/蘑菇/ItemPickup 成功才移除分组并 `queue_free`。
+     - `Mushroom`：保留 Area3D 逻辑根/继承 Interactable/`mushrooms`+`interactables`/layer 2/交互 2.0m；`MushroomSpawner` 不改；3D 造型不变。
+     - `CorePickup`：改 `extends Interactable`（根仍 Area3D、`cores` 组、layer 2、青/橙金发光球、`setup(value, kind)` 保留）；加入 `interactables`、交互 2.0m；**删除 `ATTRACT_RADIUS`/`PICKUP_RADIUS` 与吸附/自动入包**，`_physics_process` 只做视觉旋转。
+     - 新增 `Scripts/world/ItemPickup.gd` + `Scenes/Props/ItemPickup.tscn`：根 **Node3D**（无碰撞/不阻挡）、继承 Interactable、`item_pickups`+`interactables` 组、交互 2.0m；保存 item_id/value/ammo；14 种 item_id 全部有可见 3D 表现（11 个 GLB 路径 + 蘑菇/核心内置造型 + 安全回退；AABB 归一尺寸并落地；轻微旋转、不自动吸附/不消失）；`setup(item)` 支持 add_child→global_position→setup 与入树前调用；模型缺失/无网格回退不产生 SCRIPT ERROR。
+   - **Q 丢弃**：当前选中槽为空 → 无动作、无提示、不 emit；否则移除选中物（自动选槽）、toast `丢弃 %s`、在玩家正前方约 0.9–1.2m 可达地面生成 `ItemPickup`（物理射线贴地/视线/净空检测；被挡退侧边/脚边），保存完整物品数据（value/ammo）；全部物品可丢；丢弃枪械终止该槽换弹并保留当时弹药；R 重开/场景重载清除，不设存档。
+   - **E 与普通地块**：E **只在** `_crop.can_harvest()`（成熟/异变预警胡萝卜、成熟南瓜）时收获；空地/发芽/成长/混种/怪物/南瓜未成熟只 toast 当前提示，不改状态、不消耗；不再种植/套种/投喂。
+   - **左键种子（`Plot.use_seed`）**：空地+carrot_seed 种胡萝卜 / +pumpkin_seed 种南瓜；南瓜未成熟+carrot_seed 套种（沿用 D-019 规则）；南瓜未成熟+pumpkin_seed → `南瓜不能叠种南瓜（选中胡萝卜种子按左键可套种）`；胡萝卜未成熟+carrot_seed → `胡萝卜不能叠种胡萝卜`；胡萝卜未成熟+pumpkin_seed → `只能先种南瓜，再在南瓜未成熟时套种胡萝卜`；成熟/预警胡萝卜 → `胡萝卜已成熟，按 E 收获`；成熟南瓜 → `南瓜已成熟，按 E 收获`；普通种子对霸主地 → `霸主南瓜地只能种霸主种子（选中霸主种子按左键）`；霸主种子对普通地 → `霸主种子只能在霸主南瓜地使用（靠近霸主南瓜地后选中按左键）`；无目标 → `靠近地块 2.5m 内才能种植` / `靠近霸主南瓜地 2.5m 内才能使用霸主种子`。成功才消耗当前选中种子并自动选下一非空槽；失败不消耗。
+   - **浇水**：喷壶左键，2.0m 最近 plots（含霸主地）；冷却/水量/效率/缺水惩罚不变；不消耗喷壶；文案逐字（见任务 §6.4）：无地块 `靠近地块 2m 内才能浇水`；空地 `地块是空的，先选中种子按左键种植`；已够 `水量已够（%d/%d）`；冷却 `浇水冷却中：还需 %.1f 秒`；成功 `浇水 +1 格（%d/%d）`。
+   - **施肥**：肥料左键；成功才消耗当前选中 1 个；每株最多 2 次；失败不消耗；不再显示剩余肥料；无地块 `靠近作物 2m 内才能施肥`；不能施肥 `现在不能施肥`；上限 `施肥已达上限（%d/%d）`；成功 `施肥 +15 品质（%d/%d）`；`Plot.fertilize_crop()`/`BossPlot.fertilize_crop()` 校验并消耗选中肥料，不读旧计数。
+   - **医疗包**：选中左键；满血 → `生命值已满，不需要使用医疗包`（不消耗）；成功消耗选中 1 个并 +50 HP（封顶 100），toast `使用 医疗包：回复 50 HP（HP %d/%d）`。**基础核心左键提示** `基础核心：可购买步枪 / 交给阿豆（F）；霸主仪式需要强化核心`（不消耗）；**作物/蘑菇左键提示** `%s：交给阿豆（F）可换取金币`。
+   - **收获（E，物品化）**：先查空槽；满 5 格 → `物品栏已满（5/5），无法收获（先丢弃或交付一件物品）`，作物保持原状态；成功 → `RunState.add_item("carrot"/"pumpkin", value)`（胡萝卜 45；南瓜=60×品质倍率 65–90；与 `harvest_early` 返回值一致），入第一个空槽、不自动选中；不再 `add_gold`；`harvested.emit(gold, care)` 语义不变；胡萝卜 toast `提前收割 胡萝卜：价值 45 金（已放入物品栏）`；南瓜 toast `收获 南瓜：价值 %d 金 · 品质 %d（已放入物品栏）`。混种仍不可收获；击杀掉落核心逻辑/价值公式不变，核心改 E 拾取。
+   - **霸主仪式**：顺序与数值不变：选中霸主种子左键（`BossPlot.plant_boss_seed()`，消耗选中种子）→ 选中喷壶左键（`water_crop`，不消耗）→ 选中肥料左键（`fertilize_crop`，消耗选中肥料）→ 选中强化核心左键（`feed_elite_core()`，只消耗选中的那枚）→ 5 秒破土（`EMERGE_DELAY=5.0`）→ 两阶段 Boss（HP3000/破绽×3/召唤等不变）；E 在整个仪式中**不推进、不消耗**（只 toast 当前 prompt）；基础核心不能投喂（左键只提示，直接调用 `feed_elite_core` 也不消耗/失败）；阶段不对 → `现在不需要投喂强化核心（仪式顺序：霸主种子 → 浇水 → 施肥 → 强化核心）`；未选中强化核心 → `先选中强化核心按左键投喂`；无霸主地 → `靠近霸主南瓜地 2.5m 内才能投喂强化核心`；BossPlot `boss_plots` 组（仍保留 `plots`）；提示六态逐字：EMPTY `霸主南瓜地：选中霸主种子按左键种下`、PLANTED `养育仪式 1/3：选中喷壶按左键浇水`、WATERED `养育仪式 2/3：选中肥料按左键施肥`、FERTILIZED `养育仪式 3/3：选中强化核心按左键投喂`、WAITING `仪式完成！霸主南瓜 %.1f 秒后破土…`、BOSS `霸主南瓜战进行中（HP %d/%d）`。`on_boss_defeated` 不变。
+   - **F 交付与组 0→1**：仅当阿豆在 `interaction_range`（2.8m）内时生效；直接交付当前选中可交付物；成功按 value 加金币、自动选槽、`Sfx.play_recycle()`、toast `交付 %s：+%d 金（当前金币 %d）`；不暂停/不改鼠标/不开面板；空槽 → `请先选中要交付的物品（1-5 选择物品栏）`；不可交付 → `%s 不能交给阿豆（可交付：基础核心、强化核心、蘑菇、胡萝卜、南瓜）`；暂停/面板时 `secondary_interact` 返回 false 不动作；不在范围按 F 无动作、无提示、不施肥；附近有掉落物/作物按 F 仍按与阿豆距离判定。`GuideNPC` 删除 InventoryPanel/`deliver()`/旧面板互斥，`_blocking_panel_open` 只查 `shop_panel`/`result_panel`；`_ready` 防重复连接 `RunState.mushroom_delivered`；`_on_mushroom_delivered` 仅在「此前 `_group==0`、当前组==1、未暂停/无面板、玩家在气泡范围」时切组 1、句 0、显示组 1 第 1 句（`mark_guide_group_seen(1)`；阿豆不在镜头内只投影隐藏；不置 guide_met）；否则同步组/归 0/收气泡，只按未读亮「!」；已在组 1 再次卖不重复；只卖核心/作物不触发。提示逐字 `按 E 与阿豆对话 · 按 F 交付选中物品` / `按 E 继续 · 按 F 交付选中物品` / `按 E 结算 · 按 F 交付选中物品`。
+   - **地块/霸主地文案**：`get_prompt` 逐字按任务 §6.4（空地/胡萝卜成长/成熟/预警/怪物；南瓜成长（选中胡萝卜种子时追加 `左键套种胡萝卜`，否则追加 `选中胡萝卜种子按左键可套种`）/成熟；混种沿用 D-019 文本）；`get_crop_status_text` 成熟南瓜改 ` · 可收获（品质 %d，价值 %d 金）`；`Plot.interact` 非收获只提示；`boss_seed` 对普通地块/无霸主地、普通种子对霸主地等按上文；旧 Q/E/F 种植/套种/投喂/施肥/切换种子/背包计数/面板文案全删。
+   - **阿豆台词**：组 0 第 3 句改为 `先去采点蘑菇给我，我给你经费之后，可以去自动售货机买把草叉和喷壶，再换点种子种地。`；组 1 第 2 句改为 `种下胡萝卜种子后，可以用喷壶给它浇水，也可以施肥。`；其余 11 句不变；测试关键短语同步（删除 `按 F 施肥`）；台词仍不含基础操作键名。
+
+5. **自动售货机（`SHOP_ITEMS` 9 项，顺序固定）**
+
+   1. `pitchfork` 草叉 20 金 — `近战 10 伤害 / 2.2m / 0.6s；选中后按左键使用`
+   2. `watering_can` 喷壶 20 金 — `给 2m 内作物浇水；选中后按左键使用`
+   3. `carrot_seed` 胡萝卜种子 20 金 — `胡萝卜 ×1；10 秒成熟，5 秒窗口内可早收 45 金，否则变异；选中后按左键种植`
+   4. `pumpkin_seed` 南瓜种子 30 金 — `南瓜 ×1；永不异变，成熟按品质收获 60 金起；未成熟时可套种胡萝卜；选中后按左键种植`；lock_hint `未解锁：获得基础核心后解锁`
+   5. `boss_seed` 霸主种子 250 金 — `在霸主南瓜地举行破土仪式（仪式还需 1 个强化核心）；选中后按左键种下`；lock_hint `未解锁：获得强化核心后解锁`
+   6. `pistol` 手枪 150 金 — `15 伤害 / 6 发 / 只能点按 / 换弹 1.2s；选中后按左键使用`
+   7. `rifle` 步枪 300 金 — `15 伤害 / 30 发 / 可长按连发 / 换弹 1.6s；需 1 个基础核心（物品栏内，购买消耗）`
+   8. `fertilizer` 肥料 10 金 — `选中后按左键对作物施肥：+15 品质（每株最多 2 次）`
+   9. `medkit` 医疗包 30 金 — `选中后按左键使用：回复 50 HP`
+
+   - 解锁：`pitchfork`/`watering_can` 始终可买；`pumpkin_seed`←首次获得基础核心；`boss_seed`←首次获得强化核心；其余始终可买（卖核心不重锁；reset 重锁）。
+   - `buy_item` 校验顺序：未知 → `未知商品`；锁定 → lock_hint 原文；步枪先判 5 格内 base_core → 否则 `需要 1 个基础核心（放在物品栏内）才能购买步枪`；金币 → `金币不足（需要 %d 金）`；非步枪且无空槽 → `物品栏已满（5/5），无法购买（先丢弃或交付一件物品）`。全部通过：扣金币；步枪消耗 5 格内价值最低 base_core（同值任取；原 5 格满也可买）；新物品放第一个空槽；选中槽=新物品槽；emit `inventory_changed()` 一次；返回 `""`。**不检查已拥有**（可重复买）；买医疗包不再直接回血（改为物品）；买种子/工具/武器/肥料/医疗包均只入栏。成功提示沿用 `已购买：%s`。
+   - `ShopPanel`：删除 `_inventory_panel_open` 与旧互斥（仅 visible/paused 守卫）；9 项顺序/文本/锁定灰显+禁用+条件提示；9 项在 1152×648 逻辑画布实测 Panel 1040×541（y 53..594，余 107 逻辑 px），不加 ScrollContainer；所有按钮单行，Message/Hint/CloseButton 不遮挡；购买后 `refresh()`；HUD 经 `inventory_changed` 在暂停中即时刷新槽位/ItemInfo/金币。
+
+6. **HUD、`ItemIcon3D` 与视觉**
+
+   - 删除 `Root/ToolBar`（4 槽）与整个 `Root/SeedBar`（SeedSlot/Count/SeedHint/SeedInfo）；新增 `Root/ItemBar`（HBoxContainer 底部居中，offset -250..250 × -128..-36、separation=10，逻辑 x=326..826、y=520..612），5 个 `ItemSlot1..5`（各 92×92、间隔 10、mouse_filter=IGNORE；x=326/428/530/632/734）。每槽：`Number`（常驻 1..5；相对 8,4 24×22；14px/outline 4）、`SeedBadge`（`种`；相对 58,4 28×22；仅 carrot_seed/pumpkin_seed/boss_seed 非空槽显示；mouse_filter=IGNORE）、`Icon`（ItemIcon3D 懒创建；空槽**移除并释放** Icon 与 SubViewport；同槽换物复用同一 Icon 再 `setup(new_id)`；`Icon` 始终 `move_child(icon, 0)` 位于 Number/SeedBadge 之下；5 槽最多 5 个 Icon/5 个 SubViewport）。
+   - 槽位样式沿用 D-024 色值：选中（含空槽）=橙金 `Color(1, 0.88, 0.4)` 边框 2 + 略亮底；非选中非空=normal；非选中空槽=empty/dark；空槽仍显示序号；初始 5 空、第 1 格 selected。
+   - 新增 `Root/ItemInfo`（Label，左下锚点；逻辑 x=16..316、y=510..604，300×94；font 14、outline 3、autowrap WORD_SMART、浅色字、mouse_filter=IGNORE）：空槽 `当前物品：空`；非空两行 `当前物品：%s` + `RunState.get_item_use_hint` 第二行（逐字：草叉 `左键：近战攻击`、喷壶 `左键：给作物浇水`、手枪 `左键：射击（15 伤害 / 6 发）`、步枪 `左键：射击（15 伤害 / 30 发）`、胡萝卜种子 `左键：种植 / 套种胡萝卜`、南瓜种子 `左键：种植南瓜`、霸主种子 `左键：在霸主南瓜地种下`、胡萝卜 `价值 45 金 · 交给阿豆（F）`、南瓜 `价值 %d 金 · 交给阿豆（F）`、蘑菇 `价值 20 金 · 交给阿豆（F）`、基础核心 `价值 %d 金 · 可买步枪 / 交给阿豆（F）`、强化核心 `价值 %d 金 · 可喂霸主南瓜 / 交给阿豆（F）`、肥料 `左键：对作物施肥（+15 品质，每株最多 2 次）`、医疗包 `左键：回复 50 HP`）。
+   - `Root/Controls` 逐字：`WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付`；13px、单行、不换行、居中、y=618..640；实测文本宽 576.0 ≤ 1120，不截断；无 Tab。
+   - 保留原位/原样：HPBar(16..248×12..42)/HPText、TimerLabel(y=48)、Debug(y=78, F3 默认隐藏)、Prompt(顶 -172/底 -142)、AmmoInfo、GoldLabel、BossBar、CropInfo、Crosshair、Toast、HitFlash；HUD layer 10 / SpeechBubble layer 9；`SpeechBubble.BOTTOM_RESERVED=184` 不变；全部 HUD Control `mouse_filter=IGNORE`；HUD 不做鼠标交互/拖拽/点击。
+   - 刷新：HUD 只订阅 `RunState.inventory_changed`（及 `health_changed`）；`_on_inventory_changed` 立即刷新 5 格/高亮/图标/角标/ItemInfo/金币（暂停中的自动售货机购买也立即生效）；金币 `_process` 兜底保留。`AmmoInfo` 由 PlayerTool 依当前选中手枪/步枪更新（`%s %d/%d`；换弹 `%s 换弹中…`；非枪械/空槽隐藏；PlayerTool 亦订阅 `inventory_changed` 在暂停时即时刷新）。
+   - 只读测试接口：`get_item_slot_state(slot)`（slot 1..5；13 键：slot,item_id,item_name,empty,selected,has_icon,icon_item,icon_is_fallback,number,style,is_seed,seed_badge_visible,seed_badge_text；越界 {}；`seed_badge_text` 恒为节点文本 `种`，可见性看 `seed_badge_visible`）、`get_item_info_text()`、`get_controls_text()`；旧 `get_tool_slot_state`/`get_seed_slot_state`/`get_seed_info_text` 与旧工具栏/种子栏字段/常量全删。
+   - `ItemIcon3D`：`ITEM_CONFIGS` 扩到 14 个 item_id；既有 4 武器（pitchfork .90/yaw0/exposure1.05、watering_can .86/0/1.0、pistol .88/0/1.38、rifle .88/-75°/pitch14/1.45）与 carrot(.88/yaw24/1.0)、pumpkin(.88/yaw10/0.86) 原配置不变；carrot_seed=Crops/Carrot/Carrot.glb(yaw24, fill .68, exp1.0, symbol 萝种)、pumpkin_seed=Crops/Pumpkin/Pumpkin.glb(yaw10, fill .68, exp0.86, symbol 瓜种)、boss_seed=Boss/Pumpkin/Pumpkin.glb(yaw10, fill .70, exp1.0, symbol 霸种)、fertilizer=Items/Fertilizer/FertilizerBag.glb(yaw20, fill .80, exp1.0, symbol 肥)、medkit=Items/Medkit/FirstAidKit.glb(yaw20, fill .80, exp1.0, symbol 医)；mushroom/base_core/elite_core path=""，配置存在、走 2D Fallback，符号 菇/核/强（非 `?`）；未知 item 仍 `?`；缺失 override 安全回退；11 个非空模型路径（9 个唯一 GLB + 2 复用）；每槽至多 1 个 SubViewport（256×256、透明、独立世界、正交 3/4 相机 32°/22°、灯光、AABB 投影归一、静态姿势、UPDATE_ONCE 一次性渲染、不每帧/不使用 UPDATE_ALWAYS、同 item 幂等、切换清理）。旧 6 映射/6 视口/种子缓存口径作废。
+   - `ViewModel`：选中 4 个工具/武器时按原模型显示；其它/空槽隐藏；`arch_layers_test` 的 TOOL_MODELS 手枪 yaw=90 守卫保留。
+   - 所有地面掉落物为 3D：`ItemPickup` 按 item_id 构建 `Visual`（GLB/蘑菇/核心内置造型/回退；种子/肥料/医疗包缩小约 0.28–0.30m，工具/武器约 0.42–0.85m；底部落地、轻微旋转、不阻挡）；核心/蘑菇 3D 表现沿用（基础青球/强化更大橙金球）；Q 丢核心/蘑菇/作物/肥料/医疗包等均可见 3D 物品。
+
+7. **新素材（`Assets/_inbox/` 已下载；D-025 接入两件）**
+
+   - 复制：`Assets/Models/Items/Medkit/FirstAidKit.glb` ← `Assets/_inbox/First Aid Kit by Quaternius - wP00rePSRD.glb`（Quaternius，Public domain/CC0）；探针：754 tris、3 材质（Red/Black/White）、0 贴图、0 动画、原始 AABB≈0.0037m 级（最长边≈0.0079m；由 AABB 归一）。用途：医疗包 HUD 图标 + `ItemPickup` 地面/掉落 3D 模型。
+   - 复制：`Assets/Models/Items/Fertilizer/FertilizerBag.glb` ← `Assets/_inbox/Bag Open by Quaternius - rJuZexcuhU.glb`（Quaternius，Public domain/CC0）；探针：280 tris、2 材质（Bag/Bag_Inside）、0 贴图、0 动画、原始 AABB≈0.002m 级（最长边≈0.0020m；由 AABB 归一）。用途：肥料 HUD 图标 + `ItemPickup` 地面/掉落 3D 模型。
+   - `Assets/_inbox/Vending Machine by J-Toastie - ZhziWexNWk.glb`（J-Toastie，CC-BY 3.0）：本轮**不接入**，不改 ShopTerminal/Level01 外观，保留 `_inbox`；ASSET_LIST 记「已下载未使用，留待 M4」；**不写入 CREDITS**。
+   - CREDITS 逐件登记 First Aid Kit、Bag Open（许可=Public domain/CC0、来源 URL、日期 2026-12-15、用途、存放路径）并在「必须展示的署名」与 README 许可段补礼节性署名；无新音效/粒子（拾取/交付沿用 `Sfx.play_recycle()`）；二进制 `Assets/**` 不入 git（D-003），仅提交 CREDITS/README 文档。
+
+8. **DevTools / `tools/dev.ps1`（仅调试/截图；带 `--shot` 时生效）**
+
+   - 新增：`--grant-items=<item_id[=value],...>`（dev.ps1 `-GrantItems`；全部 14 种 id；value 省略用调试默认；超 5 格/未知项 WARNING 忽略不中断；全部加完后自动选中最后成功加入槽）、`--select-slot=<1..5>`（`-SelectSlot`；空槽可选；在所有授权与 `--seed`/`--tool` 之后最后覆盖）、`--drop-item`（`-DropItem`；约第 20 帧 `PlayerTool.debug_drop_item()`）、`--deliver-item`（`-DeliverItem`；约第 16 帧 `debug_deliver()`）。
+   - 适配：`--grant-tools`（逐件加工具/武器，不 dedup；自动选中最后加入项）、`--give-seeds`/`--grant-seeds`（`carrot:2,pumpkin:1` 映射为对应数量种子物品；自动选中最后加入项；同义）、`--seed=<carrot|pumpkin|boss>`（选第一个对应种子槽；兼容完整 id）、`--tool=<id>`（选第一个对应工具/武器槽）、`--cores=<n>`（n 个 base_core v=150）、`--elite-cores=<n>`（n 个 elite_core v=450）、`--boss-seed`（加 boss_seed 并置 `guide_elite_core_obtained=true`；即使栏满也保留解锁标记）、`--ritual`（按 BossPlot `_ritual` 阶段补/选霸主种子→喷壶→肥料→强化核心，逐一调用 `plant_boss_seed/water_crop/fertilize_crop/feed_elite_core`，再 `debug_advance_ritual(5.1)`；补不进 WARNING 跳过；不再用旧 E/F 流程）、`--use-tool`（约第 14 帧 `debug_use_tool()` = 使用当前选中物品）。
+   - 删除 `--fertilize`/`-Fertilize` 与全部旧库存/旧 E/F/旧 API 逻辑。授权严格按 CLI 参数顺序执行；随后 `--seed` → `--tool` → `--select-slot`（最后）→ `--guide-group`；每次成功 `add_item` 后自动选中该槽。保留 `--interact`(10 帧)/`--interact-count`、`--grow-plots`(12)、`--boss-telegraph`/`--boss-phase2`(16)、`--result`/`--failure`(18)、`--tutorial`/`--guide-group` 语义。全部仅带 `--shot` 生效；无 `--shot` 零副作用（不解析副作用/不应用覆盖/不帧触发/set_process(false)）。`--guide-group` 仍只置标记、不自动冒泡。
+   - dev.ps1 保持 UTF-8 BOM，帮助注释/参数/Run-Shot 签名/分发同步；`-Seed`、`-Tool`、`-UseTool`、`-Harvest`、`-Cores`、`-BossSeed`、`-Ritual` 等保留并对接新流程；`-Resolution` 不变。
+
+9. **测试与验收**
+
+   - 测试文件仍 **15 个**、不增删；旧 3448 断言作废，按 D-025 重写/适配，删除旧交付面板/旧 Tab/旧种子栏/旧工具栏/旧库存 API 断言，不为凑旧数保留旧行为。`m5_inventory_test` 与 `m5_hud_test` 重写；`m5_tutorial_test` 重写/大改；其余适配。最终各测试断言数（Lead 最终全量，15 个测试串行通过 `tools/dev.ps1 check -Scene ... -Frames 900 -NoImport`）：m1=16、m2_growth=94、m2_plot=177、m3_combat=147、m3_economy=539、m3_coplant=464、m3_loop=226、m4_ritual=102、m4_boss=41、m4_result=66、m5_run_flow=121、m5_tutorial=1633、m5_inventory=1837、m5_hud=2326、arch_layers=202；合计 **7991**，0 FAIL；`check` PASS（0 project errors、1 条证书白名单噪声）。15 个测试：m1_movement、m2_growth、m2_plot、m3_combat、m3_economy、m3_coplant、m3_loop、m4_ritual、m4_boss、m4_result、m5_run_flow、m5_tutorial、m5_inventory、m5_hud、arch_layers。
+   - 真实窗口探针 `Tests/_tmp/d025_window_probe`（不入 git；真实窗口 1280×720 两次 + 1920×1080 一次）：**114 checks / 0 failed**；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖：初始 HUD/布局/旧元素清理；真实 1–5 选格（含空槽）；真实 Tab 无任何效果；真实 F 在阿豆旁交付蘑菇（+20 金，不暂停/不改鼠标/不开面板，组 1 第 1 句气泡自动显示）；真实 E 打开商店 + 真实鼠标点击（满格拒绝、步枪扣最低价值基础核心且原满格可买、重复买步枪、暂停中 HUD/ItemInfo/金币即时刷新、5 模型图标/5 SubViewport 全部 UPDATE_ONCE、无 UPDATE_ALWAYS、AmmoInfo 只随枪械显示）；真实 F 远处无动作；真实 F 在地块旁不施肥；真实 Q 丢枪生成 ItemPickup→真实 E 拾回（保留 6 发弹药）；真实 E 拾取基础核心 135/蘑菇 20；满格 E 拾取拒绝且实体保留；真实左键种子/浇水/肥料/医疗包、真实 E 收获胡萝卜入栏；真实左键霸主仪式四步（E 不推进、基础核心拒绝、选中强化核心投喂、5s 破土 HP3000）。性能记录：FPS 约 200+（探针窗口）、draw calls 114–117、primitives 4430；5 槽图标视口数 ≤5、全部 `UPDATE_ONCE`、无 `UPDATE_ALWAYS`。
+   - 验收截图 9 张（1920×1080 为主 + 1280×720 密排；已落盘 `docs/images/`，旧截图不重拍；命令见 HANDOFF/TECH_SPEC）：`m3_d025_hud_initial.png`、`m3_d025_hud_items.png`、`m3_d025_hud_values.png`、`m3_d025_hud_1280.png`、`m3_d025_new_assets.png`、`m3_d025_shop.png`、`m3_d025_drop.png`、`m3_d025_deliver.png`、`m3_d025_harvest.png`。临时探针 `Tests/_tmp/d025_new_assets_probe`、`d025_harvest_probe`、`d025_window_probe` 不入 git。
+   - 提交（本地）：① `d31f442`（`feat(m3): D-025 五格实体物品栏与统一拾取/丢弃/使用/交付（RunState/玩家/地块/阿豆/商店/HUD/DevTools；含医疗包/肥料素材接入与 CREDITS/ASSET_LIST）`：代码/场景/工具 + 新素材登记）；② `8ba7c35`（`test(m3): D-025 重写物品栏与 HUD 测试并适配全量 15 测试`：15 个测试）；③ docs 交接收尾（本文件所在提交：D-025 决策、全部现行文档、9 张 `m3_d025_*` 截图与许可同步）。
+
+10. **不做 / 待办**：不做 MainMenu/PauseMenu/音频总线/正式音频/动画大改；不加关卡/存档/联机/新武器/新作物/新配方；不接入 Vending Machine；不新下载素材；不改等级/敌人数值；不保留旧 Tab/旧面板/旧库存兼容层；旧截图不重拍；D-019 肥料（10 金/+15）仍为待试玩调参项；M4 Art Pass/用户布局未开始；M5/M6 其余（NPC 动画、Credits 页、构建打包等）未做；下一步决策编号 **D-026**。
+
+**红线**：标题/project/exe/仓库目录名不变；只移除 Level01 的 InventoryPanel，其余节点/坐标/碰撞不动；不改 D-001~D-024 原文、`docs/audits/*`、旧截图；不 force push；不联网下载素材；旧仓只读；`.ps1` UTF-8 BOM、其余 UTF-8 无 BOM（D-006）；`Assets/**` 二进制不入 git；全部 HUD Control `mouse_filter=IGNORE`；三层架构与数值守卫不回归；所有旧称只允许出现在 DECISIONS 旧条目/D-025 取代关系/历史标注/旧审计中。

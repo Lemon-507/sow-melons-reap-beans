@@ -2,7 +2,7 @@
 
 > 目的：让**你（用户）在 M4 亲手设计/摆放环境美术**时，与玩法碰撞、逻辑对象彻底解耦：
 > 碰撞和玩法实例留在 `Level01` 的 `Geometry` / `Props`，美术模型放进 `LevelArtRoot` 的命名插槽。
-> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。D-021 新增的 CrashedShip / GuideNPC 是 `Level01/Props` 下的玩法/展示对象（默认摆在出生点旁），M4 可由用户重摆；对话/交付均由阿豆负责（D-022 起 F 打开交付面板，D-023 起 E 为 2D 气泡翻页）。
+> 状态：插槽场景已建（2026-12-13）；环境套件（P0）待下载后接入。D-021 新增的 CrashedShip / GuideNPC 是 `Level01/Props` 下的玩法/展示对象（默认摆在出生点旁），M4 可由用户重摆；对话/交付均由阿豆负责（D-023 起 E 为 2D 气泡翻页；D-025 起 F 在阿豆旁直接交付当前选中物品，无 Tab、无旧物品栏/交付面板）。
 
 ## 1. 插槽场景
 
@@ -23,9 +23,9 @@ LevelArtRoot (Node3D)
 1. 在 `Level01` 根下实例化 `LevelArtRoot.tscn`（或你设计的新关卡场景）；
 2. 按 `Level01/Geometry` 的碰撞位置，把环境套件模型放进对应插槽（模型位置/旋转自由，**碰撞不动**）；
 3. 需要换环境风格时只替换插槽内的模型/材质，不碰 `Geometry`（碰撞）与 `Props`（玩法实例）；
-4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 14 个测试（含 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`、`m5_inventory_test`）+ 截图对比 + 性能预算检查。
+4. 改完通知 AI 做回归：`dev.ps1 check` + 全量 15 个测试（含 `arch_layers_test`、`m3_coplant_test`、`m5_tutorial_test`、`m5_inventory_test`、`m5_hud_test`）+ 截图对比 + 性能预算检查。
 5. D-021 的 `Props/GuideNPC`（阿豆）与 `Props/CrashedShip`（瓜豆号）默认位于出生点旁；M4 重摆时可直接移动这两个节点的 transform（NPC 视觉仍自动面向出生点，必要时改 `face_target`；飞船碰撞在 `CrashedShip/Collision` 随节点移动）。D-023 的 `BubbleAnchor`（约 2.3m）是 GuideNPC 子节点，随节点移动；气泡投影自动跟随（无需单独摆位）。
-6. D-022 的 `InventoryPanel` 与 D-023 的 `SpeechBubble` 都是 Level01 根下的 CanvasLayer（UI，不参与美术布局/碰撞）；M4 不需要摆它们。`SpeechBubble` 不改变相机/鼠标/暂停；拍验收截图时注意阿豆需在镜头内（`-Yaw 58`）。
+6. D-023 的 `SpeechBubble` 是 Level01 根下的 CanvasLayer（UI，不参与美术布局/碰撞）；D-025 起旧的物品栏/交付面板已删除（无背包、无 Tab；HUD 为 5 格物品栏 + 左下 ItemInfo + 新操作行），M4 不需要摆任何 UI。`SpeechBubble` 不改变相机/鼠标/暂停；拍验收截图时注意阿豆需在镜头内（`-Yaw 58`）。
 
 ## 3. 硬性约束（保证玩法判定不变）
 
@@ -49,5 +49,6 @@ LevelArtRoot (Node3D)
 - [ ] P0 环境套件下载（见 [ASSET_LIST.md](ASSET_LIST.md) §6；D-019 后用户暂缓，M4 布局前再下载）
 - [ ] 环境套件接入：先用灰盒尺寸比对 → 填插槽 → 截图与 60FPS/预算检查
 - [ ] M4：你亲手布局（含 GuideNPC / CrashedShip 重摆）→ AI 回归验证
-- [x] 阿豆台词（D-023 4 阶段 5 组）已按用户口径定稿（`Scripts/systems/TutorialDialogue.gd`；用户可逐句改字，测试只锁组结构/触发/关键短语，改到关键短语/组名/触发时再同步测试）；NPC 动画待定
-- [ ] 基础操作界面展示（Q5，后续另做；本轮不做，阿豆台词不含基础操作教学）
+- [x] 阿豆台词（D-023 4 阶段 5 组；组 0 第 3 句 / 组 1 第 2 句已按 D-025 更新）已定稿（`Scripts/systems/TutorialDialogue.gd`；用户可逐句改字，测试只锁组结构/触发/关键短语，改到关键短语/组名/触发时再同步测试）；NPC 动画待定
+- [x] 基础操作界面展示（Q5）：已完成（D-024 底部基础操作行 + HUD 改版）；D-025 起 HUD 为 5 格物品栏 + 左下 ItemInfo + 新操作行（`WASD 移动 · Shift 冲刺 · Space 跳跃 · E 交互/拾取 · 左键 使用物品 · 1-5 选择物品栏 · Q 丢弃 · F 交付`），Tab 已删除且无效果，无背包/交付面板；阿豆台词仍不含基础操作教学
+- [x] 新素材（D-025）：`FirstAidKit.glb`（医疗包）与 `FertilizerBag.glb`（肥料）已接入 HUD 图标与 `ItemPickup` 地面模型，不属环境插槽；`Vending Machine` 已下载未使用，留待 M4（不入 CREDITS）
