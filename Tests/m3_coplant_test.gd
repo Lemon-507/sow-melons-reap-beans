@@ -60,6 +60,7 @@ func _ready() -> void:
 	_guide.global_position = GUIDE_POS
 
 	_test_carrot_timeline()
+	_test_growth_pause_coplant_gates()
 	_test_pumpkin_logic()
 	_test_plant_rejections()
 	await _test_co_plant_flow()
@@ -99,18 +100,87 @@ func _test_carrot_timeline() -> void:
 	_expect_int("carrot monster hp", g.get_monster_hp(), 30)
 	_expect_int("carrot base recycle", g.get_base_recycle_price(), 100)
 
-	# 缺水：成长段 5s → 7.5s，约 12.5s 成熟
+	# D-032：缺水成长暂停；浇水后按剩余 5.0s 成熟（不再 ×1.5）
 	var dry := CropGrowth.new()
 	dry.plant(CARROT)
 	dry.tick(5.1)
-	dry.tick(5.0)
-	_expect_state("dry carrot still growing 10.1s", dry, CropGrowth.State.GROWING)
-	_expect("dry carrot growth_total x1.5", dry.growth_total, 7.5, 0.2)
-	dry.tick(2.4)
-	_expect_state("dry carrot still growing 12.5s", dry, CropGrowth.State.GROWING)
+	_expect_state("dry carrot growing at 5.1s", dry, CropGrowth.State.GROWING)
+	_expect_str("dry carrot label 缺水暂停", dry.get_state_label(), "缺水暂停")
+	_expect_bool("dry carrot is_growth_paused", dry.is_growth_paused(), true)
+	dry.tick(100.0)
+	_expect_state("dry carrot still growing after 100s", dry, CropGrowth.State.GROWING)
+	_expect("dry carrot growth_total unchanged", dry.growth_total, 5.0, 0.001)
+	_expect("dry carrot growth_elapsed frozen", dry.growth_elapsed, 0.0, 0.001)
+	_expect_bool("dry carrot not harvestable", dry.can_harvest(), false)
+	_expect_bool("dry carrot water succeeds", dry.water(), true)
+	_expect_str("dry carrot label after water", dry.get_state_label(), "成长中")
+	_expect_bool("dry carrot not paused after water", dry.is_growth_paused(), false)
+	dry.tick(4.9)
+	_expect_state("dry carrot still growing 4.9s after water", dry, CropGrowth.State.GROWING)
 	dry.tick(0.2)
-	_expect_state("dry carrot mature ~12.7s", dry, CropGrowth.State.MATURE)
-	_expect_bool("dry carrot watered_ok false", dry.watered_ok, false)
+	_expect_state("dry carrot mature after remaining 5.0s", dry, CropGrowth.State.MATURE)
+	_expect_bool("dry carrot watered_ok true", dry.watered_ok, true)
+	_expect_int("dry carrot care 80 after water/no pest", dry.compute_care_score(), 80)
+
+
+# ================================================================ 1b) D-032 南瓜 / 混种成长门槛
+
+func _test_growth_pause_coplant_gates() -> void:
+	# 南瓜：缺水/有虫暂停，条件满足后 15s 成熟（5 + 10）且永不变异
+	var pumpkin := CropGrowth.new()
+	pumpkin.plant(PUMPKIN)
+	pumpkin.tick(5.1)
+	_expect_state("gate pumpkin growing", pumpkin, CropGrowth.State.GROWING)
+	_expect_str("gate pumpkin 缺水暂停", pumpkin.get_state_label(), "缺水暂停")
+	_expect("gate pumpkin growth_total 10.0", pumpkin.growth_total, 10.0, 0.001)
+	pumpkin.tick(100.0)
+	_expect_state("gate pumpkin still growing after 100s dry", pumpkin, CropGrowth.State.GROWING)
+	_expect("gate pumpkin growth_elapsed frozen", pumpkin.growth_elapsed, 0.0, 0.001)
+	_expect_bool("gate pumpkin water succeeds", pumpkin.water(), true)
+	pumpkin.add_pests(1)
+	_expect_str("gate pumpkin 虫害暂停", pumpkin.get_state_label(), "虫害暂停")
+	pumpkin.tick(100.0)
+	_expect_state("gate pumpkin still growing after 100s pests", pumpkin, CropGrowth.State.GROWING)
+	_expect("gate pumpkin growth_total still 10.0", pumpkin.growth_total, 10.0, 0.001)
+	_expect_bool("gate pumpkin clear pest", pumpkin.remove_pest(), true)
+	_expect_str("gate pumpkin 成长中", pumpkin.get_state_label(), "成长中")
+	pumpkin.tick(9.9)
+	_expect_state("gate pumpkin still growing 14.9s", pumpkin, CropGrowth.State.GROWING)
+	pumpkin.tick(0.2)
+	_expect_state("gate pumpkin mature 15.1s", pumpkin, CropGrowth.State.MATURE)
+	pumpkin.tick(1000.0)
+	_expect_state("gate pumpkin mature forever", pumpkin, CropGrowth.State.MATURE)
+	_expect_int("gate pumpkin care 80", pumpkin.compute_care_score(), 80)
+	_expect_int("gate pumpkin price 82", pumpkin.get_harvest_price(), 82)
+
+	# 混种：共享一份水与虫门槛；两者都满足后才继续成长并进入异变预警
+	var mixed := CropGrowth.new()
+	mixed.plant(PUMPKIN)
+	mixed.tick(5.1)
+	_expect_bool("gate mixed co-plant during growing", mixed.co_plant(CARROT), true)
+	_expect_str("gate mixed 缺水暂停", mixed.get_state_label(), "缺水暂停")
+	mixed.tick(100.0)
+	_expect_state("gate mixed still growing dry", mixed, CropGrowth.State.GROWING)
+	mixed.add_pests(1)
+	_expect_str("gate mixed 缺水+虫害暂停", mixed.get_state_label(), "缺水+虫害暂停")
+	_expect_bool("gate mixed shared water succeeds", mixed.water(), true)
+	_expect_int("gate mixed only one shared water", mixed.water_units, 1)
+	_expect_str("gate mixed 虫害暂停", mixed.get_state_label(), "虫害暂停")
+	mixed.tick(100.0)
+	_expect_state("gate mixed still growing pests", mixed, CropGrowth.State.GROWING)
+	_expect_bool("gate mixed clear shared pest", mixed.remove_pest(), true)
+	_expect_str("gate mixed 成长中", mixed.get_state_label(), "成长中")
+	mixed.tick(9.9)
+	_expect_state("gate mixed still growing before 15s", mixed, CropGrowth.State.GROWING)
+	mixed.tick(0.2)
+	_expect_state("gate mixed enters warning after remaining growth", mixed, CropGrowth.State.MUTATING)
+	mixed.tick(4.9)
+	_expect_state("gate mixed warning still 4.9s", mixed, CropGrowth.State.MUTATING)
+	mixed.tick(0.2)
+	_expect_state("gate mixed monster after 5s warning", mixed, CropGrowth.State.MONSTER)
+	_expect_str("gate mixed elite kind", mixed.get_monster_kind(), "carrot_monster_elite")
+	_expect_int("gate mixed care 80", mixed.compute_care_score(), 80)
+	_expect_int("gate mixed shared carrot care not double counted", mixed.fertilized_count, 0)
 
 
 # ================================================================ 2) 南瓜纯逻辑（不变）
@@ -258,9 +328,8 @@ func _test_co_plant_flow() -> void:
 	var carrot_root := visual.get_node("CarrotRoot") as Node3D
 	var pumpkin_root := visual.get_node("PumpkinRoot") as Node3D
 
-	# 到 8s（发芽 5s + 成长 3s）；清掉随机虫害，保证 care 确定
-	plot.debug_advance(8.0)
-	plot.call("_clear_pests")
+	# 到 8s（发芽 5s + 成长 3s）；进入成长时清掉随机虫害（D-032），保证 care 确定
+	_advance_clean(plot, 8.0)
 	var crop := plot.get("_crop") as CropGrowth
 	_expect_int("pests cleared before co-plant", crop.pest_count, 0)
 	_expect_bool("single pumpkin shows only pumpkin root", pumpkin_root.visible and not carrot_root.visible, true)
@@ -401,7 +470,7 @@ func _test_co_plant_flow() -> void:
 	RunState.select_slot(0)
 	_expect_str("use_seed plants carrot", str(normal_plot.use_seed("carrot_seed")), CARROT_PLANT_TOAST)
 	_expect_str("water normal carrot", normal_plot.water_crop(), "浇水 +1 格（1/1）")
-	normal_plot.debug_advance(20.5)
+	_advance_clean(normal_plot, 20.5)
 	var normal: Node = _find_monster(normal_plot)
 	_expect_bool("normal monster spawned", normal != null, true)
 	if normal != null:
@@ -497,7 +566,7 @@ func _test_harvest_rules() -> void:
 	RunState.select_slot(0)
 	_expect_str("use_seed plants carrot", str(carrot_plot.use_seed("carrot_seed")), CARROT_PLANT_TOAST)
 	_expect_str("water carrot", carrot_plot.water_crop(), "浇水 +1 格（1/1）")
-	carrot_plot.debug_advance(16.0)
+	_advance_clean(carrot_plot, 16.0)
 	var carrot_crop := carrot_plot.get("_crop") as CropGrowth
 	_expect_state("carrot in warning at 16s", carrot_crop, CropGrowth.State.MUTATING)
 	var carrot_prompt: String = str(carrot_plot.get_prompt(null))
@@ -531,8 +600,7 @@ func _test_harvest_rules() -> void:
 	RunState.select_slot(0)
 	_expect_str("use_seed plants pumpkin", str(p80.use_seed("pumpkin_seed")), PUMPKIN_PLANT_TOAST)
 	_expect_str("water p80", p80.water_crop(), "浇水 +1 格（1/1）")
-	p80.debug_advance(15.2)
-	p80.call("_clear_pests")
+	_advance_clean(p80, 15.2)
 	var p80_crop := p80.get("_crop") as CropGrowth
 	_expect_state("pumpkin mature at 15.2s", p80_crop, CropGrowth.State.MATURE)
 	_expect_int("pumpkin care 80 on plot", p80_crop.compute_care_score(), 80)
@@ -571,8 +639,7 @@ func _test_harvest_rules() -> void:
 	_expect_int("fert 1 auto selects slot2", RunState.get_selected_slot(), 2)
 	_expect_str("fert pumpkin 2", p100.fertilize_crop(), "施肥 +15 品质（2/2）")
 	_expect_int("fertilizers all consumed", RunState.get_item_count("fertilizer"), 0)
-	p100.debug_advance(15.2)
-	p100.call("_clear_pests")
+	_advance_clean(p100, 15.2)
 	var p100_crop := p100.get("_crop") as CropGrowth
 	_expect_state("pumpkin mature care100", p100_crop, CropGrowth.State.MATURE)
 	_expect_int("pumpkin care 100 on plot", p100_crop.compute_care_score(), 100)
@@ -1009,6 +1076,20 @@ func _find_monster(plot: Node) -> Node:
 		if node.get("plot") == plot:
 			return node
 	return null
+
+
+## D-032：按正常玩家行为快进——进入成长时若随机生虫则清掉，再推进剩余时间。
+## 不自动浇水，也不绕过缺水/虫害暂停；只用于原本就要求 care 可复现的既有用例。
+func _advance_clean(plot: Node, seconds: float) -> void:
+	var crop := plot.get("_crop") as CropGrowth
+	var remaining := seconds
+	while remaining > 0.0:
+		var step := minf(remaining, 0.05)
+		var before_state := crop.state
+		plot.call("debug_advance", step)
+		remaining -= step
+		if before_state != CropGrowth.State.GROWING and crop.state == CropGrowth.State.GROWING:
+			plot.call("_clear_pests")
 
 
 func _toast() -> String:

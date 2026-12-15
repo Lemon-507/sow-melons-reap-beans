@@ -151,8 +151,7 @@ func _test_full_loop() -> void:
 	_expect_int("carrot water units 1", first_crop.water_units, 1)
 
 	# 成熟（10s）→ E（InteractionComponent 最近可交互 = 地块）收获进物品栏（45，不加金币）
-	_plot.debug_advance(11.0)
-	_plot.call("_clear_pests")
+	_advance_clean(_plot, 11.0)
 	_expect_contains("mature carrot prompt", str(_plot.get_prompt(null)), "按 E 收获（价值 45 金）")
 	_clear_toast()
 	_e_interact()
@@ -192,7 +191,7 @@ func _test_full_loop() -> void:
 	_clear_toast()
 	_left_click()
 	_expect_str("water carrot for care80", _toast(), "浇水 +1 格（1/1）")
-	_plot.debug_advance(20.5)
+	_advance_clean(_plot, 20.5)
 	var monster: Node = _find_monster(_plot)
 	_expect_bool("carrot monster spawned", monster != null, true)
 	if monster != null:
@@ -256,8 +255,7 @@ func _test_full_loop() -> void:
 		_left_click()
 		_expect_str(label + " water toast", _toast(), "浇水 +1 格（1/1）")
 		_expect_int(label + " watering can kept", RunState.get_item_count("watering_can"), 1)
-		_plot.debug_advance(15.2)
-		_plot.call("_clear_pests")
+		_advance_clean(_plot, 15.2)
 		var crop := _plot.get("_crop") as CropGrowth
 		_expect_state(label + " mature", crop, CropGrowth.State.MATURE)
 		_expect_int(label + " care 80", crop.compute_care_score(), 80)
@@ -290,7 +288,7 @@ func _test_full_loop() -> void:
 	_clear_toast()
 	_left_click()
 	_expect_str("water carrot for rifle core", _toast(), "浇水 +1 格（1/1）")
-	_plot.debug_advance(20.5)
+	_advance_clean(_plot, 20.5)
 	var monster2: Node = _find_monster(_plot)
 	_expect_bool("second carrot monster spawned", monster2 != null, true)
 	if monster2 != null:
@@ -362,6 +360,20 @@ func _spawn_mushroom(pos: Vector3) -> Node3D:
 	add_child(mushroom)
 	mushroom.global_position = pos
 	return mushroom
+
+
+## D-032：按正常玩家行为快进——进入成长时若随机生虫立即清掉，再推进剩余时间；
+## 不自动浇水，也不绕过缺水/虫害暂停。
+func _advance_clean(plot: Node, seconds: float) -> void:
+	var crop := plot.get("_crop") as CropGrowth
+	var remaining := seconds
+	while remaining > 0.0:
+		var step := minf(remaining, 0.05)
+		var before_state := crop.state
+		plot.call("debug_advance", step)
+		remaining -= step
+		if before_state != CropGrowth.State.GROWING and crop.state == CropGrowth.State.GROWING:
+			plot.call("_clear_pests")
 
 
 func _left_click() -> bool:

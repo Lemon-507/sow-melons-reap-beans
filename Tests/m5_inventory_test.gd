@@ -221,6 +221,7 @@ func _ready() -> void:
 	await _test_pickups()
 	await _test_spawner_avoidance()
 	await _test_harvest()
+	await _test_growth_pause_inventory()
 	await _test_use_seeds()
 	await _test_use_ritual()
 	await _test_use_tools()
@@ -377,12 +378,18 @@ func _plant(plot: Node3D, seed_id: String) -> String:
 	return str(plot.call("use_seed", seed_id))
 
 
-## 快进作物时间；若进入成长时随机生了虫害，清掉虫害计数（保证品质可复现：care 只由水/肥决定）
+## D-032：按正常玩家行为快进——进入成长时若随机生虫立即清掉，再推进剩余时间；
+## 不自动浇水，也不绕过缺水/虫害暂停（缺水时无论等多久都不会成熟）。
 func _advance_clean(plot: Node3D, seconds: float) -> void:
-	plot.call("debug_advance", seconds)
 	var crop := plot.get("_crop") as CropGrowth
-	if crop != null and crop.pest_count > 0:
-		plot.call("_clear_pests")
+	var remaining := seconds
+	while remaining > 0.0:
+		var step := minf(remaining, 0.05)
+		var before_state := crop.state
+		plot.call("debug_advance", step)
+		remaining -= step
+		if before_state != CropGrowth.State.GROWING and crop.state == CropGrowth.State.GROWING:
+			plot.call("_clear_pests")
 
 
 func _fill_inventory(ids: Array = []) -> void:
@@ -1997,6 +2004,60 @@ func _harvest_f_deliver() -> void:
 	_expect_int("carrot delivery keeps guide group 0", RunState.get_guide_group(), 0)
 	_npc.global_position = GUIDE_FAR
 	_npc.call("refresh_state")
+
+
+## D-032：真实 Plot 路径下缺水暂停不消耗物品栏/不产出；浇水后恢复，E 收获仍按 D-025 入栏
+func _test_growth_pause_inventory() -> void:
+	await _case()
+	var plot := _new_plot(Vector3(0.0, 0.0, 1.0))
+	_plant(plot, "carrot_seed")
+	_advance_clean(plot, 5.1)
+	var crop := _crop(plot)
+	_expect_int("D-032 dry carrot enters GROWING", _plot_state(plot), CropGrowth.State.GROWING)
+	_expect_str("D-032 dry label 缺水暂停", crop.get_state_label(), "缺水暂停")
+	_expect_bool("D-032 dry growth_elapsed frozen", is_equal_approx(crop.growth_elapsed, 0.0), true)
+	_expect_contains("D-032 dry prompt shows 缺水暂停", str(plot.call("get_prompt", _player)), "缺水暂停")
+	var status := str(plot.call("get_crop_status_text"))
+	_expect_contains("D-032 dry status shows 缺水暂停", status, "缺水暂停")
+	_expect_contains("D-032 dry status keeps 水 0/1 format", status, "水 0/1")
+	_expect_contains("D-032 dry status keeps 虫 0 format", status, "虫 0")
+	RunState.add_item("fertilizer")
+	var before_ids := _item_ids()
+	var before_gold := RunState.gold
+	var before_emits := _inv_emits
+	_advance_clean(plot, 100.0)
+	_expect_int("D-032 still GROWING after 100s dry", _plot_state(plot), CropGrowth.State.GROWING)
+	_expect_bool("D-032 growth_elapsed still frozen after 100s", is_equal_approx(crop.growth_elapsed, 0.0), true)
+	_expect_bool("D-032 pause wait leaves inventory unchanged", _item_ids() == before_ids, true)
+	_expect_int("D-032 pause wait emits no inventory change", _inv_emits, before_emits)
+	# 真实 E 入口（InteractionComponent → Plot.interact）：只提示、不收获、不改库存/金币/信号
+	_inv_emits = 0
+	_stub_hud.toast = ""
+	_interaction.call("try_interact")
+	_expect_str("D-032 E toast equals dry prompt", _toast(), str(plot.call("get_prompt", _player)))
+	_expect_bool("D-032 E toast contains 缺水暂停", _toast().contains("缺水暂停"), true)
+	_expect_int("D-032 E while dry harvests no carrot", RunState.get_item_count("carrot"), 0)
+	_expect_int("D-032 E while dry keeps gold", RunState.gold, before_gold)
+	_expect_bool("D-032 E while dry keeps inventory unchanged", _item_ids() == before_ids, true)
+	_expect_int("D-032 E while dry emits no inventory change", _inv_emits, 0)
+	_expect_bool("D-032 E while dry emits no harvested signal", _last_harvest_gold == -1, true)
+	_expect_int("D-032 E while dry keeps crop growing", _plot_state(plot), CropGrowth.State.GROWING)
+	# 浇水恢复 → 按剩余 5.0s 成熟 → E 收获入栏（45）
+	_expect_str("D-032 water resumes crop", str(plot.call("water_crop")), "浇水 +1 格（1/1）")
+	_expect_str("D-032 label 成长中 after water", _crop(plot).get_state_label(), "成长中")
+	_advance_clean(plot, 4.9)
+	_expect_int("D-032 still growing after 4.9s resumed", _plot_state(plot), CropGrowth.State.GROWING)
+	_advance_clean(plot, 0.2)
+	_expect_int("D-032 mature after remaining 5.0s", _plot_state(plot), CropGrowth.State.MATURE)
+	_inv_emits = 0
+	_stub_hud.toast = ""
+	_interaction.call("try_interact")
+	_expect_int("D-032 harvest after resume adds carrot", RunState.get_item_count("carrot"), 1)
+	_expect_int("D-032 harvested carrot value 45", _slot_value(RunState.find_item_slot("carrot")), 45)
+	_expect_str("D-032 harvest toast unchanged", _toast(), "提前收割 胡萝卜：价值 45 金（已放入物品栏）")
+	_expect_int("D-032 plot empty after harvest", _plot_state(plot), CropGrowth.State.EMPTY)
+	_expect_int("D-032 harvest emits inventory change once", _inv_emits, 1)
+
 
 # ================================================================ 5) 左键使用（PlayerTool.debug_use_tool / tool_use）
 

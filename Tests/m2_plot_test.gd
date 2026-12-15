@@ -59,6 +59,9 @@ func _ready() -> void:
 	_test_co_plant_flow()
 	_test_direct_use_seed_rejections()
 	_test_left_click_edge_cases()
+	_test_growth_pause_plot_water()
+	_test_growth_pause_plot_pests()
+	_test_growth_pause_plot_double_and_actions()
 
 	_cleanup()
 	print("[m2_plot_test] RESULT: " + ("FAIL" if _failed else "PASS"))
@@ -148,8 +151,7 @@ func _test_plant_water_fertilize_and_harvest_into_inventory() -> void:
 	_expect_contains("status carrot", status, "胡萝卜")
 
 	# 到 11s：成熟窗口内
-	plot.debug_advance(11.0)
-	plot.call("_clear_pests")
+	_advance_clean(plot, 11.0)
 	var mature_prompt: String = str(plot.get_prompt(null))
 	_expect_contains("mature carrot prompt", mature_prompt, "成熟可收割")
 	_expect_contains("mature carrot prompt E harvest", mature_prompt, "按 E 收获")
@@ -204,8 +206,7 @@ func _test_full_inventory_keeps_crop() -> void:
 	_expect_int("mushroom fills first free slot", RunState.find_item_slot("mushroom"), 0)
 
 	_expect_str("water carrot before full check", plot.water_crop(), "浇水 +1 格（1/1）")
-	plot.debug_advance(11.0)
-	plot.call("_clear_pests")
+	_advance_clean(plot, 11.0)
 	_expect_contains("mature before full check", str(plot.get_prompt(null)), "成熟可收割")
 
 	var gold_before: int = RunState.gold
@@ -278,8 +279,7 @@ func _test_co_plant_flow() -> void:
 	var pumpkin_root := visual.get_node("PumpkinRoot") as Node3D
 
 	# 到 8s（发芽 5s + 成长 3s）；清掉随机虫害，保证 care 确定
-	plot.debug_advance(8.0)
-	plot.call("_clear_pests")
+	_advance_clean(plot, 8.0)
 	var crop := plot.get("_crop") as CropGrowth
 	_expect_int("pests cleared before co-plant", crop.pest_count, 0)
 	_expect_bool("single pumpkin shows only pumpkin root", pumpkin_root.visible and not carrot_root.visible, true)
@@ -419,7 +419,7 @@ func _test_co_plant_flow() -> void:
 	RunState.select_slot(0)
 	_expect_str("use_seed plants carrot", str(normal_plot.use_seed("carrot_seed")), CARROT_PLANT_TOAST)
 	_expect_str("water carrot for care80", normal_plot.water_crop(), "浇水 +1 格（1/1）")
-	normal_plot.debug_advance(20.5)
+	_advance_clean(normal_plot, 20.5)
 	var normal: Node = _find_monster(normal_plot)
 	_expect_bool("normal monster spawned", normal != null, true)
 	if normal != null:
@@ -474,8 +474,7 @@ func _test_direct_use_seed_rejections() -> void:
 
 	# 成熟胡萝卜：任何普通种子都拒绝；E 才收获
 	_expect_str("water carrot for 10s maturity", plot.water_crop(), "浇水 +1 格（1/1）")
-	plot.debug_advance(10.2)
-	plot.call("_clear_pests")
+	_advance_clean(plot, 10.2)
 	_expect_contains("mature carrot prompt before seed", str(plot.get_prompt(null)), "按 E 收获（价值 45 金）")
 	RunState.select_slot(2)
 	_expect_str("carrot seed on mature carrot rejected", str(plot.use_seed("carrot_seed")), "胡萝卜已成熟，按 E 收获")
@@ -516,8 +515,7 @@ func _test_direct_use_seed_rejections() -> void:
 	_expect_int("selected after pumpkin plant", RunState.get_selected_slot(), 1)
 	_expect_contains("growing pumpkin prompt with carrot selected", str(pumpkin_plot.get_prompt(null)), "左键套种胡萝卜")
 	_expect_str("water pumpkin", pumpkin_plot.water_crop(), "浇水 +1 格（1/1）")
-	pumpkin_plot.debug_advance(15.2)
-	pumpkin_plot.call("_clear_pests")
+	_advance_clean(pumpkin_plot, 15.2)
 	var pumpkin_crop := pumpkin_plot.get("_crop") as CropGrowth
 	_expect_state("pumpkin mature (never mutates)", pumpkin_crop, CropGrowth.State.MATURE)
 	var mature_prompt: String = str(pumpkin_plot.get_prompt(null))
@@ -578,6 +576,196 @@ func _test_left_click_edge_cases() -> void:
 	_expect_int("empty slot left click adds nothing", RunState.get_item_count("carrot_seed"), 1)
 
 
+# ================================================================ 7) D-032 成长硬暂停：真实 Plot 路径（缺水）
+
+func _test_growth_pause_plot_water() -> void:
+	_fresh_run(["carrot_seed", "carrot_seed"])
+	var plot := _new_plot()
+	RunState.select_slot(0)
+	# 真实左键种植，不浇水
+	_player_tool.call("debug_use_tool")
+	plot.call("debug_advance", 5.1)
+	# 隔离“只缺水”：进入成长时的随机虫害按正常玩家行为清掉（真实害虫路径另行覆盖）
+	plot.call("_clear_pests")
+	var crop := plot.get("_crop") as CropGrowth
+	_expect_state("D-032 plot dry enters GROWING", crop, CropGrowth.State.GROWING)
+	_expect_str("D-032 dry label 缺水暂停", crop.get_state_label(), "缺水暂停")
+	_expect_bool("D-032 dry is_growth_paused", crop.is_growth_paused(), true)
+	_expect_str("D-032 dry prompt", str(plot.get_prompt(null)), "胡萝卜：缺水暂停 10%（成熟后按 E 收获）")
+	var status := str(plot.get_crop_status_text())
+	_expect_contains("D-032 dry status label", status, "缺水暂停")
+	_expect_contains("D-032 dry status water 0/1", status, "水 0/1")
+	_expect_contains("D-032 dry status pest 0", status, "虫 0")
+	_expect_str("D-032 dry status exact", status, "胡萝卜 · 缺水暂停 10% · 水 0/1 · 肥 0/2 · 虫 0")
+	var elapsed_before := crop.growth_elapsed
+	var progress_before := crop.get_progress()
+	plot.call("debug_advance", 100.0)
+	_expect_state("D-032 dry still GROWING after 100s", crop, CropGrowth.State.GROWING)
+	_expect_bool("D-032 dry progress frozen after 100s", is_equal_approx(crop.growth_elapsed, elapsed_before) and is_equal_approx(crop.get_progress(), progress_before), true)
+	# 暂停中按 E：不收获、不改状态、不消耗种子/物品栏金币
+	var seeds_before := RunState.get_item_count("carrot_seed")
+	var carrots_before := RunState.get_item_count("carrot")
+	var gold_before := RunState.gold
+	_clear_toast()
+	plot.interact(_player)
+	_expect_str("D-032 E while dry only toasts prompt", _toast(), "胡萝卜：缺水暂停 10%（成熟后按 E 收获）")
+	_expect_state("D-032 E while dry keeps GROWING", crop, CropGrowth.State.GROWING)
+	_expect_int("D-032 E while dry harvests no carrot", RunState.get_item_count("carrot"), carrots_before)
+	_expect_int("D-032 E while dry keeps seeds", RunState.get_item_count("carrot_seed"), seeds_before)
+	_expect_int("D-032 E while dry keeps gold", RunState.gold, gold_before)
+	# 真实浇水后恢复：成长中，进度前进，按剩余 5.0s 成熟
+	_expect_str("D-032 water resumes crop", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("D-032 label after water 成长中", crop.get_state_label(), "成长中")
+	_expect_bool("D-032 is_growth_paused false after water", crop.is_growth_paused(), false)
+	_expect_str("D-032 prompt after water", str(plot.get_prompt(null)), "胡萝卜：成长中 10%（成熟后按 E 收获）")
+	_expect_contains("D-032 status after water 水 1/1", str(plot.get_crop_status_text()), "水 1/1")
+	plot.call("debug_advance", 4.9)
+	_expect_state("D-032 resumed still GROWING at 4.9s", crop, CropGrowth.State.GROWING)
+	_expect_bool("D-032 progress advanced after water", crop.get_progress() > progress_before, true)
+	plot.call("debug_advance", 0.2)
+	_expect_state("D-032 mature after remaining 5.0s growth", crop, CropGrowth.State.MATURE)
+	_expect_bool("D-032 watered_ok true at maturity", crop.watered_ok, true)
+	_expect_int("D-032 new water cooldown did not add time", int(crop.water_units), 1)
+
+
+# ================================================================ 8) D-032 成长硬暂停：真实害虫节点 / 受击回调（虫害）
+
+func _test_growth_pause_plot_pests() -> void:
+	_fresh_run(["carrot_seed"])
+	var plot := _new_plot()
+	RunState.select_slot(0)
+	plot.use_seed("carrot_seed")
+	_expect_str("D-032 water before growth", plot.water_crop(), "浇水 +1 格（1/1）")
+	plot.call("debug_advance", 5.1)
+	# 先清掉进入成长时的随机虫害，再用真实数量布置确定性害虫
+	plot.call("_clear_pests")
+	var crop := plot.get("_crop") as CropGrowth
+	crop.add_pests(2)
+	plot.call("_spawn_pests", 2)
+	var pests := _pests_of(plot)
+	_expect_int("D-032 two real pest nodes spawned", pests.size(), 2)
+	for pest in pests:
+		_expect_bool("D-032 real pest is Area3D with hp 5 and model visual", pest is Area3D and int(pest.get("hp")) == 5 and int(pest.get("collision_layer")) == 2 and str(pest.get_node("Visual").call("get_visual_mode")) == "model", true)
+	_expect_str("D-032 pest label 虫害暂停", crop.get_state_label(), "虫害暂停")
+	_expect_bool("D-032 pest is_growth_paused", crop.is_growth_paused(), true)
+	var elapsed_before := crop.growth_elapsed
+	var progress_before := crop.get_progress()
+	var pct := int(round(progress_before * 100.0))
+	_expect_str("D-032 pest prompt", str(plot.get_prompt(null)), "胡萝卜：虫害暂停 %d%%（成熟后按 E 收获）" % pct)
+	var status := str(plot.get_crop_status_text())
+	_expect_bool("D-032 pest status exact label and numbers", status.contains("胡萝卜 · 虫害暂停 %d%% · 水 1/1 · 肥 0/2 · 虫 2" % pct), true)
+	_expect_contains("D-032 pest status keeps 水 1/1 format", status, "水 1/1")
+	_expect_contains("D-032 pest status keeps 虫 2 format", status, "虫 2")
+	plot.call("debug_advance", 100.0)
+	_expect_state("D-032 pest still GROWING after 100s", crop, CropGrowth.State.GROWING)
+	_expect_bool("D-032 pest progress frozen", is_equal_approx(crop.growth_elapsed, elapsed_before) and is_equal_approx(crop.get_progress(), progress_before), true)
+	# 暂停中按 E：只提示、不收获
+	var carrots_before := RunState.get_item_count("carrot")
+	_clear_toast()
+	plot.interact(_player)
+	_expect_contains("D-032 E while pest only toasts 虫害暂停", _toast(), "虫害暂停")
+	_expect_int("D-032 E while pest harvests no carrot", RunState.get_item_count("carrot"), carrots_before)
+	_expect_state("D-032 E while pest keeps GROWING", crop, CropGrowth.State.GROWING)
+	# 真实 Pest 受击路径：打到剩 1 HP 仍暂停；击杀 1 只仍暂停；清完最后一只才恢复
+	var first: Node = pests[0]
+	first.call("take_damage", 4)
+	_expect_int("D-032 pest hp 5 -> 1 after 4 damage", int(first.get("hp")), 1)
+	_expect_int("D-032 non-lethal hit keeps 2 crop pests", crop.pest_count, 2)
+	_expect_str("D-032 non-lethal hit still 虫害暂停", crop.get_state_label(), "虫害暂停")
+	first.call("take_damage", 1)
+	_expect_int("D-032 first pest killed via take_damage", crop.pest_count, 1)
+	_expect_bool("D-032 one pest left still paused", crop.is_growth_paused(), true)
+	_expect_contains("D-032 kill toast remaining 1", _toast(), "击杀 1 只害虫（剩余 1）")
+	plot.call("debug_advance", 2.0)
+	_expect_bool("D-032 progress still frozen with one pest", is_equal_approx(crop.growth_elapsed, elapsed_before), true)
+	var remaining_pests := _pests_of(plot)
+	_expect_int("D-032 one real pest node remains", remaining_pests.size(), 1)
+	if remaining_pests.size() == 1:
+		remaining_pests[0].call("take_damage", 5)
+	_expect_int("D-032 last pest killed clears crop pest_count", crop.pest_count, 0)
+	_expect_str("D-032 label 成长中 after clear", crop.get_state_label(), "成长中")
+	_expect_bool("D-032 not paused after clear", crop.is_growth_paused(), false)
+	_expect_contains("D-032 kill toast remaining 0", _toast(), "击杀 1 只害虫（剩余 0）")
+	_expect_str("D-032 prompt 成长中 after clear", str(plot.get_prompt(null)), "胡萝卜：成长中 %d%%（成熟后按 E 收获）" % pct)
+	_expect_bool("D-032 elapsed kept from frozen progress", is_equal_approx(crop.growth_elapsed, elapsed_before), true)
+	var remaining := crop.growth_total - crop.growth_elapsed
+	plot.call("debug_advance", maxf(remaining - 0.1, 0.0))
+	_expect_state("D-032 resumes and still GROWING before remainder", crop, CropGrowth.State.GROWING)
+	plot.call("debug_advance", 0.2)
+	_expect_state("D-032 resumes and matures after remainder", crop, CropGrowth.State.MATURE)
+
+
+# ================================================================ 9) D-032 双条件、暂停中浇水/施肥/套种、真实 Plot + Pest 恢复
+
+func _test_growth_pause_plot_double_and_actions() -> void:
+	_fresh_run(["pumpkin_seed", "carrot_seed", "fertilizer"])
+	var plot := _new_plot()
+	RunState.select_slot(0)
+	_expect_contains("D-032 plant pumpkin", str(plot.use_seed("pumpkin_seed")), "种下 南瓜")
+	plot.call("debug_advance", 5.1)
+	plot.call("_clear_pests")
+	var crop := plot.get("_crop") as CropGrowth
+	crop.add_pests(1)
+	plot.call("_spawn_pests", 1)
+	_expect_str("D-032 double condition label", crop.get_state_label(), "缺水+虫害暂停")
+	_expect_bool("D-032 double condition paused", crop.is_growth_paused(), true)
+	var elapsed_before := crop.growth_elapsed
+	var pct := int(round(crop.get_progress() * 100.0))
+	_expect_contains("D-032 double prompt", str(plot.get_prompt(null)), "南瓜：缺水+虫害暂停 %d%%" % pct)
+	var status := str(plot.get_crop_status_text())
+	_expect_contains("D-032 double status label", status, "缺水+虫害暂停")
+	_expect_contains("D-032 double status water 0/1", status, "水 0/1")
+	_expect_contains("D-032 double status pest 1", status, "虫 1")
+	# 暂停等待不消耗物品、不新增冷却、不推进成长
+	var seeds_before := RunState.get_item_count("carrot_seed")
+	var fert_before := RunState.get_item_count("fertilizer")
+	plot.call("debug_advance", 100.0)
+	_expect_int("D-032 pause wait consumes no carrot seed", RunState.get_item_count("carrot_seed"), seeds_before)
+	_expect_int("D-032 pause wait consumes no fertilizer", RunState.get_item_count("fertilizer"), fert_before)
+	_expect_bool("D-032 pause wait freezes growth", is_equal_approx(crop.growth_elapsed, elapsed_before), true)
+	_expect_bool("D-032 pause wait adds no water cooldown", is_equal_approx(crop.water_cooldown, 0.0), true)
+	# 暂停期间仍可套种：选中胡萝卜种子 → 左键入口（直接 use_seed 走真实同一逻辑）
+	RunState.select_slot(1)
+	_expect_contains("D-032 co-plant allowed while paused", str(plot.use_seed("carrot_seed")), "套种胡萝卜成功")
+	_expect_bool("D-032 co-planted while paused", crop.co_planted, true)
+	_expect_int("D-032 co-plant consumes exactly one carrot seed", RunState.get_item_count("carrot_seed"), seeds_before - 1)
+	_expect_str("D-032 mixed label still double paused", crop.get_state_label(), "缺水+虫害暂停")
+	_expect_contains("D-032 mixed prompt shows double pause", str(plot.get_prompt(null)), "混种（南瓜+胡萝卜）：缺水+虫害暂停")
+	# 暂停期间仍可施肥：套种后自动选中肥料；成功才消耗 1 个肥料，标签/进度不变
+	_expect_str("D-032 fertilize allowed while paused", plot.fertilize_crop(), "施肥 +15 品质（1/2）")
+	_expect_int("D-032 fertilize consumes exactly one fertilizer", RunState.get_item_count("fertilizer"), fert_before - 1)
+	_expect_int("D-032 fertilized count 1", crop.fertilized_count, 1)
+	_expect_str("D-032 label still double paused after fertilize", crop.get_state_label(), "缺水+虫害暂停")
+	_expect_bool("D-032 fertilize does not unfreeze growth", is_equal_approx(crop.growth_elapsed, elapsed_before), true)
+	# 只浇水：变成只有虫害暂停；仍冻结
+	_expect_str("D-032 watering allowed while paused", plot.water_crop(), "浇水 +1 格（1/1）")
+	_expect_str("D-032 after water only 虫害暂停", crop.get_state_label(), "虫害暂停")
+	_expect_bool("D-032 still paused with pest only", crop.is_growth_paused(), true)
+	_expect_contains("D-032 mixed prompt after water", str(plot.get_prompt(null)), "虫害暂停")
+	_expect_contains("D-032 status after water 水 1/1", str(plot.get_crop_status_text()), "水 1/1")
+	_expect_contains("D-032 status after water 虫 1", str(plot.get_crop_status_text()), "虫 1")
+	plot.call("debug_advance", 100.0)
+	_expect_bool("D-032 pest-only wait keeps growth frozen", is_equal_approx(crop.growth_elapsed, elapsed_before), true)
+	# 真实害虫击杀最后一只：恢复成长，不重置进度
+	var pests := _pests_of(plot)
+	_expect_int("D-032 one real pest present", pests.size(), 1)
+	if pests.size() == 1:
+		pests[0].call("take_damage", 5)
+	_expect_int("D-032 pest_count 0 after real kill", crop.pest_count, 0)
+	_expect_str("D-032 label 成长中 after both resolved", crop.get_state_label(), "成长中")
+	_expect_bool("D-032 not paused after both resolved", crop.is_growth_paused(), false)
+	_expect_contains("D-032 mixed prompt after recovery", str(plot.get_prompt(null)), "成长中")
+	var remaining := crop.growth_total - crop.growth_elapsed
+	plot.call("debug_advance", maxf(remaining - 0.1, 0.0))
+	_expect_state("D-032 mixed still GROWING before remainder", crop, CropGrowth.State.GROWING)
+	plot.call("debug_advance", 0.2)
+	_expect_state("D-032 mixed enters MUTATING at 15s", crop, CropGrowth.State.MUTATING)
+	_expect_str("D-032 mixed label 异变预警", crop.get_state_label(), "异变预警")
+	_expect_int("D-032 mixed shared water only 1", crop.water_units, 1)
+	_expect_int("D-032 mixed shared fertilizer once", crop.fertilized_count, 1)
+	_expect_int("D-032 mixed care 95 with water+fert+no pest", crop.compute_care_score(), 95)
+
+
 # ================================================================ 辅助
 
 func _fresh_run(item_ids: Array) -> void:
@@ -594,6 +782,31 @@ func _new_plot(pos: Vector3 = PLOT_POS) -> Node:
 	_plots.append(plot)
 	plot.harvested.connect(_on_harvested)
 	return plot
+
+
+func _pests_of(plot: Node) -> Array:
+	var raw: Variant = plot.get("_pests")
+	if raw is Array:
+		var result: Array = []
+		for pest in raw:
+			if is_instance_valid(pest):
+				result.append(pest)
+		return result
+	return []
+
+
+## D-032：按正常玩家行为快进——进入成长时若随机生虫则清掉，再推进剩余时间。
+## 不自动浇水，也不绕过缺水/虫害暂停；只用于原本就要求 care 可复现的既有用例。
+func _advance_clean(plot: Node, seconds: float) -> void:
+	var crop := plot.get("_crop") as CropGrowth
+	var remaining := seconds
+	while remaining > 0.0:
+		var step := minf(remaining, 0.05)
+		var before_state := crop.state
+		plot.call("debug_advance", step)
+		remaining -= step
+		if before_state != CropGrowth.State.GROWING and crop.state == CropGrowth.State.GROWING:
+			plot.call("_clear_pests")
 
 
 func _clear_plots() -> void:

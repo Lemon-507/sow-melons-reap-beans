@@ -14,6 +14,8 @@ extends Node
 ## D-027：ShopTerminal 接入 Vending Machine 模型（逻辑/Visual/碰撞三层、AABB 归一、朝向、缺失回退）。
 ## D-030：Boss 招式表/SHIFT/地刺表面/震地/二阶段强化萝卜怪；BossVisual 地刺红圈/Antler/孢子扇形/全地面红区；
 ## VisualController 新信号；HUD BossWarning；Antler 许可（CREDITS/README/ASSET_LIST/CreditsPanel 19 条）。
+## D-032：成长硬暂停（CropGrowth 门槛/标签/查询）、PestVisual（Ladybug 归一 0.30m + 旧红球 fallback + Pest 契约）、
+## Credits 19→20（第 20 条 Ladybug）/许可/ASSET_LIST 登记。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -33,6 +35,15 @@ const PAUSE_MENU_SCENE := preload("res://Scenes/UI/PauseMenu.tscn")
 const SETTINGS_PANEL_SCENE := preload("res://Scenes/UI/SettingsPanel.tscn")
 const CONTROLS_PANEL_SCENE := preload("res://Scenes/UI/ControlsPanel.tscn")
 const CREDITS_PANEL_SCENE := preload("res://Scenes/UI/CreditsPanel.tscn")
+
+## D-032：Pest 受击/死亡回调的最小地块桩（验证 Pest.gd 的 HP/分组/回调未被视觉接入改变）
+class _PestPlotStub:
+	extends Node3D
+	var killed_pests: Array = []
+
+	func on_pest_killed(pest: Node) -> void:
+		killed_pests.append(pest)
+
 
 var _failed: bool = false
 
@@ -59,6 +70,7 @@ func _ready() -> void:
 	_check_d029_ui_contracts()
 	_check_d029_audio_settings_contracts()
 	_check_d030_boss_contract()
+	_check_d032_contract()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -165,10 +177,11 @@ func _check_boss_plot_contract(scene: PackedScene) -> void:
 	plot.queue_free()
 
 
-## 害虫是轻量实体：逻辑根 Area3D + Visual 子场景，不需要 VisualController/锚点
+## 害虫是轻量实体：逻辑根 Area3D + Visual 子场景（D-032 PestVisual + Ladybug + 旧红球 fallback）
 func _check_pest_contract(scene: PackedScene) -> void:
 	var pest: Node = scene.instantiate()
 	add_child(pest)
+	var ladybug_path := "res://Assets/Models/Props/Pest/Ladybug.glb"
 	_expect(pest is Area3D, "Pest.tscn 逻辑根是 Area3D")
 	var visual: Node = pest.get_node_or_null("Visual")
 	_expect(visual != null, "Pest.tscn 有 Visual 子节点")
@@ -177,6 +190,70 @@ func _check_pest_contract(scene: PackedScene) -> void:
 	_expect(pest.collision_layer == 2, "Pest.tscn 碰撞在 layer 2（实际 %d）" % pest.collision_layer)
 	_expect(pest.has_method("take_damage"), "Pest.tscn 保留逻辑 API take_damage()")
 	_expect(pest.has_method("get_aim_plot"), "Pest.tscn 保留瞄准解析 get_aim_plot()")
+	# D-032：根/碰撞/数值/组契约不变
+	_expect_bool("D-032 Pest hp stays 5", int(pest.get("hp")) == 5, true)
+	_expect_float("D-032 Pest _radius stays 0.55", float(pest.get("_radius")), 0.55, 0.0001)
+	_expect_float("D-032 Pest _height stays 0.35", float(pest.get("_height")), 0.35, 0.0001)
+	_expect_float("D-032 Pest _speed stays 0.8", float(pest.get("_speed")), 0.8, 0.0001)
+	var shape_node := pest.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	_expect_bool("D-032 Pest keeps CollisionShape3D", shape_node != null, true)
+	if shape_node != null:
+		_expect_bool("D-032 Pest CollisionShape3D stays SphereShape3D radius 0.18", shape_node.shape is SphereShape3D and is_equal_approx((shape_node.shape as SphereShape3D).radius, 0.18), true)
+	_expect_bool("D-032 Pest root keeps collision_mask 0 / monitoring false / monitorable true", pest.collision_mask == 0 and not pest.monitoring and pest.monitorable, true)
+	_expect_int("D-032 Pest keeps exactly one CollisionShape3D", pest.find_children("*", "CollisionShape3D", true, false).size(), 1)
+	_expect_bool("D-032 Pest.tscn source keeps old fallback Body node", FileAccess.get_file_as_string("res://Scenes/Props/Pest.tscn").contains("[node name=\"Body\" type=\"MeshInstance3D\" parent=\"Visual\"]"), true)
+	# D-032：Visual 挂 PestVisual.gd，正常模式加载 Ladybug 并隐藏旧红球
+	_expect_bool("D-032 Pest Visual uses PestVisual.gd", visual != null and visual.get_script() != null and str(visual.get_script().resource_path).ends_with("Scripts/view/PestVisual.gd"), true)
+	_expect_bool("D-032 Ladybug.glb is present locally", ResourceLoader.exists(ladybug_path), true)
+	var visual_script: GDScript = visual.get_script() as GDScript if visual != null else null
+	var visual_consts: Dictionary = visual_script.get_script_constant_map() if visual_script != null else {}
+	_expect_str("D-032 PestVisual MODEL_PATH constant", str(visual_consts.get("MODEL_PATH", "")), ladybug_path)
+	_expect_float("D-032 PestVisual TARGET_SIZE 0.30", float(visual_consts.get("TARGET_SIZE", -1.0)), 0.30, 0.0001)
+	if visual != null:
+		_expect_bool("D-032 PestVisual exposes read-only queries", visual.has_method("get_visual_mode") and visual.has_method("get_model_path") and visual.has_method("is_visual_fallback") and visual.has_method("_build_visual"), true)
+		_expect_bool("D-032 Pest normal mode uses model (not fallback)", str(visual.call("get_visual_mode")) == "model" and str(visual.call("get_model_path")) == ladybug_path and not bool(visual.call("is_visual_fallback")), true)
+		var model := visual.get_node_or_null("Model") as Node3D
+		var body := visual.get_node_or_null("Body") as MeshInstance3D
+		_expect_bool("D-032 Pest Visual/Model exists and has mesh", model != null and model.find_children("*", "MeshInstance3D", true, false).size() >= 1, true)
+		_expect_bool("D-032 Pest old red ball Body exists and is hidden in model mode", body != null and body.mesh != null and not body.visible, true)
+		if model != null:
+			var box := _world_mesh_aabb(model)
+			var longest := maxf(box.size.x, maxf(box.size.y, box.size.z))
+			_expect_float("D-032 Ladybug merged AABB longest edge ≈ 0.30m", longest, 0.30, 0.01)
+			var center := box.position + box.size * 0.5
+			var visual_origin := (visual as Node3D).global_position
+			_expect_float("D-032 Ladybug AABB center x at Visual origin", center.x, visual_origin.x, 0.002)
+			_expect_float("D-032 Ladybug AABB center y at Visual origin", center.y, visual_origin.y, 0.002)
+			_expect_float("D-032 Ladybug AABB center z at Visual origin", center.z, visual_origin.z, 0.002)
+		# 缺失路径：安全回退旧红球，无残留 Model；再次构建恢复 Ladybug
+		visual.call("_build_visual", "res://Assets/Models/Props/Pest/__missing__.glb")
+		_expect_bool("D-032 missing Ladybug path falls back safely", str(visual.call("get_visual_mode")) == "fallback" and bool(visual.call("is_visual_fallback")), true)
+		_expect_bool("D-032 fallback removes Model and shows old red ball", visual.get_node_or_null("Model") == null and body != null and body.visible, true)
+		_expect_str("D-032 fallback get_model_path empty", str(visual.call("get_model_path")), "")
+		visual.call("_build_visual")
+		_expect_bool("D-032 rebuilding restores model mode and hides Body", str(visual.call("get_visual_mode")) == "model" and visual.get_node_or_null("Model") != null and body != null and not body.visible, true)
+		_expect_str("D-032 rebuilt get_model_path Ladybug", str(visual.call("get_model_path")), ladybug_path)
+	# 静态守卫：安全加载链 + 视觉层无碰撞/动画；Pest.gd 逻辑函数无模型加载/碰撞改动
+	var pest_visual_src := FileAccess.get_file_as_string("res://Scripts/view/PestVisual.gd")
+	_expect_bool("D-032 PestVisual source uses ResourceLoader.exists + load + as PackedScene + instantiate", pest_visual_src.contains("ResourceLoader.exists") and pest_visual_src.contains("ResourceLoader.load") and pest_visual_src.contains("as PackedScene") and pest_visual_src.contains("instantiate()"), true)
+	_expect_bool("D-032 PestVisual adds no animation/particles/collision body", not pest_visual_src.contains("AnimationPlayer") and not pest_visual_src.contains("GPUParticles3D") and not pest_visual_src.contains("CollisionShape3D") and not pest_visual_src.contains("StaticBody3D"), true)
+	var pest_src := FileAccess.get_file_as_string("res://Scripts/world/Pest.gd")
+	var pest_logic_region := _function_body(pest_src, "setup") + _function_body(pest_src, "_physics_process") + _function_body(pest_src, "take_damage") + _function_body(pest_src, "get_aim_plot")
+	_expect_bool("D-032 Pest.gd logic functions add no model loading/collision", not pest_logic_region.contains("PestVisual") and not pest_logic_region.contains("ResourceLoader") and not pest_logic_region.contains("PackedScene") and not pest_logic_region.contains("CollisionShape"), true)
+	_expect_bool("D-032 Pest.gd keeps HP/radius/height/speed source values", pest_src.contains("var hp: int = 5") and pest_src.contains("var _radius: float = 0.55") and pest_src.contains("var _height: float = 0.35") and pest_src.contains("var _speed: float = 0.8"), true)
+	# 逻辑行为：真实 Pest 受击 → on_pest_killed 回调仍在（HP 5，5 伤害死亡；不依赖视觉）
+	var stub := _PestPlotStub.new()
+	add_child(stub)
+	var victim: Node = scene.instantiate()
+	add_child(victim)
+	victim.call("setup", stub, Vector3(2.0, 0.0, 0.0), 0.0)
+	_expect_bool("D-032 Pest.setup joins pests group and aims back to plot", victim.is_in_group("pests") and victim.call("get_aim_plot") == stub, true)
+	victim.call("take_damage", 4)
+	_expect_bool("D-032 Pest survives 4 damage with hp 1 and no callback", int(victim.get("hp")) == 1 and stub.killed_pests.is_empty() and not victim.is_queued_for_deletion(), true)
+	victim.call("take_damage", 1)
+	_expect_bool("D-032 5th damage kills Pest and calls plot.on_pest_killed", stub.killed_pests.size() == 1 and stub.killed_pests[0] == victim and victim.is_queued_for_deletion(), true)
+	stub.queue_free()
+	victim.queue_free()
 	pest.queue_free()
 
 
@@ -955,9 +1032,9 @@ func _check_d029_ui_contracts() -> void:
 	_expect_bool("D-029 CreditsPanel BackButton connected close", _button_connected(credits_panel, "BackButton", "close"), true)
 	var credits_text := _find_text(credits_panel, "CreditsText")
 	var required_credits := _required_credits_from_credits_md()
-	_expect_int("D-029/D-030 CREDITS.md required attribution count", required_credits.size(), 19)
+	_expect_int("D-029/D-030/D-032 CREDITS.md required attribution count", required_credits.size(), 20)
 	for index in range(required_credits.size()):
-		_expect_bool("D-029/D-030 CreditsText contains required attribution %d" % (index + 1), credits_text.contains(required_credits[index]), true)
+		_expect_bool("D-029/D-030/D-032 CreditsText contains required attribution %d" % (index + 1), credits_text.contains(required_credits[index]), true)
 	remove_child(credits_panel)
 	credits_panel.free()
 
@@ -1363,11 +1440,11 @@ func _check_d030_boss_contract() -> void:
 	_expect_bool("D-030 DevTools --boss-phase2 still calls debug_enter_phase_two", devtools_src.contains("node.call(\"debug_enter_phase_two\")"), true)
 	_expect_bool("D-030 DevTools validates unknown boss-telegraph kinds with warning", devtools_src.contains("--boss-telegraph: unknown kind"), true)
 
-	# ---- Antler 许可：CREDITS / README / ASSET_LIST / 游戏内 Credits 19 条 ----
+	# ---- Antler 许可：CREDITS / README / ASSET_LIST / 游戏内 Credits（D-032 起 20 条，Antler 仍第 19） ----
 	var required_credits := _required_credits_from_credits_md()
-	_expect_int("D-030 CREDITS.md required attribution count 19", required_credits.size(), 19)
-	var last_required := required_credits[required_credits.size() - 1] if required_credits.size() > 0 else ""
-	_expect_str("D-030 CREDITS.md last required attribution is Antler", last_required, antler_attribution)
+	_expect_int("D-030/D-032 CREDITS.md required attribution count 20", required_credits.size(), 20)
+	var nineteenth_required := required_credits[18] if required_credits.size() > 18 else ""
+	_expect_str("D-030 CREDITS.md 19th required attribution is still Antler", nineteenth_required, antler_attribution)
 	var credits_md := FileAccess.get_file_as_string("res://Assets/Licenses/CREDITS.md")
 	_expect_bool("D-030 CREDITS.md registers Antler.glb row with CC-BY 3.0", credits_md.contains("| **Antler.glb**") and credits_md.contains("https://poly.pizza/m/bZJwq9J1glX") and credits_md.contains("**CC-BY 3.0**（必须署名"), true)
 	_expect_bool("D-030 CREDITS.md notes Antler is CC-BY not Public domain", credits_md.contains("不适用于本素材"), true)
@@ -1376,10 +1453,10 @@ func _check_d030_boss_contract() -> void:
 	add_child(credits_panel)
 	var credits_text := _find_text(credits_panel, "CreditsText")
 	_expect_bool("D-030 CreditsPanel contains Antler attribution (19th)", credits_text.contains(antler_attribution), true)
-	_expect_bool("D-030 CreditsPanel header says 19 attributions", credits_text.contains("全部 19 条必须展示署名"), true)
+	_expect_bool("D-030/D-032 CreditsPanel header says 20 attributions", credits_text.contains("全部 20 条必须展示署名"), true)
 	var credits_panel_src := FileAccess.get_file_as_string("res://Scripts/ui/CreditsPanel.gd")
-	_expect_bool("D-030 CreditsPanel source holds 19 entries incl. Antler", credits_panel_src.contains("全部 19 条必须展示署名") and credits_panel_src.contains(antler_attribution), true)
-	_expect_bool("D-030 CreditsPanel source drops 18-entry header", not credits_panel_src.contains("全部 18 条必须展示署名"), true)
+	_expect_bool("D-030/D-032 CreditsPanel source holds 20-entry header incl. Antler", credits_panel_src.contains("全部 20 条必须展示署名") and credits_panel_src.contains(antler_attribution), true)
+	_expect_bool("D-030/D-032 CreditsPanel source drops 19/18-entry headers", not credits_panel_src.contains("全部 19 条必须展示署名") and not credits_panel_src.contains("全部 18 条必须展示署名"), true)
 	remove_child(credits_panel)
 	credits_panel.free()
 	var readme_text := FileAccess.get_file_as_string("res://README.md")
@@ -1388,3 +1465,104 @@ func _check_d030_boss_contract() -> void:
 	var asset_list_text := FileAccess.get_file_as_string("res://docs/ASSET_LIST.md")
 	_expect_bool("D-030 ASSET_LIST registers Antler.glb with probe data", asset_list_text.contains("`Antler.glb`") and asset_list_text.contains("bZJwq9J1glX") and asset_list_text.contains("424 tris") and asset_list_text.contains("1.2m"), true)
 	_expect_bool("D-030 ASSET_LIST marks Antler as CC-BY 3.0 must-attribute", asset_list_text.contains("Poly by Google / CC-BY 3.0（必须署名）"), true)
+
+
+# ================================================================ D-032 成长硬暂停 + Ladybug 害虫视觉 + Credits 20 + 许可
+
+func _check_d032_contract() -> void:
+	var antler_attribution := "Antler by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/bZJwq9J1glX)"
+	var ladybug_attribution := "Ladybug by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/0k_YwE0g_C9)"
+
+	# ---- CropGrowth.gd：删除旧 ×1.5 惩罚字段/兜底，GROWING 门槛在 growth_elapsed += delta 之前 ----
+	var growth_src := FileAccess.get_file_as_string("res://Scripts/systems/CropGrowth.gd")
+	var legacy_field := "water_penalty" + "_applied"
+	_expect_bool("D-032 CropGrowth drops old water penalty field", not growth_src.contains(legacy_field), true)
+	_expect_bool("D-032 CropGrowth drops ×1.5 time fallback", not growth_src.contains("×1.5") and not growth_src.contains("*= 1.5") and not growth_src.contains("growth_total *="), true)
+	_expect_bool("D-032 CropGrowth exposes is_growth_paused()", growth_src.contains("func is_growth_paused() -> bool:"), true)
+	_expect_bool("D-032 CropGrowth exposes all three pause labels", growth_src.contains("缺水暂停") and growth_src.contains("虫害暂停") and growth_src.contains("缺水+虫害暂停"), true)
+	var tick_body := _function_body(growth_src, "tick")
+	_expect_bool("D-032 CropGrowth GROWING gate checks water and pests before growth_elapsed", tick_body.contains("if water_units < data.water_required or pest_count > 0:") and tick_body.contains("growth_elapsed += delta") and tick_body.find("if water_units < data.water_required or pest_count > 0:") < tick_body.find("growth_elapsed += delta"), true)
+	_expect_bool("D-032 CropGrowth GROWING gate returns early with no time fallback", tick_body.contains("return") and not tick_body.contains("water_penalty") and not tick_body.contains("1.5"), true)
+	_expect_bool("D-032 CropGrowth watered_ok still set at maturity", tick_body.contains("watered_ok = true") and tick_body.contains("_enter_after_growth()"), true)
+	var care_body := _function_body(growth_src, "compute_care_score")
+	_expect_bool("D-032 CropGrowth care formula drops legacy penalty check and keeps values", care_body.contains("if water_units >= data.water_required:") and care_body.contains("score += 20") and care_body.contains("FERTILIZE_BONUS") and care_body.contains("FERTILIZE_BONUS_CAP") and care_body.contains("if pest_count <= 0:") and not care_body.contains("water_penalty"), true)
+
+	# ---- CropGrowth 行为：标签四态与 is_growth_paused 同判定 ----
+	var carrot_tres := load("res://Resources/Crops/carrot.tres") as CropData
+	var g := CropGrowth.new()
+	g.plant(carrot_tres)
+	g.tick(5.1)
+	_expect_str("D-032 dry growing label", g.get_state_label(), "缺水暂停")
+	_expect_bool("D-032 dry is_growth_paused", g.is_growth_paused(), true)
+	g.water()
+	_expect_str("D-032 watered growing label", g.get_state_label(), "成长中")
+	_expect_bool("D-032 watered not paused", not g.is_growth_paused(), true)
+	g.add_pests(1)
+	_expect_str("D-032 pest-only growing label", g.get_state_label(), "虫害暂停")
+	_expect_bool("D-032 pest-only is_growth_paused", g.is_growth_paused(), true)
+	var g2 := CropGrowth.new()
+	g2.plant(carrot_tres)
+	g2.tick(5.1)
+	g2.add_pests(1)
+	_expect_str("D-032 both paused growing label", g2.get_state_label(), "缺水+虫害暂停")
+	_expect_bool("D-032 both is_growth_paused", g2.is_growth_paused(), true)
+	g2.water()
+	_expect_str("D-032 double gate water only leaves 虫害暂停", g2.get_state_label(), "虫害暂停")
+	g2.remove_pest()
+	_expect_str("D-032 double gate resolved becomes 成长中", g2.get_state_label(), "成长中")
+	_expect_bool("D-032 double gate resolved not paused", not g2.is_growth_paused(), true)
+	var g3 := CropGrowth.new()
+	_expect_bool("D-032 empty crop not paused", not g3.is_growth_paused(), true)
+	g3.plant(carrot_tres)
+	_expect_str("D-032 germinating label unchanged", g3.get_state_label(), "发芽中")
+	_expect_bool("D-032 germinating not paused", not g3.is_growth_paused(), true)
+
+	# ---- Credits / 许可：20 条，第 19 条仍 Antler、第 20 条 Ladybug ----
+	var required_credits := _required_credits_from_credits_md()
+	_expect_int("D-032 CREDITS.md required attribution count 20", required_credits.size(), 20)
+	_expect_str("D-032 19th required attribution still Antler", required_credits[18] if required_credits.size() > 18 else "", antler_attribution)
+	_expect_str("D-032 20th required attribution is Ladybug", required_credits[19] if required_credits.size() > 19 else "", ladybug_attribution)
+	var credits_md := FileAccess.get_file_as_string("res://Assets/Licenses/CREDITS.md")
+	_expect_bool("D-032 CREDITS.md registers Ladybug.glb row", credits_md.contains("Ladybug.glb") and credits_md.contains("https://poly.pizza/m/0k_YwE0g_C9") and credits_md.contains("**CC-BY 3.0**（必须署名") and credits_md.contains("2026-12-15") and credits_md.contains("Assets/Models/Props/Pest/"), true)
+	_expect_bool("D-032 CREDITS.md credits Ladybug as 害虫 PestVisual + 0.30m + fallback", credits_md.contains("**害虫**") and credits_md.contains("PestVisual") and credits_md.contains("0.30m") and credits_md.contains("fallback"), true)
+	_expect_bool("D-032 CREDITS.md Ladybug probe data recorded (760 tris, materials, texture, 0 animations, AABB)", credits_md.contains("760 tris") and credits_md.contains("lambert2SG") and credits_md.contains("ladyBugTxt") and credits_md.contains("0 动画") and credits_md.contains("1.398"), true)
+	_expect_bool("D-032 CREDITS.md completeness notes D-032 single exception and current 20", credits_md.contains("D-032") and credits_md.contains("单项例外") and credits_md.contains("当前完整署名数 20"), true)
+	_expect_bool("D-032 CREDITS.md keeps D-030 Antler row and history", credits_md.contains("Antler.glb") and credits_md.contains("bZJwq9J1glX") and credits_md.contains("SOURCE.txt 第 11 行"), true)
+	_expect_bool("D-032 CREDITS.md marks Ladybug SOURCE line 12 CC-BY and keeps attribution", credits_md.contains("SOURCE.txt 第 12 行") and credits_md.contains(ladybug_attribution), true)
+
+	var panel: Node = CREDITS_PANEL_SCENE.instantiate()
+	add_child(panel)
+	var panel_text := _find_text(panel, "CreditsText")
+	_expect_bool("D-032 CreditsPanel contains Ladybug attribution", panel_text.contains(ladybug_attribution), true)
+	_expect_bool("D-032 CreditsPanel header exact 20", panel_text.begins_with("素材与致谢（Assets/Licenses/CREDITS.md · 全部 20 条必须展示署名）\n\n"), true)
+	var panel_entries_found := 0
+	for index in range(required_credits.size()):
+		if panel_text.contains(required_credits[index]):
+			panel_entries_found += 1
+	_expect_int("D-032 CreditsPanel contains all 20 required attributions", panel_entries_found, 20)
+	_expect_bool("D-032 CreditsPanel keeps Antler as 19th and Ladybug as 20th", panel_text.contains(antler_attribution) and panel_text.contains(ladybug_attribution), true)
+	var panel_src := FileAccess.get_file_as_string("res://Scripts/ui/CreditsPanel.gd")
+	_expect_bool("D-032 CreditsPanel source holds 20-entry header", panel_src.contains("const CREDITS_HEADER := \"素材与致谢（Assets/Licenses/CREDITS.md · 全部 20 条必须展示署名）\""), true)
+	_expect_bool("D-032 CreditsPanel source holds Ladybug 20th entry verbatim", panel_src.contains("\"" + ladybug_attribution + "\","), true)
+	_expect_bool("D-032 CreditsPanel source drops 19/18-entry headers", not panel_src.contains("全部 19 条必须展示署名") and not panel_src.contains("全部 18 条必须展示署名"), true)
+	_expect_bool("D-032 CreditsPanel source comments/counts updated to 20", panel_src.contains("20 条") and not panel_src.contains("的 19 条") and not panel_src.contains("18 条逐字"), true)
+	remove_child(panel)
+	panel.free()
+
+	# ---- README / ASSET_LIST 现行表述 ----
+	var readme_text := FileAccess.get_file_as_string("res://README.md")
+	_expect_bool("D-032 README includes Ladybug attribution verbatim", readme_text.contains(ladybug_attribution), true)
+	_expect_bool("D-032 README lists Ladybug（Poly by Google，害虫）", readme_text.contains("Ladybug（Poly by Google，害虫）"), true)
+	_expect_bool("D-032 README current credits count is 20", readme_text.contains("全部 20 条必须展示署名") and readme_text.contains("当前制作名单 20 条"), true)
+	_expect_bool("D-032 README keeps Antler attribution and D-030 credit", readme_text.contains(antler_attribution), true)
+	var asset_list_text := FileAccess.get_file_as_string("res://docs/ASSET_LIST.md")
+	_expect_bool("D-032 ASSET_LIST registers Ladybug.glb with source/probe/path/fallback", asset_list_text.contains("Ladybug.glb") and asset_list_text.contains("0k_YwE0g_C9") and asset_list_text.contains("760 tris") and asset_list_text.contains("0.30m") and asset_list_text.contains("Assets/Models/Props/Pest/") and asset_list_text.contains("fallback"), true)
+	_expect_bool("D-032 ASSET_LIST records Ladybug CC-BY 3.0 must-attribute", asset_list_text.contains("Poly by Google / CC-BY 3.0（必须署名）"), true)
+	_expect_bool("D-032 ASSET_LIST marks P1 pest model as D-032 integrated", asset_list_text.contains("D-032 已接入"), true)
+	_expect_bool("D-032 ASSET_LIST drops current 'Pest 保持灰盒红球' P1 wording", not asset_list_text.contains("Pest 保持灰盒红球"), true)
+	_expect_bool("D-032 ASSET_LIST explains D-032 single exception vs D-028", asset_list_text.contains("单项例外") and asset_list_text.contains("D-028") and asset_list_text.contains("环境套件") and asset_list_text.contains("HDRI"), true)
+	_expect_bool("D-032 ASSET_LIST keeps Antler registration", asset_list_text.contains("Antler.glb") and asset_list_text.contains("bZJwq9J1glX") and asset_list_text.contains("424 tris"), true)
+	# 现行架构文档同步
+	var arch_text := FileAccess.get_file_as_string("res://docs/ARCH_LAYERS.md")
+	_expect_bool("D-032 ARCH_LAYERS Pest row now PestVisual + Ladybug + fallback", arch_text.contains("PestVisual") and arch_text.contains("Ladybug") and arch_text.contains("fallback"), true)
+	_expect_bool("D-032 ARCH_LAYERS current Credits count 20", arch_text.contains("20 条"), true)

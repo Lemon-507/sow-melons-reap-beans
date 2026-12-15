@@ -197,9 +197,9 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://docs/ENVIRONMENT_SLOTS.md",
 	"res://Assets/Licenses/CREDITS.md",
 ]
-## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025~D-030 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "D-031", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / 历史标注 / 历史说明 / 旧称对照 之一"
+## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025~D-032 取代/历史标注）；表格行同样按整行判定
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "D-031", "D-032", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [
@@ -3051,7 +3051,11 @@ func _test_f_rules() -> void:
 	RunState.add_item("carrot_seed")
 	RunState.select_slot(0)
 	plot.call("use_seed", "carrot_seed")
-	plot.call("debug_advance", 10.2)
+	# D-032：成熟前置必须先浇水，并在进入成长后清掉随机虫害，再推进剩余时间
+	plot.call("water_crop")
+	plot.call("debug_advance", 5.1)
+	plot.call("_clear_pests")
+	plot.call("debug_advance", 5.1)
 	_expect_contains("F3: plot has mature carrot (E harvestable)", str(plot.call("get_prompt", null)), "按 E 收获")
 	# 地面掉落物（ItemPickup）
 	var pickup := ITEM_PICKUP_SCENE.instantiate()

@@ -175,7 +175,7 @@ func _test_plot_monster_kill_and_core_e_pickup() -> void:
 	# D-025：左键/use_seed 种植（E 不再种植）；浇水后 5s 发芽 + 5s 成长 + 5s 窗口 + 5s 预警 = 20s 萝卜怪
 	_expect_str("use_seed plants carrot", str(plot.use_seed("carrot_seed")), "种下 胡萝卜（10 秒成熟；5 秒窗口内可早收 45 金，否则变异）")
 	plot.water_crop()
-	plot.debug_advance(20.5)
+	_advance_clean(plot, 20.5)
 	var prompt: String = str(plot.get_prompt(null))
 	_expect_contains("monster prompt", prompt, "萝卜怪")
 	_expect_contains("monster hp in prompt", prompt, "HP 30")
@@ -407,6 +407,20 @@ func _spawn_target_monster(kind: String, hp: int, distance: float) -> Node:
 	monster.set_physics_process(false)
 	monster.global_position = _camera.global_position + Vector3(0.0, 0.0, -distance)
 	return monster
+
+
+## D-032：按正常玩家行为快进——进入成长时若随机生虫立即清掉，再推进剩余时间；
+## 不自动浇水，也不绕过缺水/虫害暂停。
+func _advance_clean(plot: Node, seconds: float) -> void:
+	var crop := plot.get("_crop") as CropGrowth
+	var remaining := seconds
+	while remaining > 0.0:
+		var step := minf(remaining, 0.05)
+		var before_state := crop.state
+		plot.call("debug_advance", step)
+		remaining -= step
+		if before_state != CropGrowth.State.GROWING and crop.state == CropGrowth.State.GROWING:
+			plot.call("_clear_pests")
 
 
 func _wait_physics(frames: int) -> void:

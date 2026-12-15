@@ -1,11 +1,12 @@
 extends Node
-## M2 作物状态机回归测试（纯逻辑，不依赖场景节点；D-019 更新）
+## M2 作物状态机回归测试（纯逻辑，不依赖场景节点；D-019 更新；D-032 成长硬暂停）
 ##
 ## 运行：powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check `
 ##          -Scene res://Tests/m2_growth_test.tscn -Frames 600 -NoImport
 ##
 ## 覆盖：阶段时间线（发芽 5s / 成长 / 成熟 5s 窗口 / 异变预警 5s / 怪物）、
-## 缺水 x1.5 耗时与品质扣分、施肥上限（D-019：每次 +15，最多 +30）、虫害清理、care_score、
+## D-032 成长门槛（缺水 / 有虫 / 双条件暂停、标签与 is_growth_paused、浇水清虫后从冻结进度继续）、
+## 施肥上限（D-019：每次 +15，最多 +30）、虫害清理、care_score、
 ## 胡萝卜 10s 成熟 / 早收固定 45、南瓜 15s 成熟 / 永不变异 / 按品质收获 82·90、
 ## 混种标记 co_planted（跳过成熟 → 5s 预警 → 强化萝卜怪 200 HP / 基础回收 300）。
 
@@ -18,7 +19,8 @@ var _failed: bool = false
 
 func _ready() -> void:
 	_test_timeline(CARROT)
-	_test_water_penalty(CARROT)
+	_test_growth_pause_gates(CARROT)
+	_test_growth_pause_pumpkin_and_mixed()
 	_test_care_and_early_harvest(CARROT)
 	_test_pest_spawn()
 	_test_pumpkin_logic()
@@ -56,21 +58,171 @@ func _test_timeline(crop: CropData) -> void:
 	_expect_bool("became_monster signal", monster_flag[0], true)
 
 
-## 缺水：成长段 5s → 7.5s（×1.5，只罚一次），成熟约 12.5s
-func _test_water_penalty(crop: CropData) -> void:
+## D-032 成长硬暂停：发芽照常 5s；GROWING 必须「水达标且无虫」才推进 growth_elapsed。
+## 覆盖：只缺水、只有害虫、两者都有、标签四态、is_growth_paused 一致、恢复不重置、无 ×1.5 兜底。
+func _test_growth_pause_gates(crop: CropData) -> void:
+	# ---- 只缺水：发芽照常，进入 GROWING 后冻结；浇水后按剩余 5.0s 成熟（不是 7.5s） ----
 	var g := CropGrowth.new()
 	g.plant(crop)
-	g.tick(5.1)
-	_expect_state("penalty growing", g, CropGrowth.State.GROWING)
-	g.tick(5.0)
-	_expect_state("still growing after dry 5s", g, CropGrowth.State.GROWING)
-	_expect("growth_total x1.5", g.growth_total, 7.5, 0.2)
-	g.tick(2.4)
-	_expect_state("still growing before extended end", g, CropGrowth.State.GROWING)
+	g.tick(4.9)
+	_expect_state("dry: still germinating 4.9s", g, CropGrowth.State.GERMINATING)
+	_expect_str("dry: germinating label", g.get_state_label(), "发芽中")
+	_expect_bool("dry: not paused while germinating", g.is_growth_paused(), false)
 	g.tick(0.2)
-	_expect_state("mature after extension", g, CropGrowth.State.MATURE)
-	_expect_bool("watered_ok false after penalty", g.watered_ok, false)
-	_expect_int("care_score dry", g.compute_care_score(), 60)
+	_expect_state("dry: germinating still advances into GROWING", g, CropGrowth.State.GROWING)
+	_expect_str("dry: growing label is 缺水暂停", g.get_state_label(), "缺水暂停")
+	_expect_bool("dry: is_growth_paused true", g.is_growth_paused(), true)
+	_expect("dry: growth_total stays 5.0", g.growth_total, 5.0, 0.001)
+	_expect("dry: growth_elapsed frozen at 0", g.growth_elapsed, 0.0, 0.001)
+	_expect("dry: progress frozen at 0.1", g.get_progress(), 0.1, 0.001)
+	g.tick(100.0)
+	_expect_state("dry: still GROWING after 100s", g, CropGrowth.State.GROWING)
+	_expect_str("dry: label still 缺水暂停 after 100s", g.get_state_label(), "缺水暂停")
+	_expect("dry: growth_elapsed still frozen", g.growth_elapsed, 0.0, 0.001)
+	_expect("dry: progress still frozen", g.get_progress(), 0.1, 0.001)
+	_expect("dry: growth_total still 5.0 after wait", g.growth_total, 5.0, 0.001)
+	_expect_bool("dry: cannot harvest while paused", g.can_harvest(), false)
+	_expect_bool("dry: watering succeeds", g.water(), true)
+	_expect_int("dry: water units 1", g.water_units, 1)
+	_expect_str("dry: label becomes 成长中", g.get_state_label(), "成长中")
+	_expect_bool("dry: is_growth_paused false after water", g.is_growth_paused(), false)
+	_expect_int("dry: care after water/no pest = 80", g.compute_care_score(), 80)
+	g.tick(4.9)
+	_expect_state("dry: still GROWING after 4.9s resumed", g, CropGrowth.State.GROWING)
+	g.tick(0.2)
+	_expect_state("dry: mature after remaining 5.0s", g, CropGrowth.State.MATURE)
+	_expect_bool("dry: watered_ok true at maturity", g.watered_ok, true)
+	_expect("dry: growth_total never changed", g.growth_total, 5.0, 0.001)
+	_expect_int("dry: care 80 at maturity", g.compute_care_score(), 80)
+
+	# ---- 只有害虫：进度先走一点再冻结；清一部分仍停，清完从原进度继续且不重置 ----
+	var p := CropGrowth.new()
+	p.plant(crop)
+	p.tick(5.1)
+	_expect_bool("pest: watering succeeds", p.water(), true)
+	p.tick(1.3)
+	var elapsed_before_pests := p.growth_elapsed
+	var progress_before_pests := p.get_progress()
+	_expect_bool("pest: progress advanced before pests", elapsed_before_pests > 1.0, true)
+	p.add_pests(2)
+	_expect_str("pest: label 虫害暂停", p.get_state_label(), "虫害暂停")
+	_expect_bool("pest: is_growth_paused true", p.is_growth_paused(), true)
+	p.tick(100.0)
+	_expect_state("pest: still GROWING after 100s", p, CropGrowth.State.GROWING)
+	_expect("pest: growth_elapsed frozen", p.growth_elapsed, elapsed_before_pests, 0.001)
+	_expect("pest: progress frozen", p.get_progress(), progress_before_pests, 0.001)
+	_expect_bool("pest: partial clear still paused", p.remove_pest() and p.is_growth_paused(), true)
+	_expect_int("pest: one pest remains", p.pest_count, 1)
+	_expect_str("pest: label still 虫害暂停", p.get_state_label(), "虫害暂停")
+	_expect_bool("pest: last pest cleared", p.remove_pest(), true)
+	_expect_bool("pest: not paused after last pest", p.is_growth_paused(), false)
+	_expect_str("pest: label becomes 成长中", p.get_state_label(), "成长中")
+	_expect("pest: growth_elapsed not reset", p.growth_elapsed, elapsed_before_pests, 0.001)
+	p.tick(3.6)
+	_expect_state("pest: still GROWING before remaining time elapses", p, CropGrowth.State.GROWING)
+	p.tick(0.2)
+	_expect_state("pest: mature after remaining time", p, CropGrowth.State.MATURE)
+	_expect_bool("pest: watered_ok true", p.watered_ok, true)
+	# 恢复后成熟窗口 5s / 异变预警 5s / 怪物时间线保持原值
+	p.tick(4.9)
+	_expect_state("pest: mature window still 4.9s", p, CropGrowth.State.MATURE)
+	p.tick(0.2)
+	_expect_state("pest: warning after 5s window", p, CropGrowth.State.MUTATING)
+	p.tick(4.9)
+	_expect_state("pest: warning still 4.9s", p, CropGrowth.State.MUTATING)
+	p.tick(0.2)
+	_expect_state("pest: monster after 5s warning", p, CropGrowth.State.MONSTER)
+
+	# ---- 双条件：水未达标 + 有虫；只解决一项仍暂停；两项都满足才成长 ----
+	var b := CropGrowth.new()
+	b.plant(crop)
+	b.tick(5.1)
+	b.add_pests(1)
+	_expect_str("both: label 缺水+虫害暂停", b.get_state_label(), "缺水+虫害暂停")
+	_expect_bool("both: is_growth_paused true", b.is_growth_paused(), true)
+	_expect_bool("both: watering succeeds", b.water(), true)
+	_expect_str("both: after water only 虫害暂停", b.get_state_label(), "虫害暂停")
+	_expect_bool("both: still paused after water only", b.is_growth_paused(), true)
+	b.tick(50.0)
+	_expect("both: growth frozen until pests cleared", b.growth_elapsed, 0.0, 0.001)
+	_expect_bool("both: clearing pest succeeds", b.remove_pest(), true)
+	_expect_str("both: after both conditions 成长中", b.get_state_label(), "成长中")
+	_expect_bool("both: not paused after both", b.is_growth_paused(), false)
+	b.tick(4.9)
+	_expect_state("both: still GROWING 4.9s after conditions", b, CropGrowth.State.GROWING)
+	b.tick(0.2)
+	_expect_state("both: mature after conditions resolved", b, CropGrowth.State.MATURE)
+
+	# 只清虫、仍不浇水：仍应 缺水暂停；浇水后才恢复
+	var c := CropGrowth.new()
+	c.plant(crop)
+	c.tick(5.1)
+	c.add_pests(1)
+	_expect_bool("both-clear-first: clearing pest succeeds", c.remove_pest(), true)
+	_expect_str("both-clear-first: still 缺水暂停", c.get_state_label(), "缺水暂停")
+	_expect_bool("both-clear-first: is_growth_paused true", c.is_growth_paused(), true)
+	c.tick(50.0)
+	_expect_state("both-clear-first: still GROWING while dry", c, CropGrowth.State.GROWING)
+	_expect("both-clear-first: growth frozen while dry", c.growth_elapsed, 0.0, 0.001)
+	_expect_bool("both-clear-first: watering succeeds", c.water(), true)
+	_expect_str("both-clear-first: label 成长中", c.get_state_label(), "成长中")
+	c.tick(4.9)
+	_expect_state("both-clear-first: still GROWING 4.9s", c, CropGrowth.State.GROWING)
+	c.tick(0.2)
+	_expect_state("both-clear-first: mature at 5s growth", c, CropGrowth.State.MATURE)
+
+
+## D-032 南瓜 / 混种同样受水+虫门槛约束；南瓜成熟后永不变异；混种共享一份水/虫门槛
+func _test_growth_pause_pumpkin_and_mixed() -> void:
+	var pumpkin := CropGrowth.new()
+	pumpkin.plant(PUMPKIN)
+	pumpkin.tick(5.1)
+	_expect_state("pumpkin gate: GROWING", pumpkin, CropGrowth.State.GROWING)
+	_expect_str("pumpkin gate: label 缺水暂停", pumpkin.get_state_label(), "缺水暂停")
+	_expect("pumpkin gate: growth_total 10.0", pumpkin.growth_total, 10.0, 0.001)
+	pumpkin.tick(100.0)
+	_expect_state("pumpkin gate: still GROWING after 100s dry", pumpkin, CropGrowth.State.GROWING)
+	_expect("pumpkin gate: growth_elapsed frozen", pumpkin.growth_elapsed, 0.0, 0.001)
+	_expect("pumpkin gate: growth_total unchanged", pumpkin.growth_total, 10.0, 0.001)
+	_expect_bool("pumpkin gate: watering succeeds", pumpkin.water(), true)
+	_expect_str("pumpkin gate: label 成长中", pumpkin.get_state_label(), "成长中")
+	pumpkin.add_pests(1)
+	_expect_str("pumpkin gate: label 虫害暂停", pumpkin.get_state_label(), "虫害暂停")
+	pumpkin.tick(100.0)
+	_expect_state("pumpkin gate: still GROWING after 100s pests", pumpkin, CropGrowth.State.GROWING)
+	_expect_bool("pumpkin gate: clearing pest succeeds", pumpkin.remove_pest(), true)
+	pumpkin.tick(9.9)
+	_expect_state("pumpkin gate: still GROWING at 14.9s equivalent", pumpkin, CropGrowth.State.GROWING)
+	pumpkin.tick(0.2)
+	_expect_state("pumpkin gate: mature after remaining 10s growth", pumpkin, CropGrowth.State.MATURE)
+	pumpkin.tick(1000.0)
+	_expect_state("pumpkin gate: mature still never mutates", pumpkin, CropGrowth.State.MATURE)
+	_expect_int("pumpkin gate: care 80", pumpkin.compute_care_score(), 80)
+	_expect_int("pumpkin gate: price 82", pumpkin.get_harvest_price(), 82)
+
+	var mixed := CropGrowth.new()
+	mixed.plant(PUMPKIN)
+	mixed.tick(5.1)
+	_expect_bool("mixed gate: co-plant carrot", mixed.co_plant(CARROT), true)
+	_expect_str("mixed gate: label 缺水暂停", mixed.get_state_label(), "缺水暂停")
+	mixed.tick(100.0)
+	_expect_state("mixed gate: still GROWING after 100s dry", mixed, CropGrowth.State.GROWING)
+	mixed.add_pests(1)
+	_expect_str("mixed gate: label 缺水+虫害暂停", mixed.get_state_label(), "缺水+虫害暂停")
+	_expect_bool("mixed gate: watering succeeds", mixed.water(), true)
+	_expect_int("mixed gate: single shared water", mixed.water_units, 1)
+	_expect_str("mixed gate: label 虫害暂停", mixed.get_state_label(), "虫害暂停")
+	mixed.tick(100.0)
+	_expect_state("mixed gate: still GROWING after 100s pests", mixed, CropGrowth.State.GROWING)
+	_expect_bool("mixed gate: clearing shared pest succeeds", mixed.remove_pest(), true)
+	_expect_str("mixed gate: label 成长中", mixed.get_state_label(), "成长中")
+	mixed.tick(9.9)
+	_expect_state("mixed gate: still GROWING before 15s", mixed, CropGrowth.State.GROWING)
+	mixed.tick(0.2)
+	_expect_state("mixed gate: enters MUTATING after remaining growth", mixed, CropGrowth.State.MUTATING)
+	_expect_int("mixed gate: shared care 80", mixed.compute_care_score(), 80)
+	_expect_str("mixed gate: elite kind", mixed.get_monster_kind(), "carrot_monster_elite")
+	_expect_int("mixed gate: elite base 300", mixed.get_base_recycle_price(), 300)
 
 
 func _test_care_and_early_harvest(crop: CropData) -> void:
@@ -78,6 +230,7 @@ func _test_care_and_early_harvest(crop: CropData) -> void:
 	g.plant(crop)
 	g.tick(5.1)
 	g.water()
+	_expect_int("care after water/no pest", g.compute_care_score(), 80)
 	g.fertilize()
 	# D-019：40 + 水 20 + 肥 1×15 + 无虫 20 = 95
 	_expect_int("care after water + 1 fert", g.compute_care_score(), 95)
