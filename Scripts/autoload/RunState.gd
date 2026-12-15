@@ -101,12 +101,12 @@ const MUSHROOM_PRICE := 20
 
 ## 自动售货机 9 项商品（顺序固定；D-025：新增草叉/喷壶各 20 金，均始终可买）
 const SHOP_ITEMS := {
-	"pitchfork": {"name": "草叉", "price": 20, "desc": "反正是用来对付作物的"},
+	"pitchfork": {"name": "草叉", "price": 20, "desc": "可以用来对付害虫，也可以用来对付作物"},
 	"watering_can": {"name": "喷壶", "price": 20, "desc": "给作物浇水，快快长高"},
 	"carrot_seed": {"name": "胡萝卜种子", "price": 20, "desc": "在这个星球上，胡萝卜似乎产生了意想不到的变化……"},
 	"pumpkin_seed": {"name": "南瓜种子", "price": 30, "desc": "南瓜一般不会变异，但万一跟胡萝卜种在一起……？", "lock_hint": "未解锁：获得基础核心后解锁"},
 	"boss_seed": {"name": "霸主种子", "price": 250, "desc": "好吧，这是不一般的南瓜", "lock_hint": "未解锁：获得强化核心后解锁"},
-	"pistol": {"name": "手枪", "price": 150, "desc": "七步之内，枪有准又快"},
+	"pistol": {"name": "手枪", "price": 150, "desc": "七步之内，枪又准又快"},
 	"rifle": {"name": "步枪", "price": 300, "desc": "我建议最终boss前带上这个", "price_text": "300金且物品栏内至少有一个基础核心"},
 	"fertilizer": {"name": "肥料", "price": 10, "desc": "作物施点肥能卖更贵一些"},
 	"medkit": {"name": "医疗包", "price": 30, "desc": "紧急状态下使用"},
@@ -291,7 +291,7 @@ func get_item_use_hint(item_id: String, value: int = -1) -> String:
 		"elite_core":
 			return "价值 %d 金 · 可喂霸主南瓜 / 交给阿豆（F）" % v
 		"fertilizer":
-			return "左键：对作物施肥（+15 品质，每株最多 2 次）"
+			return "左键：对作物施肥（每株最多 1 次，收获售价 +30）"
 		"medkit":
 			return "左键：回复 50 HP"
 		"boss_core":

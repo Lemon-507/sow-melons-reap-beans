@@ -32,6 +32,8 @@ var _seed_visual: MeshInstance3D = null
 var _seed_material: StandardMaterial3D = null
 ## D-026：本次遭遇是否已经生成过霸主核心（防止 on_boss_defeated 被重复调用掉多个核心）
 var _boss_core_spawned: bool = false
+## D-033：霸主南瓜死亡瞬间的位置（核心落在该 xz 的地面 +0.35）
+var _boss_death_position: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -162,10 +164,12 @@ func debug_advance_ritual(seconds: float) -> void:
 ## boss 被击败回调（D-026）：清空地块 + 置 boss_defeated + 停表 + 生成 1 个霸主核心掉落 + 新 toast；
 ## **不直接打开通关结算** —— 玩家必须 E 拾取霸主核心，回到阿豆旁按 F 交付后才直接显示结算。
 ## 重复调用不会重复生成核心（_boss_core_spawned 守卫）；R 重开/场景重载由场景释放清空掉落物。
-func on_boss_defeated() -> void:
+## D-033：接收 Boss 死亡瞬间的位置；核心改为落在死亡位置 xz 的地面 +0.35（旧玩家侧候选落点已删除）。
+func on_boss_defeated(death_position: Vector3 = Vector3.INF) -> void:
 	if _boss_core_spawned:
 		return
 	_boss_core_spawned = true
+	_boss_death_position = _resolve_boss_death_position(death_position)
 	_boss = null
 	_ritual = Ritual.EMPTY
 	if _seed_visual != null:
@@ -176,8 +180,18 @@ func on_boss_defeated() -> void:
 	show_toast(BOSS_DEFEATED_TOAST)
 
 
-## D-026：在霸主地附近、靠玩家一侧的可达地面生成恰好 1 个霸主核心 ItemPickup。
-## 没有玩家时退回地块中心；物理射线失败（测试无地面/无物理世界）也退回地块中心，保证流程不丢物品。
+## D-033：死亡位置解析：优先使用 Boss 传入的死亡瞬间位置；未传入时用仍有效的 _boss.global_position；
+## 都没有时才用 BossPlot 自身位置。不使用旧的玩家侧候选落点。
+func _resolve_boss_death_position(death_position: Vector3) -> Vector3:
+	if death_position.is_finite():
+		return death_position
+	if _boss != null and is_instance_valid(_boss) and _boss is Node3D:
+		return (_boss as Node3D).global_position
+	return global_position
+
+
+## D-026/D-033：生成恰好 1 个霸主核心 ItemPickup（value=-1 / ammo=-1，不套用作物肥料 +30），
+## 位置为 Boss 死亡位置 xz 的地面 +0.35；无地面/无物理世界时保留死亡 xz（y = 死亡 y + 0.35）。
 func _spawn_boss_core_pickup() -> Node3D:
 	if ITEM_PICKUP_SCENE == null:
 		return null
@@ -192,7 +206,7 @@ func _spawn_boss_core_pickup() -> Node3D:
 		return null
 	pickup.name = "BossCorePickup"
 	host.add_child(pickup)
-	pickup.global_position = _find_boss_core_drop_position()
+	pickup.global_position = _boss_core_drop_position(_boss_death_position)
 	if pickup.has_method("setup"):
 		pickup.call("setup", {
 			"item_id": BOSS_CORE_ITEM_ID,
@@ -203,80 +217,43 @@ func _spawn_boss_core_pickup() -> Node3D:
 	return pickup
 
 
-## 落点：靠玩家一侧、离地块约 1.6–2.4m（玩家更靠近该点时 HUD 显示「按 E 拾取 霸主核心」而不是地块提示）；
-## 优先落在地块与玩家之间；玩家极近时落在玩家外侧一点。逐候选射线贴地并检查净空。
-func _find_boss_core_drop_position() -> Vector3:
-	var origin := global_position
-	var player := get_tree().get_first_node_in_group("player") as Node3D
-	if player == null or not is_instance_valid(player):
-		return origin
-	var to_player := player.global_position - origin
-	to_player.y = 0.0
-	var player_distance := to_player.length()
-	var direction := Vector3.ZERO
-	if player_distance >= 0.05:
-		direction = to_player / player_distance
-	else:
-		direction = -player.global_transform.basis.z
-		direction.y = 0.0
-		if direction.length() < 0.01:
-			direction = Vector3.FORWARD
-		direction = direction.normalized()
-	var primary_radius := clampf(player_distance - 0.8, 1.6, 2.4)
-	if player_distance < 1.2:
-		primary_radius = clampf(player_distance + 0.35, 0.35, 1.2)
-	var radii: Array[float] = [primary_radius, 2.0, 1.6, 0.8]
-	for angle_deg in [0.0, -25.0, 25.0, -50.0, 50.0]:
-		var candidate_dir := direction.rotated(Vector3.UP, deg_to_rad(angle_deg))
-		for radius in radii:
-			var target := origin + candidate_dir * radius
-			var ground := _ground_position_at(target, origin)
-			if ground.is_finite():
-				return ground
-	# 射线全部失败（无地面/无物理世界/极端位置）：退回地块中心，保证核心不会丢失。
-	return origin
-
-
-## 在 target 的水平位置找静态地面（层 1），排除玩家，并检查落点 0.3m 高度球体净空。
-## 失败返回 Vector3.INF。
-func _ground_position_at(target: Vector3, origin: Vector3) -> Vector3:
+## D-033：霸主核心落点 = Boss 死亡位置 xz；从死亡位置上方朝下找物理层 1 的 body 地面
+## （忽略 Area，排除玩家 / 怪物 / 霸主），命中则 y = 地面 y + 0.35；
+## 无物理世界 / 无命中（测试）时保留死亡 xz 且 y = 死亡 y + 0.35。
+func _boss_core_drop_position(death_position: Vector3) -> Vector3:
+	var fallback := Vector3(death_position.x, death_position.y + 0.35, death_position.z)
 	if not is_inside_tree():
-		return Vector3.INF
+		return fallback
 	var world := get_world_3d()
 	if world == null:
-		return Vector3.INF
+		return fallback
 	var space := world.direct_space_state
 	if space == null:
-		return Vector3.INF
-	var exclude: Array[RID] = []
-	var player := get_tree().get_first_node_in_group("player")
-	if player is CollisionObject3D:
-		exclude.append((player as CollisionObject3D).get_rid())
-	var down_from := Vector3(target.x, origin.y + 3.0, target.z)
-	var down_to := Vector3(target.x, origin.y - 2.0, target.z)
-	var down := PhysicsRayQueryParameters3D.create(down_from, down_to)
-	down.collision_mask = 1
-	down.collide_with_areas = false
-	down.collide_with_bodies = true
-	down.exclude = exclude
-	var hit := space.intersect_ray(down)
+		return fallback
+	var from := Vector3(death_position.x, death_position.y + 5.0, death_position.z)
+	var to := Vector3(death_position.x, death_position.y - 50.0, death_position.z)
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.collision_mask = 1
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	query.exclude = _boss_core_ray_excludes()
+	var hit := space.intersect_ray(query)
 	if hit.is_empty():
-		return Vector3.INF
-	var floor_pos: Vector3 = hit.get("position", target)
-	if absf(floor_pos.y - origin.y) > 1.25:
-		return Vector3.INF
-	var sphere := SphereShape3D.new()
-	sphere.radius = 0.22
-	var shape_query := PhysicsShapeQueryParameters3D.new()
-	shape_query.shape = sphere
-	shape_query.transform = Transform3D(Basis.IDENTITY, floor_pos + Vector3(0.0, 0.3, 0.0))
-	shape_query.collision_mask = 1
-	shape_query.collide_with_bodies = true
-	shape_query.collide_with_areas = false
-	shape_query.exclude = exclude
-	if not space.intersect_shape(shape_query, 4).is_empty():
-		return Vector3.INF
-	return floor_pos
+		return fallback
+	var hit_position: Vector3 = hit.get("position", death_position)
+	return Vector3(death_position.x, hit_position.y + 0.35, death_position.z)
+
+
+## D-033：霸主核心落点射线的排除列表：玩家、所有怪物与霸主（避免射线打到角色而非地面）
+func _boss_core_ray_excludes() -> Array[RID]:
+	var exclude: Array[RID] = []
+	for group_name in ["player", "monsters", "boss"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			if node is CollisionObject3D:
+				var rid := (node as CollisionObject3D).get_rid()
+				if not exclude.has(rid):
+					exclude.append(rid)
+	return exclude
 
 
 func _spawn_boss() -> void:

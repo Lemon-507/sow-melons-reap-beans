@@ -500,7 +500,8 @@ func _die() -> void:
 	_clear_hud_warning()
 	died.emit()
 	if plot and plot.has_method("on_boss_defeated"):
-		plot.call("on_boss_defeated")
+		# D-033：传入死亡瞬间位置（核心落点 = 死亡 xz 对应地面 +0.35；空中被击败按 xz 落地）
+		plot.call("on_boss_defeated", global_position)
 	queue_free()
 
 

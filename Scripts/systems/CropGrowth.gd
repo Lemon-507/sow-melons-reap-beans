@@ -9,7 +9,8 @@ extends RefCounted
 ## 不依赖任何场景节点：地块（Plot.gd）只负责显示与输入，逻辑全部在这里，便于 headless 测试。
 ## D-032 成长规则：GROWING 阶段必须同时满足「水量达标」且「无虫害」才会推进 growth_elapsed；
 ## 任一条件不满足时成长进度暂停（发芽 5s 照常，成熟/异变时间线不变）；浇水并清完害虫后从冻结进度继续。
-## 品质公式（D-019）：care = clamp(40 + 水达标 20 + min(施肥次数 × 15, 30) + 无虫害 20, 0, 100)。
+## 品质公式（D-019；D-033）：care = clamp(40 + 水达标 20 + 无虫害 20, 0, 100)；
+## 肥料不再增加 care/品质，改为每株限施 1 次、最终收获价 / 核心价值 +30（只加在最终结算值上）。
 
 enum State { EMPTY, GERMINATING, GROWING, MATURE, MUTATING, MONSTER }
 
@@ -18,9 +19,8 @@ signal became_monster()
 
 ## 浇水冷却（秒），2026-11-13 试玩调整：10s → 5s
 const WATER_COOLDOWN := 5.0
-## D-019：每次施肥 +15 品质，施肥加成上限 +30（fertilize_max=2）
-const FERTILIZE_BONUS := 15
-const FERTILIZE_BONUS_CAP := 30
+## D-033：施肥成功后，该株最终收获售价 / 掉落核心价值在原有计算值上 +30（不参与品质倍率）
+const FERTILIZE_VALUE_BONUS := 30
 
 var data: CropData = null
 var state: State = State.EMPTY
@@ -125,7 +125,7 @@ func water() -> bool:
 	return true
 
 
-## 施肥（每次 +15 品质，受 fertilize_max 限制；混种体共用这一份肥料）
+## 施肥（每株受 fertilize_max 限制，D-033 起为 1 次；不再增加品质，混种体共用这一份肥料）
 func fertilize() -> bool:
 	if state == State.EMPTY or state == State.MONSTER:
 		return false
@@ -166,12 +166,12 @@ func remove_pest() -> bool:
 	return true
 
 
-## 品质分（D-019，D-032 删除已废除的缺水惩罚字段判断）：初始 40；水分达标 +20；施肥每次 +15（最多 +30）；无虫害 +20；上限 100
+## 品质分（D-019；D-032 删除已废除的缺水惩罚字段判断；D-033 移除肥料加成）：
+## 初始 40；水分达标 +20；无虫害 +20；上限 100（正常成熟 care=80）
 func compute_care_score() -> int:
 	var score := 40
 	if water_units >= data.water_required:
 		score += 20
-	score += mini(fertilized_count * FERTILIZE_BONUS, FERTILIZE_BONUS_CAP)
 	if pest_count <= 0:
 		score += 20
 	care_score = clampi(score, 0, 100)
@@ -197,9 +197,15 @@ func get_harvest_price() -> int:
 	if data == null or not can_harvest():
 		return 0
 	compute_care_score()
+	var value := 0
 	if data.harvest_uses_quality:
-		return int(round(float(data.early_harvest_price) * quality_multiplier(care_score)))
-	return data.early_harvest_price
+		value = int(round(float(data.early_harvest_price) * quality_multiplier(care_score)))
+	else:
+		value = data.early_harvest_price
+	# D-033：施肥加算只作用于最终售价，不进入品质倍率
+	if fertilized_count > 0:
+		value += FERTILIZE_VALUE_BONUS
+	return value
 
 
 ## 收获（仅 can_harvest() 为真时生效），返回金币，随后地块清空；否则返回 0 且不改变状态
@@ -214,6 +220,9 @@ func harvest_early() -> int:
 	else:
 		# 胡萝卜：早收固定 45 金，不随品质
 		value = data.early_harvest_price
+	# D-033：施肥加算只作用于最终售价，不进入品质倍率
+	if fertilized_count > 0:
+		value += FERTILIZE_VALUE_BONUS
 	_reset()
 	return value
 

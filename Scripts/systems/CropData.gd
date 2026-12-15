@@ -13,8 +13,8 @@ extends Resource
 @export var grow_time: float = 45.0
 ## 成熟前需要浇多少格水（每格 = 一次喷壶；每 10s 可浇 1 格）
 @export var water_required: int = 1
-## 施肥次数上限
-@export var fertilize_max: int = 2
+## 施肥次数上限（D-033：每株 1 次，不再增加品质，改为最终售价/核心价值 +30）
+@export var fertilize_max: int = 1
 ## 虫害生成概率（0~1）与数量范围
 @export_range(0.0, 1.0) var pest_spawn_chance: float = 0.0
 @export var pest_min: int = 0

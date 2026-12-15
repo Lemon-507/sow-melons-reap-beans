@@ -40,6 +40,8 @@ signal monster_killed(core_value: int)
 
 var _crop := CropGrowth.new()
 var _monster: Node = null
+## D-033：最近一次已知的怪物位置（怪物实例异常时的死亡位置兜底，绝不退回田地中心）
+var _monster_last_position: Vector3 = Vector3.ZERO
 var _pests: Array[Node] = []
 
 
@@ -55,6 +57,8 @@ func _process(delta: float) -> void:
 	if _crop.is_active():
 		_crop.tick(delta)
 		crop_progress_changed.emit(_crop.state, _crop.get_progress())
+	if _monster != null and is_instance_valid(_monster) and _monster is Node3D:
+		_monster_last_position = (_monster as Node3D).global_position
 
 
 # ================================================================ 提示文案
@@ -236,11 +240,12 @@ func water_crop() -> String:
 		return "浇水冷却中：还需 %.1f 秒" % _crop.water_cooldown
 	if _crop.water():
 		watered.emit()
-		return "浇水 +1 格（%d/%d）" % [_crop.water_units, _crop.data.water_required]
+		return "浇水成功！"
 	return "现在不能浇水"
 
 
-## 施肥（肥料左键；M2-S2；D-019 每次 +15 品质；D-025 成功才消耗当前选中 1 个肥料）：返回给玩家看的反馈文本
+## 施肥（肥料左键；M2-S2；D-025 成功才消耗当前选中 1 个肥料；D-033 每株 1 次、不再加品质，
+## 改为最终收获价 / 核心价值 +30）：返回给玩家看的反馈文本
 func fertilize_crop() -> String:
 	if is_boss_plot:
 		return "现在不能施肥"
@@ -254,7 +259,7 @@ func fertilize_crop() -> String:
 		return "现在不能施肥"
 	RunState.remove_item_at(RunState.get_selected_slot())
 	fertilized.emit()
-	return "施肥 +15 品质（%d/%d）" % [_crop.fertilized_count, _crop.data.fertilize_max]
+	return "施肥成功！"
 
 
 # ================================================================ 瞄准信息
@@ -382,6 +387,7 @@ func _on_became_monster() -> void:
 	get_parent().add_child(monster)
 	monster.global_position = global_position + Vector3(0.0, 0.8, 0.0)
 	_monster = monster
+	_monster_last_position = monster.global_position
 	mutated.emit(kind, hp)
 	if mixed:
 		show_toast("变异了！强化萝卜怪出现（HP %d，用武器击败；掉落强化核心）" % hp)
@@ -390,25 +396,78 @@ func _on_became_monster() -> void:
 
 
 ## 怪物被击败（monster.gd 回调）：清空地块 + 掉落核心（基础 / 强化；D-025 核心改为 E 拾取）
+## D-033：核心落在怪物死亡瞬间的 xz（向下求地面 +0.35）；施肥过的作物核心价值在基础值上 +30。
 func on_monster_killed(monster: Node) -> void:
 	if monster != _monster:
 		return
+	# 先记录死亡位置（回调期间 monster 仍有效；之后才重置地块）
+	var death_position := _monster_death_position(monster)
 	_monster = null
 	var mixed: bool = _crop.co_planted
 	var care: int = _crop.compute_care_score()
 	var base_price: int = _crop.get_base_recycle_price()
 	var value: int = RunState.core_value(base_price, care)
+	if _crop.fertilized_count > 0:
+		value += CropGrowth.FERTILIZE_VALUE_BONUS
 	var core_kind := "elite" if mixed else "normal"
 	var core := CORE_SCENE.instantiate()
 	core.call("setup", value, core_kind)
 	get_parent().add_child(core)
-	core.global_position = global_position + Vector3(0.0, 0.35, 0.0)
+	core.global_position = _core_drop_position(death_position, monster)
 	_crop.reset_after_monster()
 	monster_killed.emit(value)
 	if mixed:
 		show_toast("强化萝卜怪被击败！掉落强化核心（价值 %d 金 · 品质 %d）" % [value, care])
 	else:
 		show_toast("萝卜怪被击败！掉落基础核心（价值 %d 金 · 品质 %d）" % [value, care])
+
+
+## D-033：死亡位置（优先 monster 当前全局位置；实例异常时用最后已知位置，不退回田地中心）
+func _monster_death_position(monster: Node) -> Vector3:
+	if monster != null and is_instance_valid(monster) and monster is Node3D:
+		return (monster as Node3D).global_position
+	return _monster_last_position
+
+
+## D-033：核心落点 = 死亡位置 xz；从死亡位置上方朝下找物理层 1 的 body 地面（忽略 Area，
+## 排除玩家 / 怪物 / 霸主），命中则 y = 地面 y + 0.35；无物理世界 / 无命中（测试）时
+## 保留死亡 xz 且 y = 死亡 y + 0.35。
+func _core_drop_position(death_position: Vector3, monster: Node = null) -> Vector3:
+	var fallback := Vector3(death_position.x, death_position.y + 0.35, death_position.z)
+	if not is_inside_tree():
+		return fallback
+	var world := get_world_3d()
+	if world == null:
+		return fallback
+	var space := world.direct_space_state
+	if space == null:
+		return fallback
+	var from := Vector3(death_position.x, death_position.y + 5.0, death_position.z)
+	var to := Vector3(death_position.x, death_position.y - 50.0, death_position.z)
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.collision_mask = 1
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	query.exclude = _core_drop_ray_excludes(monster)
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return fallback
+	var hit_position: Vector3 = hit.get("position", death_position)
+	return Vector3(death_position.x, hit_position.y + 0.35, death_position.z)
+
+
+## D-033：核心落点射线的排除列表：死亡怪物、玩家、所有怪物与霸主（避免射线打到角色而非地面）
+func _core_drop_ray_excludes(monster: Node = null) -> Array[RID]:
+	var exclude: Array[RID] = []
+	if monster != null and is_instance_valid(monster) and monster is CollisionObject3D:
+		exclude.append((monster as CollisionObject3D).get_rid())
+	for group_name in ["player", "monsters", "boss"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			if node is CollisionObject3D:
+				var rid := (node as CollisionObject3D).get_rid()
+				if not exclude.has(rid):
+					exclude.append(rid)
+	return exclude
 
 
 # ================================================================ 工具
