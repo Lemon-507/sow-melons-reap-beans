@@ -25,8 +25,9 @@
 - **D-034 发布包**：`build_exe.ps1` 生成 exe + `PLAY.txt` + `README.md` + `RELEASE_NOTES_v1.0.0-demo.md` + `Assets/Licenses/CREDITS.md` + `GODOT_LICENSE.txt`（Godot Engine 4.8 MIT 引擎许可，不是项目源码许可）；`PLAY.txt` 已改成当前 12 项操作。
 - **D-034 打包修正**：`export_presets.cfg` 的 exclude_filter 排除 `build/*,dist/*,logs/*,tools/*,Tests/*,docs/*,_inbox/*`，防止引擎缓存/工具/开发文件进入 PCK；该修正只影响打包，不改游戏内容。
 - **D-034 展示素材**：`docs/images/m6_gameplay.gif`（960×540、约 34 秒、循环；由不入 git 的 `Tests/_tmp/m6_demo` 临时探针驱动真实 MainMenu/Level01 录制，部分过渡使用调试快进与直接状态设置）；README 使用该 GIF 与 6 张展示截图。
-- **D-034 验证**：`check` PASS；15/15 测试 PASS、10005 断言；完整 `build_exe.ps1` 导出/冒烟/zip 与隔离解压验证结果见 D-034 决策条目与最终交接汇报。
+- **D-034 验证**：`check` PASS；15/15 测试 PASS、10005 断言；`build_exe.ps1` 完整导出/冒烟/zip；exe 108,625,400 bytes；zip 40,344,997 bytes（38.48 MB），SHA256 `05D5E811D3CACD08590622DE265FFF62CE08EFE6E2EED19F67212FF8723CC6D2`；隔离解压 + 独立 APPDATA：1280×720 主菜单、1280×720/1920×1080 Level01 均启动正常，日志 0 条非白名单错误；详见 DECISIONS D-034。
 - **D-034 后续**：D-035 待用户给任务；当前源码许可待定；未来任何 push/Release 仍需用户明确指示；不要因 M6 发布而重开 D-028 的素材导入限制或改动既有玩法/数值。
+- **D-034 未改已知问题（需 D-035 拍板）**：已施肥胡萝卜的成熟提示仍显示基础价 45 金，实际 E 收获为 75 金（提示取基础价字段，肥料结算本身正确）；D-034 维持冻结范围未改，记录见 D-034 决策与 NEXT_SESSION_PROMPT。
 
 ## 当前玩法规则（D-034 现状；D-019 数值基础保留）
 
@@ -364,9 +365,11 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d026_boss_s
 
 ## 文档索引
 
-`docs/VS_PLAN.md`（里程碑/范围/D-029~D-033 验收摘要）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵/DevTools 参数/D-033/D-032/D-031/D-030 探针与截图）· `docs/DECISIONS.md`（D-001~D-033；D-025 = 5 格实体物品栏重构；D-026 = 新素材/全物品手持/霸主核心通关；D-027 = 自动售货机 Vending Machine 外观；D-028 = Level01 最终布局/售货机 180°/永久取消环境套件；D-029 = 游戏外壳/音频总线/M4 缩减关闭；D-030 = Boss 招式中度重做/震地/Antler/HUD BossWarning/Credits 19 条；D-031 = 自动售货机 9 项新描述/步枪价格展示文本 + 阿豆 5 组 16 句；D-032 = 成长硬暂停（缺水/害虫未清 → GROWING 冻结；删除 ×1.5）+ 害虫 Ladybug 视觉（PestVisual/AABB 0.30m/旧红球 fallback）+ Credits 20（第 20 Ladybug；D-028 单项例外）；**D-033 = 商店草叉/手枪描述 + 普通地块水肥成功文本 + 肥料一次性 +30（care 仍 80）+ 核心死亡位置落点**）· `docs/ARCH_LAYERS.md`（三层拆分/迁移状态/UI 元素说明；D-029 MainMenu/PauseMenu/面板/GameSettings/总线；D-030 Boss/BossVisual/新信号/BossWarning；D-031 ShopPanel 价格展示与 TutorialDialogue 数据；D-032 PestVisual/Pest 契约/Credits 20；D-033 Plot/BossPlot 核心落点与 CropGrowth 肥料契约）· `docs/ART_BIBLE.md`（已冻结风格 B；D-028 HDRI 计划取消）· `docs/ART_PIPELINE.md`（资产管线）· `docs/ASSET_LIST.md`（到货/来源/许可；D-027 Vending Machine；D-028 环境套件/HDRI 取消；D-029 无新素材；D-030 Antler 地刺视觉；D-032 Ladybug 害虫视觉/Credits 第 20 条/D-028 单项例外）· `docs/ENVIRONMENT_SLOTS.md`（历史插槽说明；D-028 永久取消）· `docs/images/`（验收截图；D-033 为 `m5_d033_*` 5 张当前，D-032 的 `m5_d032_*` 5 张、D-031 的 `m5_d031_*` 7 张、D-030 的 `m5_d030_*` 5 张、D-029 的 `m5_d029_*`、D-028 及更早为历史）。
+`docs/VS_PLAN.md`（里程碑/范围/D-029~D-033 验收摘要）· `docs/TECH_SPEC.md`（工程约定/命令/测试矩阵/DevTools 参数/D-033/D-032/D-031/D-030 探针与截图）· `docs/DECISIONS.md`（D-001~D-033；D-025 = 5 格实体物品栏重构；D-026 = 新素材/全物品手持/霸主核心通关；D-027 = 自动售货机 Vending Machine 外观；D-028 = Level01 最终布局/售货机 180°/永久取消环境套件；D-029 = 游戏外壳/音频总线/M4 缩减关闭；D-030 = Boss 招式中度重做/震地/Antler/HUD BossWarning/Credits 19 条；D-031 = 自动售货机 9 项新描述/步枪价格展示文本 + 阿豆 5 组 16 句；D-032 = 成长硬暂停（缺水/害虫未清 → GROWING 冻结；删除 ×1.5）+ 害虫 Ladybug 视觉（PestVisual/AABB 0.30m/旧红球 fallback）+ Credits 20（第 20 Ladybug；D-028 单项例外）；**D-033 = 商店草叉/手枪描述 + 普通地块水肥成功文本 + 肥料一次性 +30（care 仍 80）+ 核心死亡位置落点**）· `docs/ARCH_LAYERS.md`（三层拆分/迁移状态/UI 元素说明；D-029 MainMenu/PauseMenu/面板/GameSettings/总线；D-030 Boss/BossVisual/新信号/BossWarning；D-031 ShopPanel 价格展示与 TutorialDialogue 数据；D-032 PestVisual/Pest 契约/Credits 20；D-033 Plot/BossPlot 核心落点与 CropGrowth 肥料契约）· `docs/ART_BIBLE.md`（已冻结风格 B；D-028 HDRI 计划取消）· `docs/ART_PIPELINE.md`（资产管线）· `docs/ASSET_LIST.md`（到货/来源/许可；D-027 Vending Machine；D-028 环境套件/HDRI 取消；D-029 无新素材；D-030 Antler 地刺视觉；D-032 Ladybug 害虫视觉/Credits 第 20 条/D-028 单项例外）· `docs/ENVIRONMENT_SLOTS.md`（历史插槽说明；D-028 永久取消）· `docs/images/`（验收截图；D-034 新增 `m6_gameplay.gif` 与 6 张展示截图，D-033 的 `m5_d033_*` 5 张仍为当前玩法截图，D-032 的 `m5_d032_*` 5 张、D-031 的 `m5_d031_*` 7 张、D-030 的 `m5_d030_*` 5 张、D-029 的 `m5_d029_*`、D-028 及更早为历史）。
 
 ## 最近提交
+
+D-034（本轮，已发布）：`2f9272a`（feat(m6)：D-034 打包与发布——发布包/许可/GIF/README/导出过滤/测试标记）· docs 收尾（本文件所在提交，含 D-034 决策/交接/最终验证与发布记录）· tag `v1.0.0-demo`。
 
 D-033（本地，默认不推送）：`c8887aa`（feat(m5): D-033 商店文本/水肥成功提示/肥料一次性 +30/核心死亡位置落点）· `ed4652a`（test(m5): D-033 文本/肥料/掉落位置断言适配并重算全量断言）· docs 交接收尾（本文件所在提交，含 docs/README 与 5 张 `m5_d033_*` 截图）。
 D-032（本地，默认不推送）：`4a0d633`（feat(m5): D-032 缺水/害虫未清除时暂停作物生长 + 害虫 Ladybug 视觉 + Credits 20）· `79d7af5`（test(m5): D-032 成长暂停/Ladybug/许可断言、旧快进与 Credits 19 适配并重算全量断言）· docs 交接收尾（本文件所在提交，含 docs/README/CREDITS 与 5 张 `m5_d032_*` 截图）。

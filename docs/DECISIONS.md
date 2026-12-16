@@ -990,3 +990,44 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 - **未改**：D-032 成长暂停/发芽/成熟/异变节奏、水需求/冷却、虫害概率/数量、Boss 招式/HP/阶段、商店价格/解锁/购买/步枪核心规则、HUD 布局/节点数、Credits 20 条、素材/许可、15 个测试文件数量、Level01 布局、D-030 Antler、D-032 Ladybug、M6 打包/PLAY.txt/正式音频/NPC 动画；不新增/减少核心掉落类型或数量，不改二阶段召唤精英无掉落规则，不给霸主核心 +30。
 - **提交（本地，默认不推送）**：`c8887aa`（feat(m5)：商店文本/水肥成功提示/肥料一次性 +30/核心死亡位置落点）· `ed4652a`（test(m5)：文本/肥料/掉落位置断言适配并重算全量断言）· docs 交接收尾（本条目所在提交，含 docs/README 与 5 张 `m5_d033_*` 截图）；未提交 `_inbox/`、临时探针/日志/二进制；未 push/force/改写历史。
 - **下一步**：**D-034** 待用户任务；M6 打包仍未开始，随后由用户决定音频/发布口径；D-033 真实窗口探针与 5 张截图已收尾，用户实机确认新数值/落点与 GitHub 推送待用户处理。
+
+## D-034 M5 缩减范围收口 + M6 作品集打包/发布（用户确认并授权，2026-12-16；下一编号 D-035）
+
+> 关联：D-003（二进制不入 git）/ D-019（数值与作物规则）/ D-029（游戏外壳与音频总线）/ D-033（最后一轮玩法内容）。本轮用户明确确认：4 个占位 SFX（无音乐）作为最终音频、不补喷壶购买提示、跳过 NPC 动画、D-033 实机确认通过、进入 M6；并要求直接完成 M5 收口、M6 打包与 zip、本地提交、GitHub 推送与 Release。D-001~D-033 原文、旧审计与旧截图不改；源码许可仍待定，**不擅自添加项目源码许可**；M6 不改玩法、数值、关卡、HUD、美术、Credits 或测试文件数量。
+
+### 1. 版本与范围决定
+
+- 发布版本/标签：`v1.0.0-demo`；zip 文件名：`SowMelons-win64-v1.0.0-demo.zip`；只做 GitHub Release，不做 itch.io。
+- M5 最终范围：4 个占位 SFX 定稿（`hurt.wav` / `kill_it.ogg` / `recycle.wav` / `shot.wav`，Music 总线留空）；不新增正式音乐/音效；不补喷壶购买提示；跳过 NPC 动画；不新增关卡/存档/联机；源码许可待定。
+- D-034 是打包与发布决策，不改变 D-019/D-021/D-025/D-026/D-029/D-030/D-031/D-032/D-033 的任何玩法/数值/布局/文本行为。15 个测试文件仍不增不删。
+
+### 2. M6 打包、README 与展示素材
+
+- **`tools/build_exe.ps1`**：`PLAY.txt` 更新为当前 12 项操作（WASD/鼠标/Shift/Space/E/左键/1–5/Q/F/ESC/R/F3）；zip 先 staging 到 `build/package`，打包 `SowMelons.exe`、`PLAY.txt`、`README.md`、`RELEASE_NOTES_v<Version>.md`、`Assets/Licenses/CREDITS.md`、`GODOT_LICENSE.txt`；任一必需文件缺失即构建失败；默认 `-Version 1.0.0-demo` 不变。D-034 曾修正编辑后的 `.ps1` 必须为 UTF-8 BOM（Windows PowerShell 5.1 解析要求）。
+- **导出修正**：`export_presets.cfg` 的 `exclude_filter` 增加 `build/*,dist/*,logs/*,tools/*,Tests/*,docs/*,_inbox/*`，避免开发工具、引擎编辑器缓存、测试、打包中间文件和原始素材混入 PCK（试构建曾包含 `tools/engine/editor_data/cache`，已排除并复验）。该改动只影响发布内容，不改变场景/脚本资源与玩法。
+- **引擎许可**：新增根 `GODOT_LICENSE.txt`（Godot Engine 4.8 MIT，版权 Godot Engine contributors、Juan Linietsky、Ariel Manzur），随 zip 与 Release 下载包提供；它不是项目源码许可。
+- **README**：顶部增加下载/运行/操作入口、GIF 与 6 张展示截图（主菜单、阿豆阶段对话、浇灌/施肥与 112 金南瓜、自动售货机、霸主南瓜震地、制作名单 20 条）；更新 M3/M5/M6 状态、当前基线、用户确认、测试计数、占位音频定稿、引擎许可与发布包说明；源码许可保持“待定”。
+- **Release Notes**：新增 `docs/RELEASE_NOTES_v1.0.0-demo.md`，随 zip 作为 `RELEASE_NOTES_v1.0.0-demo.md` 提供，并用于 GitHub Release 正文；内容包含下载/运行、玩法、12 项控制、范围说明、许可入口与验证记录。
+- **展示 GIF**：`docs/images/m6_gameplay.gif`，960×540、33.93 秒循环、15,944,348 bytes（约 15.2 MB）；由不入 git 的临时探针 `Tests/_tmp/m6_demo` 驱动真实 MainMenu/Level01 录制（Movie Maker 15 fps 源帧），部分段落使用调试快进与直接状态设置，**不是连续手打通关录像**；截图仍沿用既有真实截图并保留历史图，不重拍。
+- **测试**：仅在既有 `Tests/m5_tutorial_test.gd` 的 `HISTORY_MARKERS` / `HISTORY_MARKER_DOC` 增加 `D-034`（现行文档扫描允许新的发布/历史行），不改断言行为；15 个测试文件数量不变。
+
+### 3. 验证结果（2026-12-16）
+
+- **`tools/dev.ps1 check`**：PASS（0 project errors；1 条证书白名单噪声）。
+- **全量 15 测试**：全部退出码 0、`RESULT: PASS`；断言总数 **10005**（m1=16、m2_growth=198、m2_plot=303、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993）；D-033 的 10005 断言基线保持。
+- **完整构建**：`tools/build_exe.ps1` 完成 headless 导入、release 导出、窗口冒烟实拍与 zip；导出 exe 108,625,400 bytes（103.59 MB），冒烟日志仅证书白名单噪声、0 工程错误；zip 38.48 MB（40,344,997 bytes），SHA256 `05D5E811D3CACD08590622DE265FFF62CE08EFE6E2EED19F67212FF8723CC6D2`。
+- **zip 清单**：恰好 6 个条目——`SowMelons.exe`、`PLAY.txt`、`README.md`、`RELEASE_NOTES_v1.0.0-demo.md`、`GODOT_LICENSE.txt`、`Assets\Licenses\CREDITS.md`；无 `tools/`、`Tests/`、`docs/`、`build/`、`dist/`、`logs/`、`_inbox/` 进入发布包。
+- **隔离验证**：zip 解压到独立临时目录、使用独立 APPDATA 启动；真实窗口截图确认主菜单 1280×720、Level01 1280×720 与 1920×1080；日志 0 条非白名单错误。已人工查看三张截图（标题/菜单、Level01 出生视角、HUD/资源显示正常）。
+- **探针回归**：D-033 真实窗口探针（1280×720 / 1920×1080 各 156 checks / 0 failed）与 D-032 118×2、D-031 134×2、D-030 242×2 为 D-033 后已有回归证据；D-034 未改游戏运行逻辑，未新写或重跑这些探针。测试与构建证据日志在 `logs/m6_final_*`、`logs/export_*`、`logs/export_smoke*`（均 gitignored）。
+
+### 4. Git 与 GitHub Release
+
+- **提交**：`2f9272a`（feat(m6)：D-034 打包与发布——发布包/许可/GIF/README/导出过滤/测试标记）· 本条所在 docs 收尾提交（D-034 决策、交接、构建证据与发布记录）；D-001~D-033 历史提交一起随 `main` 首次推送；未 force push、未改写历史。
+- **发布**：`origin` 为 `https://github.com/Lemon-507/sow-melons-reap-beans.git`（public）；推送 `main` 与标签 `v1.0.0-demo`；GitHub Release：[v1.0.0-demo](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.0-demo)，上传同一 `SowMelons-win64-v1.0.0-demo.zip`。本地发布产物 `build/SowMelons.exe` 与 `dist/SowMelons-win64-v1.0.0-demo.zip` 均 gitignore，不入 git。
+- **发布授权**：用户本轮明确授权直接执行 push 与 GitHub Release；此前 D-025~D-033 的“由用户自行推送”历史记录保留为历史。后续任何新 push、标签移动或重新 Release 仍需用户明确授权。
+
+### 5. 已知问题与后续
+
+- **D-035 待用户给任务**；源码许可仍待定。M5 的占位音频/无喷壶提示/无 NPC 动画按 D-034 用户拍板保留，不作为缺陷；正式音乐/音效、NPC 动画、自动保留按钮等以后如需再做，按新任务处理。
+- **发现但未改的 D-033 显示问题（保持冻结范围）**：已施肥胡萝卜的成熟提示仍显示基础价 `45` 金，而实际 E 收获为 `75` 金（提示文本取基础价字段；肥料结算本身正确）。D-034 未改该行为；是否另立 D-035 修复由用户决定。该问题已记录在 `docs/NEXT_SESSION_PROMPT.md`，不应误认为 D-034 引入。
+- **边界**：不改 D-028 最终布局与素材导入限制；之后如做正式音频/新内容需用户提供素材、许可与明确范围；不得把本次发布当作可随意推送/改标签的授权。
