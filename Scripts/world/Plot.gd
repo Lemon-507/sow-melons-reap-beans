@@ -80,16 +80,16 @@ func _empty_prompt() -> String:
 	return "空地：选中种子后按左键种植"
 
 
-## 胡萝卜单作提示（成熟/异变预警按 E 收获，价值取早收价 45；发芽/成长中不可叠种）
+## 胡萝卜单作提示（成熟/异变预警按 E 收获，价值取最终收获价：未施肥 45 / 已施肥 75；发芽/成长中不可叠种）
 func _carrot_prompt() -> String:
 	var progress := int(round(_crop.get_progress() * 100.0))
 	match _crop.state:
 		CropGrowth.State.MONSTER:
 			return "胡萝卜：萝卜怪 HP %d（用武器击败）" % _monster_hp()
 		CropGrowth.State.MATURE:
-			return "胡萝卜：成熟可收割 %d%%  按 E 收获（价值 %d 金）" % [progress, _crop.data.early_harvest_price]
+			return "胡萝卜：成熟可收割 %d%%  按 E 收获（价值 %d 金）" % [progress, _crop.get_harvest_price()]
 		CropGrowth.State.MUTATING:
-			return "胡萝卜：异变预警 %d%%  按 E 收获（价值 %d 金）" % [progress, _crop.data.early_harvest_price]
+			return "胡萝卜：异变预警 %d%%  按 E 收获（价值 %d 金）" % [progress, _crop.get_harvest_price()]
 		_:
 			return "胡萝卜：%s %d%%（成熟后按 E 收获）" % [_crop.get_state_label(), progress]
 

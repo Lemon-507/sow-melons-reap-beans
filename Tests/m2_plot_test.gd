@@ -155,7 +155,7 @@ func _test_plant_water_fertilize_and_harvest_into_inventory() -> void:
 	var mature_prompt: String = str(plot.get_prompt(null))
 	_expect_contains("mature carrot prompt", mature_prompt, "成熟可收割")
 	_expect_contains("mature carrot prompt E harvest", mature_prompt, "按 E 收获")
-	_expect_contains("mature carrot prompt value", mature_prompt, "价值 45 金")
+	_expect_contains("D-035 mature carrot prompt value 75 after fertilize", mature_prompt, "价值 75 金")
 	_expect_bool("mature prompt drops old E plant", not mature_prompt.contains("按 E 种下"), true)
 
 	# E 收获入物品栏（不加金币）：先入第一个空槽 slot0；不改变当前选中槽（slot1 种子）
@@ -884,6 +884,23 @@ func _test_d033_fertilize_and_core_drop_positions() -> void:
 			var plain_core: Node = plain_cores[plain_cores.size() - 1]
 			_expect_int("D-033 unfertilized elite core value 408", int(plain_core.get("value")), 408)
 			_expect_bool("D-033 unfertilized elite core xz at death", is_equal_approx((plain_core as Node3D).global_position.x, -8.0) and is_equal_approx((plain_core as Node3D).global_position.z, 8.0), true)
+
+	# ---- 5) D-035：已施肥胡萝卜成熟/异变提示也必须显示最终收获价 75（不是基础价 45） ----
+	_fresh_run(["carrot_seed", "fertilizer"])
+	var prompt_plot := _new_plot()
+	RunState.select_slot(0)
+	prompt_plot.use_seed("carrot_seed")
+	_expect_str("D-035 prompt carrot water", prompt_plot.water_crop(), "浇水成功！")
+	RunState.select_slot(1)
+	_expect_str("D-035 prompt carrot fertilize", prompt_plot.fertilize_crop(), "施肥成功！")
+	_advance_clean(prompt_plot, 10.2)
+	var mature_fertilized_prompt := str(prompt_plot.get_prompt(null))
+	_expect_contains("D-035 fertilized carrot mature prompt", mature_fertilized_prompt, "成熟可收割")
+	_expect_contains("D-035 fertilized carrot mature prompt final price 75", mature_fertilized_prompt, "按 E 收获（价值 75 金）")
+	_advance_clean(prompt_plot, 5.2)
+	var warning_fertilized_prompt := str(prompt_plot.get_prompt(null))
+	_expect_contains("D-035 fertilized carrot warning prompt", warning_fertilized_prompt, "异变预警")
+	_expect_contains("D-035 fertilized carrot warning prompt final price 75", warning_fertilized_prompt, "按 E 收获（价值 75 金）")
 
 	ground.queue_free()
 
