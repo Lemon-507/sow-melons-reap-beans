@@ -11,7 +11,7 @@
     4. 冒烟测试：以窗口模式启动导出后的 exe，让 DevTools 在游戏内实拍一张截图，
        并扫描引擎日志确认没有工程错误（需要桌面显示环境；CI 可用 -NoSmokeTest 跳过）
     5. 打 zip：dist/<ExeName>-win64-v<Version>.zip（内含 exe、PLAY.txt、README、
-       RELEASE_NOTES、GODOT_LICENSE 与 Assets/Licenses/CREDITS.md）
+       RELEASE_NOTES、LICENSE、GODOT_LICENSE 与 Assets/Licenses/CREDITS.md）
 
   注意：导出模板必须与引擎版本匹配，位置由引擎自身决定（自包含版在引擎目录
   editor_data/export_templates/<版本>/）。本机工程内固定 4.8.stable（tools/engine/），
@@ -32,7 +32,7 @@
 param(
     [string]$Preset = 'Windows Desktop',
     [string]$ExeName = 'SowMelons',
-    [string]$Version = '1.0.0-demo',
+    [string]$Version = '1.0.1-demo',
     [string]$Godot = '',
     [string]$OutDir = 'build',
     [string]$DistDir = 'dist',
@@ -310,6 +310,7 @@ if (-not $NoZip) {
         @{ Source = $playTxt; Target = 'PLAY.txt' },
         @{ Source = (Join-Path $Root 'README.md'); Target = 'README.md' },
         @{ Source = $releaseNotesPath; Target = ('RELEASE_NOTES_v' + $Version + '.md') },
+        @{ Source = (Join-Path $Root 'LICENSE'); Target = 'LICENSE' },
         @{ Source = (Join-Path $Root 'GODOT_LICENSE.txt'); Target = 'GODOT_LICENSE.txt' },
         @{ Source = (Join-Path $Root 'Assets\Licenses\CREDITS.md'); Target = 'Assets\Licenses\CREDITS.md' }
     )
