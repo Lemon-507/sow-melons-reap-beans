@@ -1031,3 +1031,31 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 - **D-035 待用户给任务**；源码许可仍待定。M5 的占位音频/无喷壶提示/无 NPC 动画按 D-034 用户拍板保留，不作为缺陷；正式音乐/音效、NPC 动画、自动保留按钮等以后如需再做，按新任务处理。
 - **发现但未改的 D-033 显示问题（保持冻结范围）**：已施肥胡萝卜的成熟提示仍显示基础价 `45` 金，而实际 E 收获为 `75` 金（提示文本取基础价字段；肥料结算本身正确）。D-034 未改该行为；是否另立 D-035 修复由用户决定。该问题已记录在 `docs/NEXT_SESSION_PROMPT.md`，不应误认为 D-034 引入。
 - **边界**：不改 D-028 最终布局与素材导入限制；之后如做正式音频/新内容需用户提供素材、许可与明确范围；不得把本次发布当作可随意推送/改标签的授权。
+
+## D-035 源码许可 All rights reserved + 已施肥胡萝卜提示价修复（用户拍板，2026-12-16；下一编号 D-036）
+
+> 关联：D-033（肥料一次性 +30 与提示文本）/ D-034（M6 发布）。用户在 D-034 发布后明确选择源码许可 **All rights reserved**，并要求修复“已施肥胡萝卜成熟提示仍显示 45 金，实际 E 收获 75 金”的显示问题。D-035 不改玩法数值、关卡、HUD 布局、美术、Credits，不增删测试文件，也不移动 `v1.0.0-demo` 标签或改动既有 Release 资产。
+
+### 1. 源码许可（All rights reserved）
+
+- 新增根目录 `LICENSE`：`Copyright (c) 2026 Lemon-507. All rights reserved.`。项目原创源码、场景、脚本、工具与文档仅作作品集展示，未经版权人书面许可不得复制、修改、合并、发布、分发、再许可、销售或以其它方式使用；**非开源许可**。
+- 适用范围明确区分：第三方模型/音频等仍按 [Assets/Licenses/CREDITS.md](../Assets/Licenses/CREDITS.md) 各自许可；Godot 引擎仍按 `GODOT_LICENSE.txt` 的 MIT 许可。README 的当前源码许可段改为 All rights reserved，并在顶部注明 D-035 尚未发布。
+- D-034 的决策/README/交接历史、`v1.0.0-demo` 发布包内的 README/Release Notes 仍保留当时的“待定”说明；这些是历史，不追溯改写。D-034 标签与资产保持不变。D-035 暂未改动 `tools/build_exe.ps1` 与 zip；若发布包含 D-035 的新版本，应将 `LICENSE` 纳入发布包并另写该版本 Release Notes。
+
+### 2. 已施肥胡萝卜提示价 bug
+
+- **原因**：D-033 在 `CropGrowth.get_harvest_price()` / `harvest_early()` 中加入“已施肥 +30”，实际 E 收获 45→75；但 `Plot._carrot_prompt()` 的 MATURE / MUTATING 分支仍用基础字段 `_crop.data.early_harvest_price`，所以提示继续显示 45。D-033 当时未覆盖该显示路径；D-034 记录为“发现但未改”的冻结项，现在由用户要求修复。
+- **修复**：`Scripts/world/Plot.gd` 的胡萝卜成熟与异变预警提示改用 `_crop.get_harvest_price()`（南瓜已有同样口径）。未施肥胡萝卜仍显示 `价值 45 金`；已施肥显示 `价值 75 金`。收获/核心结算、care/品质、水肥规则、BossPlot 提示与其它文本均不变。
+- **明确的行为**：E 收获仍由 `plot.interact` / `harvest_early()` 结算，修复前后实际数值都为 45/75；D-035 只修正提示显示，使 UI 与 D-033 已批准的“+30”规则一致。
+
+### 3. 测试与验证（2026-12-16）
+
+- **测试文件仍 15 个，不增删**。`Tests/m2_plot_test.gd` 303→**309** 断言：新增 6 条（2 条布置校验 + 成熟/异变预警各 2 条）；原“已施肥场景成熟提示价值 45”断言改为 75（该断言原先实际锁住了 bug）。`Tests/m5_tutorial_test.gd` 仅在 `HISTORY_MARKERS` / `HISTORY_MARKER_DOC` 增加 `D-035`，不改断言行为。
+- **全量结果**：`check` PASS（0 project errors、1 条证书噪声）；**15/15 PASS、断言总数 10011、0 FAIL**（m1=16、m2_growth=198、m2_plot=309、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993）。
+- D-035 未改真实窗口探针脚本，也未重跑 D-033/D-032/D-031/D-030 探针；其此前记录仍是 D-033 后证据。D-033 的 10005 断言与 D-034 发布包验证为历史。
+
+### 4. Git、发布与后续
+
+- **提交（本地）**：`95c0eb7`（fix(m5)：D-035 源码许可 All rights reserved 与已施肥胡萝卜提示价修复——`LICENSE` / `Plot.gd` / 两个测试文件）· 本条所在 docs 收尾提交（README、HANDOFF、NEXT_SESSION_PROMPT、TECH_SPEC、VS_PLAN、ARCH_LAYERS、ASSET_LIST、本决策）。**未 push、未创建新标签、未创建或修改 Release**。
+- **发布状态**：`v1.0.0-demo` 仍是当前公开 Release，zip 仍是 D-034 的 `05D5E811...`（不含 `LICENSE` 和 D-035 提示修复），不得覆盖其标签/资产。是否将 D-035 作为新版本发布（建议 `v1.0.1-demo`，并 push）需用户明确确认；届时再更新 `build_exe.ps1` 的发布包清单、撰写 `RELEASE_NOTES_v1.0.1-demo.md`、重新构建并验证。
+- **D-036** 待用户给任务；源码许可不再是未决项。正式音乐/音效、NPC 动画、自动保留按钮等仍不纳入本版；后续任何 push/发布/许可变更均需用户明确授权。

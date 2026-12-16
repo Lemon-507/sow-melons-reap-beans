@@ -1,8 +1,8 @@
 # 三层拆分架构（ARCH_LAYERS，D-008 / BOOTSTRAP §4）
 
 > 项目：Sow Melons, Reap Beans! — 逻辑 / Visual / 碰撞三层拆分架构契约与迁移状态。
-> 更新：2026-12-16（D-034 后）。当前状态：M0/M1/M2 完成；M4 关闭（缩减范围，D-029）；M3/M5 按 D-034 收口，M6 打包/发布完成（D-029 游戏外壳/音频总线、D-030 Boss 招式中度重做、D-031 自动售货机文本/阿豆台词、D-032 成长硬暂停 + 害虫 Ladybug 视觉、D-033 商店文本/水肥成功文本/肥料一次性 +30/核心死亡位置已落地）。实体覆盖 Plot / Monster / Boss / **Pest（D-032：PestVisual 加载 Ladybug.glb，AABB 0.30m 三轴居中；旧红球 fallback；Area3D/碰撞/HP/绕圈逻辑不变）** / Mushroom / **GuideNPC（D-021；D-023 气泡；D-025 F 金币交付；D-026 F 交付霸主核心直接结算；D-031 词句数据 5 组 16 句）** / **CorePickup（D-025 E 拾取；D-026 Gem/GemGreen 新模型 + 旧球回退）** / **Mushroom（D-025 E 拾取；D-026 Mushrooms.glb 新模型 + 程序化回退）** / **ItemPickup（D-025 新增；D-026 15 项全 GLB 视觉）** / **ShopTerminal（D-027 接入 Vending Machine 模型；D-028 位置 (-5.269635,0,10.200746)、yaw 180° 背靠飞船/正面 -Z；旧黄盒回退）** / **Boss（D-030：BossVisual 地刺红圈/Antler/孢子扇形/震地红区、新信号 spikes_telegraph/spikes_emerged）** / BossPlot；BossPlot 视觉仍待迁移。
-> 关联：[DECISIONS.md](DECISIONS.md) D-008 / D-021 / D-023 / D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / D-033 / D-034 · [TECH_SPEC.md](TECH_SPEC.md) §3 · [VS_PLAN.md](VS_PLAN.md) M2。
+> 更新：2026-12-16（D-035 后）。当前状态：M0/M1/M2 完成；M4 关闭（缩减范围，D-029）；M3/M5 按 D-034 收口，M6 打包/发布完成（D-029 游戏外壳/音频总线、D-030 Boss 招式中度重做、D-031 自动售货机文本/阿豆台词、D-032 成长硬暂停 + 害虫 Ladybug 视觉、D-033 商店文本/水肥成功文本/肥料一次性 +30/核心死亡位置已落地）。实体覆盖 Plot / Monster / Boss / **Pest（D-032：PestVisual 加载 Ladybug.glb，AABB 0.30m 三轴居中；旧红球 fallback；Area3D/碰撞/HP/绕圈逻辑不变）** / Mushroom / **GuideNPC（D-021；D-023 气泡；D-025 F 金币交付；D-026 F 交付霸主核心直接结算；D-031 词句数据 5 组 16 句）** / **CorePickup（D-025 E 拾取；D-026 Gem/GemGreen 新模型 + 旧球回退）** / **Mushroom（D-025 E 拾取；D-026 Mushrooms.glb 新模型 + 程序化回退）** / **ItemPickup（D-025 新增；D-026 15 项全 GLB 视觉）** / **ShopTerminal（D-027 接入 Vending Machine 模型；D-028 位置 (-5.269635,0,10.200746)、yaw 180° 背靠飞船/正面 -Z；旧黄盒回退）** / **Boss（D-030：BossVisual 地刺红圈/Antler/孢子扇形/震地红区、新信号 spikes_telegraph/spikes_emerged）** / BossPlot；BossPlot 视觉仍待迁移。
+> 关联：[DECISIONS.md](DECISIONS.md) D-008 / D-021 / D-023 / D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / D-033 / D-034 / D-035 · [TECH_SPEC.md](TECH_SPEC.md) §3 · [VS_PLAN.md](VS_PLAN.md) M2。
 
 ## 1. 实体场景契约（所有实体统一）
 
@@ -48,9 +48,9 @@
 5. 跑 `check` + 全量 15 测试 + 真实窗口探针/截图；更新 ARCH_LAYERS / TECH_SPEC / HANDOFF 等文档；
 6. 不改数值/组/碰撞/交互规则，除非用户明确授权。
 
-## 5. 迁移状态（D-034 后）
+## 5. 迁移状态（D-035 后）
 
-> D-034 无架构/玩法改动；仅打包导出过滤、发布与展示素材，三层契约与所有实体保持 D-033 状态。
+> D-034 无架构/玩法改动；D-035 只决定源码许可（All rights reserved，根 `LICENSE`）并修复 `Plot._carrot_prompt()` 的成熟/异变预警显示价（读取最终收获价），三层架构与实体合同保持；D-035 未发布新 Release。
 
 | 实体 | 状态 | 契约要点（D-034 现状） |
 |---|---|---|
@@ -102,4 +102,4 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 - D-029 真实窗口验收（历史标注；`Tests/_tmp/d029_menu_probe`，不入 git）：1280×720 / 1920×1080 各 89 checks / 0 failed（真实键鼠 MainMenu→开始→Level01、ESC 暂停/继续、设置/说明/名单、音频设置、R 重开、返回主菜单、性能/5 图标 UPDATE_ONCE）；日志仅证书噪声、0 SCRIPT ERROR。
 - D-028 真实窗口验收（`Tests/_tmp/d028_layout_probe`，不入 git，历史标注；布局基线）：1280×720 / 1920×1080 各 146 checks / 0 failed；覆盖最终布局坐标/Cover 缺失/ShopTerminal 180° 朝向与 AABB/碰撞、新位置真实 E 开 9 项面板/ESC、开局蘑菇、阿豆组 0、Boss 全程、旧功能；日志仅证书噪声、0 SCRIPT ERROR。D-027 探针（历史）各 29 checks / 0 failed；D-026 探针（历史）各 121 checks / 0 failed。
 - 文档清理：`m5_tutorial_test` 逐行扫描 9 份现行文档与生产脚本，旧称仅允许出现在含 `D-025`/`D-026`/`D-027`/`D-028`/`D-029`/`D-030`/`D-031`/`D-032`/`D-033`/`历史标注`/`历史说明`/`旧称对照` 的行；生产脚本/场景的 D-033 旧文案/旧肥料/旧落点扫描项已加入；D-001~D-032 DECISIONS 原文（D-033 为追加条目）、旧审计、旧截图不改。
-- 当前基线：`check` PASS（0 project errors、1 条证书噪声）；15/15 测试 PASS、断言 10005、0 FAIL（分项见 TECH_SPEC §8：m1=16、m2_growth=198、m2_plot=303、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993；D-032 的 9881、D-031 的 9537、D-030 的 9499、D-029 的 8993、D-028 的 8699、D-027 的 8692、D-026 的 8654 仅历史）。
+- 当前基线：`check` PASS（0 project errors、1 条证书噪声）；15/15 测试 PASS、断言 10011、0 FAIL（分项见 TECH_SPEC §8：m1=16、m2_growth=198、m2_plot=309、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993；D-032 的 9881、D-031 的 9537、D-030 的 9499、D-029 的 8993、D-028 的 8699、D-027 的 8692、D-026 的 8654 仅历史；D-035 新增 2 条布置 + 4 条提示价断言，m2_plot 303→309、总分 10005→10011）。

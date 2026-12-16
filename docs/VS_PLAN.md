@@ -1,7 +1,7 @@
 # 垂直切片计划（VS_PLAN）
 
 > 项目：Sow Melons, Reap Beans! — 作品集 / 求职展示用垂直切片（Godot 4.8）
-> 更新：2026-12-16（D-034 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读） · D-034 已完成 M5 缩减范围收口与 M6 发布：GitHub Release `v1.0.0-demo`。
+> 更新：2026-12-16（D-035 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读） · D-034 已完成 M5 缩减范围收口与 M6 发布：GitHub Release `v1.0.0-demo`。 D-035（源码许可 All rights reserved + 已施肥胡萝卜提示价修复）在本地 main，未 push、未发布新 Release。
 > 相关：[TECH_SPEC.md](TECH_SPEC.md)（技术规格）· [DECISIONS.md](DECISIONS.md)（决策编号）
 
 ## 1. 定位与范围
@@ -26,7 +26,7 @@
 | M0 基建 | 工程骨架、固定引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | 0.5–1 天 | ✅ 完成 |
 | M1 玩法移植 | 逻辑 / 资源 / 测试 / 灰盒关卡按 v0.5.0 移植 | 1–2 天 | ✅ 完成（commit `4790c96`） |
 | M2 美术管线 Spike | 四件套验证管线（1 枪 viewmodel + 胡萝卜 4 阶段 + 1 萝卜怪 + 1 VFX + 1 音效）+ 逻辑/视觉/碰撞三层拆分（D-008） | 2–4 天 | ✅ 完成（2026-12-13）：四件套 4/4 + 音效接入、试玩反馈已修；**风格已冻结（路线 B，ART_BIBLE）** |
-| M3 资产量产 | 工具 / 作物 / 怪物 / 霸主南瓜 / 已接入 Prop / UI 成套资产 + 登记；**含 D-015 / D-019 玩法改版、D-021 阿豆、D-022 物品栏/交付、D-023 气泡/解锁、D-024 HUD、D-025 5 格物品栏、D-026 四件新素材 + 霸主核心 + 全物品手持、D-027 自动售货机外观、D-028 最终布局；D-029 环境套件/HDRI 永久取消、M4 缩减关闭；D-032 Ladybug 为单项例外；D-033 商店文本/肥料/核心落点（无新素材）** | 1–2 周 | ✅ 已收口（D-034）：D-015～D-033 已落地；D-033 后当前 15/15 PASS、10005 断言、arch_layers 993；D-031 文本 + D-032 成长硬暂停与害虫 Ladybug 视觉（AABB 0.30m、旧红球 fallback、Credits 20）+ D-033 商店草叉/手枪描述/水肥成功文本/肥料一次性 +30/核心死亡位置已落地；D-027 自动售货机 + D-028 最终布局/朝向 180°/plot_id 保留；环境套件/HDRI/其它新美术导入永久取消；D-029 无新素材；普通南瓜、Astronaut、Spaceship、FirstAidKit、FertilizerBag、Mushrooms/Gem/GemGreen/Jewel、Vending Machine、Antler、Ladybug 已接入 |
+| M3 资产量产 | 工具 / 作物 / 怪物 / 霸主南瓜 / 已接入 Prop / UI 成套资产 + 登记；**含 D-015 / D-019 玩法改版、D-021 阿豆、D-022 物品栏/交付、D-023 气泡/解锁、D-024 HUD、D-025 5 格物品栏、D-026 四件新素材 + 霸主核心 + 全物品手持、D-027 自动售货机外观、D-028 最终布局；D-029 环境套件/HDRI 永久取消、M4 缩减关闭；D-032 Ladybug 为单项例外；D-033 商店文本/肥料/核心落点（无新素材）** | 1–2 周 | ✅ 已收口（D-034）：D-015～D-033 已落地；D-033 时 15/15 PASS、10005 断言、arch_layers 993；D-031 文本 + D-032 成长硬暂停与害虫 Ladybug 视觉（AABB 0.30m、旧红球 fallback、Credits 20）+ D-033 商店草叉/手枪描述/水肥成功文本/肥料一次性 +30/核心死亡位置已落地；D-027 自动售货机 + D-028 最终布局/朝向 180°/plot_id 保留；环境套件/HDRI/其它新美术导入永久取消；D-029 无新素材；普通南瓜、Astronaut、Spaceship、FirstAidKit、FertilizerBag、Mushrooms/Gem/GemGreen/Jewel、Vending Machine、Antler、Ladybug 已接入 |
 | M4 场景 Art Pass | 用户亲手用现有灰盒物块定稿 Level01 最终布局；光照/雾/后处理与美术 Art Pass 按 D-029 缩减范围关闭 | 3–5 天 | ✅ **按缩减范围关闭（D-029）**：D-028 布局定稿保留（删 CoverA–F、只留 CoverG、BossPlot (4.8138185,0,0)、ShopTerminal (-5.269635,0,10.200746) 背靠飞船/正面 -Z、补 plot_id="boss"）；**光照/雾/后处理跳过（不做）**；环境套件/HDRI/新美术导入永久取消、只用现有灰盒物块与已接入 Prop；无环境 Art Pass |
 | M5 体验打磨 | 游戏外壳、玩法打磨与验收素材 | 3–5 天 | ✅ 按 D-034 缩减范围完成：4 个占位 SFX（无音乐）定稿、不补喷壶购买提示、跳过 NPC 动画；D-029~D-033 成果保留，其它打磨不纳入本版 |
 | M6 作品集包装 | 构建 zip、README、GIF / 截图、Release | 2–3 天 | ✅ 完成：`v1.0.0-demo` 本机打包与 GitHub Release（D-034） |
@@ -84,7 +84,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `m5_run_flow_test` | 20 | PASS |
 | **合计** | **178** | **10/10 PASS，0 FAIL** |
 
-**当前状态（2026-12-16，D-034 后）**：M0–M2 已完成并冻结风格；M3 与 M5 按 D-034 缩减范围收口；M4 按 D-029 缩减关闭；D-015~D-033 内容全部保留；**M6 打包与 GitHub Release `v1.0.0-demo` 完成**。当前 `check` PASS，**15/15 PASS、断言 10005**；D-033 探针 156×2、D-032 回归 118×2、D-030 回归 242×2、D-031 回归 134×2；D-034 仅做打包、展示素材、发布与文档，不改玩法/数值。下一步编号 **D-035**。
+**当前状态（2026-12-16，D-035 后）**：M0–M2 已完成并冻结风格；M3 与 M5 按 D-034 缩减范围收口；M4 按 D-029 缩减关闭；D-015~D-033 内容全部保留；M6 打包与 GitHub Release `v1.0.0-demo` 完成；**D-035 源码许可 All rights reserved（根 LICENSE）+ 已施肥胡萝卜提示价修复（75）已在本地 main，未 push、未发布新 Release**。当前 `check` PASS，**15/15 PASS、断言 10011**（m2_plot 309）；D-033 探针 156×2、D-032 回归 118×2、D-030 回归 242×2、D-031 回归 134×2。下一步编号 **D-036**；是否发布 `v1.0.1-demo` 待用户确认。
 
 ## 5. M1 移植映射表（与 BOOTSTRAP §3.1 对应）
 
@@ -235,7 +235,7 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 | 公共素材风格不统一（最致命） | M2 只选 1 套主风格 + 统一色板 / 光照；不为单件素材破坏风格，宁可换件 |
 | 没有 FPS 手臂 / 作物 4 阶段 / BOSS 模型 | 默认枪-only viewmodel；缩放 / 换材质 / 节点组合出阶段；BOSS 用大型怪物 + 程序化动作 |
 | 引擎被 Steam 自动升级 | 工程内固定 4.8 便携版 + 每次运行版本校验（D-002） |
-| 移植后数值漂移 / 改版回归 | 15 个测试 + `arch_layers_test` 为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-033 后当前 15/15 PASS、断言 10005；M3 / M4 / M5 每次回归 |
+| 移植后数值漂移 / 改版回归 | 15 个测试 + `arch_layers_test` 为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-035 后当前 15/15 PASS、断言 10011；M3 / M4 / M5 每次回归 |
 | 气泡自动首显挡住自动化 / 镜头遮挡 | headless（check/测试）与 `--shot` 默认跳过；`--tutorial`/`-Tutorial` 强制（逻辑首显）；拍气泡截图加 `-Yaw 58` 面向阿豆；D-026 组 4 交付前 E 只轮播最后一句、不结算，结算用 `-GrantItems "boss_core" -GuideGroup 4 -DeliverItem -Yaw 58`；`m5_tutorial_test` 覆盖自动首显等规则；镜头遮挡只投影隐藏 / 背对 E 不跳句列入真实窗口验收 |
 | 霸主核心通关 / 新素材 / 全物品手持（D-026） | `m5_tutorial_test` 全流程（掉核/无结算/新 toast/满格/交付前 E/缺失面板/F 立即结算/不折金币/ESC 后 E/未看最后一句/`--guide-group=4` 不结算）；`m5_inventory_test` 15 项与 boss_core 拾取/满格/丢弃/提示/缺面板；`m5_hud_test` 15 配置/新模型图标/5 视口/新 toast 单行；`arch_layers_test` ViewModel 15 配置实切、Mushroom/CorePickup/ItemPickup/GuideNPC/BossPlot 契约；`m4_*` 掉核与新 toast；真实窗口探针 121 checks / 0 failed（真实键鼠全流程 + 世界蘑菇/核心/掉落物截图） |
 | Boss 招式中度重做（D-030） | 用户拍板；`m4_boss_test` 315 断言覆盖一阶段 charge→spikes、二阶段 SHIFT/强化萝卜怪/固定循环、地刺表面/跳跃不免疫/高台、震地 3.0s/50/仅两座高台安全/跳起可伤害/不伤精英/不绕过 0.35s 无敌帧、致命伤害不转阶段、击败流程；`m4_boss_test` 324（D-033 后；D-030 当时 315）；`arch_layers_test` D-033 后 993 断言守 Boss 常量/无 slam/新信号/BossVisual 红圈/Antler 加载/缺失回退/震地红区/HUD BossWarning/Credits 20 条（第 19 Antler、第 20 Ladybug）；真实窗口探针 `d030_boss_probe` D-033 后各 242 checks/0 failed（D-032 后 240、D-030 当时 239；含 perf、真实 E/F/ESC 流程回归、D-029/D-032 冒烟、D-033 霸主核心死亡位置预期）；截图 5 张 `m5_d030_*`（历史）；无新音效/粒子；`Level01/Boss/BossPlot/SporeProjectile/Monster` 场景未改 |
@@ -260,8 +260,8 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 每个里程碑：`check` PASS → 截图 → commit（`feat(m1): ...` / `art(m3): ...` / `fix(...)`）→ 中文四问汇报
 （做了什么 / 现在能否玩 / 下一步 / 需要用户做什么）。玩法或范围变更必须先问用户。
 
-**下一步（2026-12-16，D-034 后）**：
-1. 用户可下载 GitHub Release `v1.0.0-demo` 的 `SowMelons-win64-v1.0.0-demo.zip` 试玩，并确认发布包/README/GIF 展示；源码许可仍待用户决定。
-2. **D-035 等待用户给任务**：例如源码许可选择、D-033 遗留显示问题、以后正式音频/NPC 动画、自动保留按钮、后续展示优化；未获授权时不要重开范围或改玩法/数值。
+**下一步（2026-12-16，D-035 后）**：
+1. 用户可下载已发布的 GitHub Release `v1.0.0-demo`（此包不含 D-035 的源码许可与提示价修复）；是否发布新版本待用户确认。
+2. **D-035 已完成（本地）**：源码许可 All rights reserved（`LICENSE`）+ 已施肥胡萝卜 MATURE/MUTATING 提示改用最终收获价 75；m2_plot 309、全量 10011 断言。**下一步编号 D-036**；是否以 `v1.0.1-demo` 发布（push、zip 加入 LICENSE、另写 Release Notes）需用户明确授权。未获授权不要 push/发布，不要移动或覆盖 `v1.0.0-demo` 标签/Release 资产。
 3. **M4 仍按 D-029 缩减关闭**：D-028 布局不改；光照/雾/后处理跳过；环境套件/HDRI/其它新美术导入永久取消（D-030 Antler、D-032 Ladybug 为已批准例外）。
 4. **发布后维护**：任何新 push 或 Release 都必须由用户明确授权；不要 force push、改写历史或移动 `v1.0.0-demo` 标签。
