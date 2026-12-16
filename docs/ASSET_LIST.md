@@ -1,4 +1,4 @@
-# 素材清单与到货状态（ASSET_LIST，D-035 后；D-034 无新素材，4 个占位 SFX 定稿、Music 留空；D-035 源码许可 All rights reserved（根 LICENSE），无新素材；D-032 接入用户新下载并明确要求的 Ladybug（害虫 Pest 世界视觉，CC-BY 3.0），是 D-028「新美术导入永久取消」的单项例外；D-031 无新素材/许可不变；D-027 接入自动售货机 Vending Machine，D-028 环境套件/HDRI/其它新美术导入永久取消，D-029 无新素材，D-026 新增蘑菇 / 基础核心 / 强化核心 / 霸主核心，D-030 接入用户已下载的 Antler（仅地刺视觉，CC-BY 3.0））
+# 素材清单与到货状态（ASSET_LIST，D-036 后；D-034 无新素材，4 个占位 SFX 定稿、Music 留空；D-035 源码许可 All rights reserved（根 LICENSE），无新素材；D-036 v1.0.1-demo 发布无新素材；D-032 接入用户新下载并明确要求的 Ladybug（害虫 Pest 世界视觉，CC-BY 3.0），是 D-028「新美术导入永久取消」的单项例外；D-031 无新素材/许可不变；D-027 接入自动售货机 Vending Machine，D-028 环境套件/HDRI/其它新美术导入永久取消，D-029 无新素材，D-026 新增蘑菇 / 基础核心 / 强化核心 / 霸主核心，D-030 接入用户已下载的 Antler（仅地刺视觉，CC-BY 3.0））
 
 > 用途：记录「用户下载 → `Assets/_inbox/` → 探针验收 → 复制到 `Assets/<类别>/` → CREDITS 登记」的到货状态与后续下载清单。
 > 下载方式：你在浏览器下载后，原始包放到 `Assets/_inbox/<pack名>/`（该目录不入 git，含 `.gdignore`），
@@ -6,7 +6,7 @@
 > 许可红线：只收 **CC0 / Public domain** 或**明确允许商用/可署名的 CC-BY**；禁止 NC / ND / 来源不明 / 需注册才能商用的素材。
 > 关联：[CREDITS.md](../Assets/Licenses/CREDITS.md)（逐文件登记 + 必须展示的署名）· [ART_PIPELINE.md](ART_PIPELINE.md) · [ART_BIBLE.md](ART_BIBLE.md)。
 
-## 0. 当前到货与接入状态（2026-12-16，D-035 后；Ladybug 已接入，Credits 20 条；D-035 无新素材）
+## 0. 当前到货与接入状态（2026-12-16，D-036 后；Ladybug 已接入，Credits 20 条；D-035/D-036 无新素材）
 
 | 资产 | 作者 / 许可 | 用途（D-026 现状） | 状态 |
 |---|---|---|---|
@@ -40,6 +40,7 @@
 > **D-029：无新美术/字体/音频素材**；`default_bus_layout.tres` 是音频总线配置（不是素材），Master/Music/SFX 三线已搭好、Music 留空，占位 SFX 继续用；D-034 定稿：4 个占位 SFX 为最终音频，Music 留空；如用户以后另行提供正式素材再按许可登记。D-029 的游戏内制作名单显示 CREDITS.md 全部 18 条，不新增署名。
 > **D-030：仅接入用户已下载的 `Antler by Poly by Google - bZJwq9J1glX.glb`**（`Assets/_inbox` → `Assets/Models/Props/Antler/Antler.glb`，本地不入 git；CC-BY 3.0，必须署名；SOURCE.txt 第 11 行 CC-BY 段，后面的 Public domain 段是 Quaternius 等素材的、不适用于 Antler）；仅作 Boss 地刺视觉（Antler 从地面冒出），不新增其它素材/音效/粒子；游戏内制作名单 CREDITS.md「必须展示的署名」由 18 条增至 **19 条**。**D-028 的新美术素材不再下载/导入决定不变**（本次是用户已下载资产的接入，不是新下载）。
 > **D-032：接入用户新下载并明确要求的 `Ladybug by Poly by Google - 0k_YwE0g_C9.glb`**（`Assets/_inbox` → `Assets/Models/Props/Pest/Ladybug.glb`，本地不入 git；CC-BY 3.0，必须署名；SOURCE.txt 第 12 行 CC-BY 段）；仅作害虫 Pest 世界视觉（`PestVisual.gd` 运行时加载并归一 0.30m/三轴居中；旧红球 fallback），不改 Pest 逻辑/碰撞/HP/绕圈/瞄准；不新增其它素材/音效/动画/粒子；游戏内制作名单 CREDITS.md「必须展示的署名」由 19 条增至 **20 条**（第 19 条仍 Antler）。**D-028 对其它新美术的永久取消不变；本次是用户新下载并明确要求的单项例外。**
+> **D-036：v1.0.1-demo 发布不改素材/许可**；根 `LICENSE`（All rights reserved，D-035）随发布包提供，第三方素材仍按 CREDITS 20 条（第 19 Antler、第 20 Ladybug），Music 留空；无新下载/新素材/署名变化。
 
 ## 1. 风格路线（已冻结，D-013）
 

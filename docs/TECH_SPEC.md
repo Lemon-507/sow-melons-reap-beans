@@ -1,7 +1,7 @@
 # 技术规格（TECH_SPEC）
 
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片（Godot 4.8）
-> 更新：2026-12-16（D-035 后） · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成；**M4 关闭（缩减范围，D-029：布局 D-028 定稿；光照/雾/后处理跳过；环境套件/HDRI 永久取消；D-032 Ladybug 为单项例外）**；M3/M5 按 D-034 收口，M6 打包/发布完成，D-035 源码许可/提示价修复（未发布新 Release） · `check` PASS（0 project errors、1 条证书噪声）、**15/15 测试 PASS（断言总数 10011、0 FAIL；D-035 后；分项见 §8）**
+> 更新：2026-12-16（D-036 后） · 状态：M0（`ba2b198`）、M1（`4790c96`）、M2（四件套 + 风格冻结）已完成；**M4 关闭（缩减范围，D-029：布局 D-028 定稿；光照/雾/后处理跳过；环境套件/HDRI 永久取消；D-032 Ladybug 为单项例外）**；M3/M5 按 D-034 收口，M6 打包/发布完成（`v1.0.0-demo` D-034、`v1.0.1-demo` D-036） · `check` PASS（0 project errors、1 条证书噪声）、**15/15 测试 PASS（断言总数 10011、0 FAIL；D-036 后；分项见 §8）**
 > 相关：[VS_PLAN.md](VS_PLAN.md)（里程碑 / 映射）· [DECISIONS.md](DECISIONS.md)（决策来源）
 
 ## 1. 引擎与固定版本（D-002）
@@ -140,7 +140,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check                    
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames 900 -NoImport
 ```
 
-| # | 测试场景 | 断言要点（D-035 现状） |
+| # | 测试场景 | 断言要点（D-036 现状） |
 |---|---|---|
 | 1 | `m1_movement_test` | 跳高≈1.2m、滞空≈0.64s、走速 4.5、冲刺 7.2；**D-025：Level01 不再实例化旧物品栏（节点/组/文件均不存在）、Tab 无效果、旧交付面板不存在**，其余世界布局/移动手感不变；headless 默认不自动冒泡/不置 `guide_met` 保持 |
 | 2 | `m2_growth_test` | 纯逻辑：胡萝卜时间线（发芽5 / 成长5 / 成熟窗口5 / 预警5 / 20s 怪物；D-032 后保持）；**D-032 成长硬暂停**：只缺水/只有害虫/双条件 → 状态仍 GROWING、growth_elapsed/progress 冻结（≥100s）、growth_total 不变、标签四态（缺水暂停/虫害暂停/缺水+虫害暂停/成长中）与 is_growth_paused 一致、发芽 5s 照常、浇水/清完害虫后按剩余 5.0s 继续且不重置、无 ×1.5 兜底；**D-033 肥料**：每株 1 次（第 2 次失败）、删除旧 FERTILIZE_BONUS/CAP、care 仅水+无虫=80（不再 95/100）、品质倍率公式不变、`FERTILIZE_VALUE_BONUS=30`、直接收获 45/75 与 82/112（care 仍 80）；虫害概率；南瓜 15s 成熟永不变异、成长门槛、品质收获 82/112；混种共享一份水/虫门槛、co_planted 跳过成熟 → 强化怪（200 HP / 基础 300）；当前 **198** 断言 |
@@ -161,7 +161,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/
 测试脚本自行 `get_tree().quit(0/1)`，用 `[xxx_test] OK/FAIL ...` 打印断言；**10/10 PASS、178 条断言是 M1 历史**；
 **历史断言/探针（历史标注）**：D-023 为 14/14 PASS、2637 断言；D-024 为 15/15 PASS、3448 断言；D-025 当时为 15/15 PASS、7991 断言；D-026 当时为 15/15 PASS、8654 断言（arch_layers=458）；D-027 当时为 15/15 PASS、8692 断言（arch_layers=496）；D-028 当时为 15/15 PASS、8699 断言（arch_layers=497）；这些旧数与旧截图仅历史。D-025 真实窗口验收 114 checks / 0 failed（1280×720 ×2 + 1920×1080 ×1；FPS ~200+、draw calls 114–117、primitives 4430）；D-024 为 75 checks、D-023 为 166 checks。
 **D-034/v1.0.0-demo 发布时（历史）：15/15 PASS、断言总数 10005、0 FAIL**（分项：m1=16、m2_growth=198、m2_plot=303、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993；以上为 2026-12-16 全量复跑结果）。测试文件仍 15 个、不增删；D-033 增量：m2_growth +13、m2_plot +31、m3_economy +2、m3_coplant +3、m4_ritual +2、m4_boss +9、m5_tutorial +3、m5_inventory −2、arch_layers +63（合计 +124）；D-032 的 9881、D-031 的 9537、D-030 的 9499、D-029 的 8993、D-028 的 8699 等仅历史；未沿用旧数、未为凑数保留旧行为断言（原肥料 +15/品质 95/100、旧水肥成功文本、旧核心落点等旧断言全部替换）。
-**D-035 后当前：15/15 PASS、断言总数 10011、0 FAIL**（m1=16、m2_growth=198、m2_plot=309、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993；D-035 只改提示价与源码许可，m2_plot +6 断言）。源码许可见根目录 `LICENSE`：**All rights reserved**（D-035，用户决定）；`GODOT_LICENSE.txt` 仅为 Godot 引擎许可。
+**D-036 后当前：15/15 PASS、断言总数 10011、0 FAIL**（m1=16、m2_growth=198、m2_plot=309、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993；D-035 只改提示价与源码许可，m2_plot +6 断言；D-036 仅发布打包/文档并在 `m5_tutorial_test` 增加 D-036 历史标记，断言数不变）。源码许可见根目录 `LICENSE`：**All rights reserved**（D-035，用户决定）；`GODOT_LICENSE.txt` 仅为 Godot 引擎许可。
 **D-032 真实窗口验收**：探针 `Tests/_tmp/d032_growth_probe`（不入 git；真实窗口加载真实 Level01/HUD/Plot01–04/Pest/PauseMenu/CreditsPanel；真实按键选中种子/喷壶/肥料、真实左键种植/浇水/套种/施肥、真实 E；真实 ESC 与真实鼠标点制作名单；Pest 在 Plot 成长入口强制生成真实 Pest 场景节点，不改正式概率/生产代码）在 1280×720 与 1920×1080：**均 118 checks / 0 failed**；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖：缺水暂停（发芽 5s 照常、真实左键种植、成长显示 缺水暂停 + 水 0/1、≥2s 冻结、真实 E 只提示不收获/不改库存/金币/状态、真实喷壶左键浇水后 成长中、按剩余 5.0s 成熟（4.6–5.8s 实测，非 7.5s）、真实 E 收获入栏 45）；虫害暂停（真实浇水的胡萝卜、真实 Pest 节点 + Ladybug 模型、HUD Prompt/CropInfo 显示 虫害暂停 + 水 1/1 + 虫 1、≥2s 冻结、真实 E 不收获、真实 Pest 受击 4 伤害存活/第 5 伤害经 on_pest_killed 击杀、清完后从冻结进度按剩余时间成熟；绕圈半径 0.55/高度 0.35 实测；Ladybug AABB 0.30m 三轴居中、缺失路径回退旧红球、重建恢复、Visual 无碰撞）；混种双条件（真实左键种南瓜 + 暂停中真实左键套种/施肥、缺水+虫害暂停最长文案、Prompt 宽 739 逻辑像素 < 800 且 CropInfo 自适应扩至 702 逻辑像素、均在 1152×648 视口内且不与 HPBar/Timer/ItemBar 重叠、1280×720 实拍不截断、≥2s 冻结、真实 E 不收获、只浇水后仍 虫害暂停 且浇水冷却 2.1s 内从 5.0 降到约 2.8（冷却照常走）、清完最后一只才 成长中、从冻结进度按剩余约 10s 进入异变预警；Plot04 反向顺序只清虫仍 缺水暂停→浇水恢复）；Credits（真实 ESC 开 PauseMenu、真实鼠标点制作名单；20 条、header `全部 20 条必须展示署名`、第 19 Antler、第 20 Ladybug、全部 20 条仍在 label、可滚动并滚动到底部；两分辨率：1280×720 逻辑画布下卡片 1000×586 内、BackButton 在视口内；真实 ESC 先关子面板再关 PauseMenu）；性能：1280×720 avg_fps 298.9 / Engine fps 116 / draw_calls 115 / primitives 6250；1920×1080 avg_fps 300.2 / Engine fps 102 / draw_calls 115 / primitives 6250（均在预算内，0 新粒子/音效）。另记录：最长混种 CropInfo 文本 702px，超出 Label 初始 544px 但由 Godot Label 最小尺寸自动向左扩展至 702px（x=434..1136，位于 1152 逻辑画布内），不截断、不溢出屏幕、不重叠其它 HUD；未改 HUD 布局/字体/autowrap/节点。
 **D-033 真实窗口验收**：探针 `Tests/_tmp/d033_probe`（不入 git；真实窗口加载真实 Level01/HUD/Plot01–04/BossPlot/ShopPanel/GuideNPC/SpeechBubble/CreditsPanel；真实按键选种子/喷壶/肥料、真实左键种植/浇水/施肥、真实 E/F、真实鼠标点 ShopPanel 购买/关闭）在 1280×720 与 1920×1080：**均 156 checks / 0 failed**；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖：ShopPanel 9 项（S01/S06 新描述逐字可见、布局不截断、锁定/购买/步枪核心规则/关闭按钮）；普通地块 `浇水成功！` 与第 2 次 `水量已够（1/1）`；南瓜成熟后真实施肥成功、HUD `肥 1/1` / `品质 80，价值 112 金`、第 2 次 `施肥已达上限（1/1）` 不消耗、真实 E 收获 112；直接收获 45/82/75/112；普通怪死亡位置基础核心 166（不落田地中心、y=地面 0+0.35、真实 E 拾取）；混种体强化核心 438（死亡 xz）；BossPlot 仪式文案不变；二阶段召唤精英击杀无掉落；Boss 空中 4.6m 死亡 → `BossCorePickup` 在死亡 xz 地面 0.35、value/ammo=-1、真实 E 拾取、旧玩家侧/地块中心落点不再使用；阿豆组 1 第 3 句新文本（真实 F 触发组 1 + 真实 E 翻页）；HUD 肥料提示逐字且 300×94 自动换行 3 行（multiline 宽 285/高 60）不截断；Credits 仍 20 条；HUD 根 15 节点/操作行/布局不变。另：两分辨率探针均保存 5 张对应截图（1920 运行写 `docs/images/m5_d033_*`，1280 运行写 `Tests/_tmp/d033_shots/`）。
 **D-031 真实窗口验收（回归；D-033 后已更新并复跑）**：探针 `Tests/_tmp/d031_text_probe`（不入 git；真实窗口加载真实 Level01/HUD/ShopPanel/GuideNPC/SpeechBubble；真实 E/F 与真实鼠标点击）在 1280×720 与 1920×1080：**均 134 checks / 0 failed**；日志仅证书白名单噪声、0 SCRIPT ERROR。覆盖：数据（5 组组名、4/5/3/3/1、16 句逐字、无旧术语、API 越界/副本）；ShopPanel（真实 E 打开、9 项新描述与步枪 `price_text` 逐字、布局不截断、锁定/购买/关闭与步枪核心规则）；阿豆气泡（真实 E/F 翻页与触发、组名/提示）；D-031 文本探针在本轮未改任何 D-031 文案/商店文本，两分辨率复跑通过。
@@ -172,14 +172,16 @@ D-022 的真实窗口输入探针（`Tests/_tmp/d022_input_probe.gd`，不入 gi
 
 ## 9. 构建与导出：`tools/build_exe.ps1`
 
-参数：`-Preset`（`Windows Desktop`）、`-ExeName`（`SowMelons`）、`-Version`（`1.0.0-demo`）、`-Godot`、
+参数：`-Preset`（`Windows Desktop`）、`-ExeName`（`SowMelons`）、`-Version`（`1.0.1-demo`）、`-Godot`、
 `-OutDir`（`build`）、`-DistDir`（`dist`）、`-RebuildIcon`、`-NoImport`、`-NoSmokeTest`、`-NoZip`。
 流程（5 步）：图标（缺失 / 过期时渲染 `icon.svg` → ICO，需 Python + Pillow）→ headless 导入 → headless 导出
 release（`embed_pck=true` 单文件 exe）→ 窗口冒烟测试（实拍一张截图 + 扫日志）→ 打包
-`dist/SowMelons-win64-v<Version>.zip`；**D-034 起**先 staging 到 `build/package`，包含 `SowMelons.exe`、`PLAY.txt`、`README.md`、`RELEASE_NOTES_v<Version>.md`、`Assets/Licenses/CREDITS.md` 与 `GODOT_LICENSE.txt`；任一必需文件缺失即构建失败。同样先校验引擎 `4.8.*`。
+`dist/SowMelons-win64-v<Version>.zip`；**D-034 起**先 staging 到 `build/package`，包含 `SowMelons.exe`、`PLAY.txt`、`README.md`、`RELEASE_NOTES_v<Version>.md`、`Assets/Licenses/CREDITS.md` 与 `GODOT_LICENSE.txt`；**D-036 起**加入根 `LICENSE`（发布包共 7 项）；任一必需文件缺失即构建失败。同样先校验引擎 `4.8.*`。
 `export_presets.cfg`：Windows Desktop / x86_64 / `embed_pck` / D3D12；`application/icon="res://icon.ico"`；**D-034 起 exclude_filter=`build/*,dist/*,logs/*,tools/*,Tests/*,docs/*,_inbox/*`**，防止编辑器缓存与开发文件进入 PCK。
 
 **D-034 发布构建**：`tools/build_exe.ps1` 默认 `-Version 1.0.0-demo`；执行完整导入、导出、窗口冒烟实拍与 zip 打包，zip 解压后独立目录 + 独立 APPDATA 试跑；隔离验证记录与 SHA256 见 HANDOFF/DECISIONS D-034。`GODOT_LICENSE.txt` 为 Godot Engine 许可，不代表项目源码许可。
+
+**D-036 发布构建（v1.0.1-demo）**：默认 `-Version 1.0.1-demo`；zip 含 exe、`PLAY.txt`、`README.md`、`RELEASE_NOTES_v1.0.1-demo.md`、`LICENSE`、`GODOT_LICENSE.txt`、`Assets/Licenses/CREDITS.md`；`export_presets.cfg` 文件/产品版本 `1.0.1.0`。构建产物 exe 108,625,400 bytes、zip 40,347,744 bytes、SHA256 `FFFA38D111A9CB0F592085538C9960CBD3320076FA71F4FB79A47ED226672751`；`check` 与 15/15 测试（10011 断言）通过；隔离解压 + 独立 APPDATA 启动主菜单 1280×720、Level01 1280×720/1920×1080 均通过，日志仅证书白名单噪声。`GODOT_LICENSE.txt` 仍仅代表 Godot Engine 的 MIT 许可；项目源码许可见根 `LICENSE`（D-035/D-036）。
 
 **D-034 定稿**：4 个占位 SFX 为最终音频，Music 留空；占位音效可重新生成：`python tools/gen_placeholder_audio.py` → `Assets/Audio/SFX/{shot,hurt,recycle}.wav`
 （22.05kHz/16bit/单声道；D-003 下 wav 不入 git，该脚本保证干净 clone 可复现）。

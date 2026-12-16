@@ -1059,3 +1059,37 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 - **提交（本地）**：`95c0eb7`（fix(m5)：D-035 源码许可 All rights reserved 与已施肥胡萝卜提示价修复——`LICENSE` / `Plot.gd` / 两个测试文件）· 本条所在 docs 收尾提交（README、HANDOFF、NEXT_SESSION_PROMPT、TECH_SPEC、VS_PLAN、ARCH_LAYERS、ASSET_LIST、本决策）。**未 push、未创建新标签、未创建或修改 Release**。
 - **发布状态**：`v1.0.0-demo` 仍是当前公开 Release，zip 仍是 D-034 的 `05D5E811...`（不含 `LICENSE` 和 D-035 提示修复），不得覆盖其标签/资产。是否将 D-035 作为新版本发布（建议 `v1.0.1-demo`，并 push）需用户明确确认；届时再更新 `build_exe.ps1` 的发布包清单、撰写 `RELEASE_NOTES_v1.0.1-demo.md`、重新构建并验证。
 - **D-036** 待用户给任务；源码许可不再是未决项。正式音乐/音效、NPC 动画、自动保留按钮等仍不纳入本版；后续任何 push/发布/许可变更均需用户明确授权。
+
+## D-036 v1.0.1-demo 补丁发布（用户授权，2026-12-16；下一编号 D-037）
+
+> 关联：D-035（源码许可 All rights reserved + 已施肥胡萝卜提示价修复）/ D-034（`v1.0.0-demo` 发布）。用户明确指示“推送并发布 v1.0.1-demo”：本轮只将 D-035 的两项后续改动作为补丁版本发布，不改玩法、数值、关卡、HUD/UI、美术、音频、Credits，不增删测试文件；保留 `v1.0.0-demo` 的标签、Release 与资产不动。D-001~D-035 的历史决策原文不改。
+
+### 1. 发布范围与打包
+
+- **版本**：tag/Release `v1.0.1-demo`，附件 `SowMelons-win64-v1.0.1-demo.zip`；只发布 GitHub Release（不做 itch.io）。
+- **`tools/build_exe.ps1`**：默认 `-Version` 由 `1.0.0-demo` 改为 `1.0.1-demo`；zip staging 清单加入根 `LICENSE`；文件头注释同步为 7 项发布包内容。未经改动的打包校验仍要求所有必需文件存在。
+- **发布包**：zip 恰好 7 个条目——`SowMelons.exe`、`PLAY.txt`、`README.md`、`RELEASE_NOTES_v1.0.1-demo.md`、`LICENSE`、`GODOT_LICENSE.txt`、`Assets\Licenses\CREDITS.md`；不含 `tools/`、`Tests/`、`docs/`、`build/`、`dist/`、`logs/`、`_inbox/`。
+- **Release Notes**：新增 [RELEASE_NOTES_v1.0.1-demo.md](RELEASE_NOTES_v1.0.1-demo.md)，随 zip 提供并作为 GitHub Release 正文；说明源码许可、提示价修复、相对 `v1.0.0-demo` 的未改项、操作、范围、许可与验证记录。
+- **`export_presets.cfg`**：Windows `application/file_version` 与 `application/product_version` 由 `1.0.0.0` 改为 `1.0.1.0`，使 exe 版本属性与补丁发布一致；不涉及导出资源、玩法或 PCK 内容。
+- **README**：标题、下载入口、zip 名与发布包清单更新为 `v1.0.1-demo`；顶部说明 D-035 两项改动已随补丁发布；更新 M6 状态、D-035 发布状态与新增 D-036 小节；当前验收基线、文档索引与测试行同步。D-034 的 `v1.0.0-demo` 历史记录保留。
+- **测试标记**：`Tests/m5_tutorial_test.gd` 的 `HISTORY_MARKERS` / `HISTORY_MARKER_DOC` 增加 `D-036`（允许带 `D-036` 的现行文档历史行），不改断言行为；测试文件仍 15 个。
+
+### 2. 验证（2026-12-16）
+
+- **静态检查**：`tools/dev.ps1 check` PASS（0 project errors；1 条证书白名单噪声）。
+- **全量测试**：15/15 PASS、**10011** 断言、0 FAIL（m1=16、m2_growth=198、m2_plot=309、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993）；D-036 未改运行时代码，计数保持 D-035 基线。
+- **完整构建**：`tools/build_exe.ps1`（`logs/m6_d036_build3.txt`，gitignored）完成 headless 导入、release 导出、窗口冒烟与 zip；冒烟日志仅证书白名单噪声、0 工程错误。exe 108,625,400 bytes（103.59 MB），文件/产品版本 `1.0.1.0`。
+- **zip**：40,347,744 bytes（38.48 MB），SHA256 `FFFA38D111A9CB0F592085538C9960CBD3320076FA71F4FB79A47ED226672751`；7 个条目（见 §1）。
+- **隔离启动**：zip 解压到 `Tests/_tmp/d036_final`（gitignored），以独立空 APPDATA 启动；主菜单 1280×720、Level01 1280×720 与 1920×1080 均 exit=0 并生成截图；日志中仅 6 次证书白名单噪声，无 `SCRIPT ERROR` / `Parse Error` / `USER ERROR`；已查看三张截图，标题/菜单、出生视角、HUD 与资源显示正常。
+- **历史资产**：`v1.0.0-demo` 的标签与 Release 保持 D-034 状态（标签解引用仍指向 `34e8ff5`；zip 仍 40,344,997 bytes、SHA256 `05D5E811...`），未移动或覆盖。
+
+### 3. Git 与 GitHub Release
+
+- **提交**：`f5affe7`（feat(m6)：D-036 v1.0.1-demo 补丁发布——`LICENSE` 入包、版本信息 1.0.1.0 与发布说明；含 README、Release Notes、打包脚本、导出预设与测试标记）· 本条所在 docs 收尾提交（DECISIONS / HANDOFF / NEXT_SESSION_PROMPT / TECH_SPEC / VS_PLAN / ARCH_LAYERS / ASSET_LIST）。
+- **推送与标签**：推送 `main` 与 `v1.0.1-demo`；标签 `v1.0.1-demo` 指向本轮 docs 收尾提交。未 force push、未改写历史、未移动既有 `v1.0.0-demo` 标签。
+- **Release**：[GitHub Release v1.0.1-demo](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.1-demo)，上传同一 `SowMelons-win64-v1.0.1-demo.zip`；GitHub 返回资产大小 40,347,744 bytes、摘要 `sha256:fffa38d111a9cb0f592085538c9960cbd3320076fa71f4fb79a47ed226672751`，与本地一致。
+- **授权边界**：D-036 的推送与发布授权仅针对 `v1.0.1-demo`；后续新的 push、标签移动或 Release 仍需用户明确授权。
+
+### 4. 后续
+
+- **D-037** 待用户给任务；本轮没有新增未决问题。D-034/D-035 的音频、NPC 动画、喷壶提示等范围决定保持，正式音乐/音效/NPC 动画等仍需用户另行提供素材与任务；不要重开 D-028 的素材导入限制。
