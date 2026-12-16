@@ -10,7 +10,8 @@
     3. headless 导出 release：build/<ExeName>.exe（embed_pck=true，双击即玩）
     4. 冒烟测试：以窗口模式启动导出后的 exe，让 DevTools 在游戏内实拍一张截图，
        并扫描引擎日志确认没有工程错误（需要桌面显示环境；CI 可用 -NoSmokeTest 跳过）
-    5. 打 zip：dist/<ExeName>-win64-v<Version>.zip（内含 exe + PLAY.txt）
+    5. 打 zip：dist/<ExeName>-win64-v<Version>.zip（内含 exe、PLAY.txt、README、
+       RELEASE_NOTES、GODOT_LICENSE 与 Assets/Licenses/CREDITS.md）
 
   注意：导出模板必须与引擎版本匹配，位置由引擎自身决定（自包含版在引擎目录
   editor_data/export_templates/<版本>/）。本机工程内固定 4.8.stable（tools/engine/），
@@ -269,30 +270,57 @@ if (-not $NoZip) {
     New-Item -ItemType Directory -Force -Path $Dist | Out-Null
     $playTxt = Join-Path $Build 'PLAY.txt'
     $lines = @(
-        'Sow Melons, Reap Beans! — 垂直切片（Vertical Slice）',
+        'Sow Melons, Reap Beans! — 垂直切片 v' + $Version,
         '',
         '运行方式：解压后双击 ' + $ExeName + '.exe 即可游玩。',
         '',
         '操作：',
-        '  移动      W A S D',
-        '  冲刺      Shift',
-        '  跳跃      Space',
-        '  交互/拾取 E',
-        '  使用工具  鼠标左键',
-        '  切换种子  Q',
-        '  施肥      F',
-        '  快捷栏    1 2 3 4',
-        '  重开整局  R',
+        '  移动：WASD',
+        '  视角：鼠标',
+        '  冲刺：Shift',
+        '  跳跃：Space',
+        '  交互 / 拾取 / 收获：E',
+        '  使用选中物品：鼠标左键',
+        '  选择物品栏：1-5',
+        '  丢弃选中物品：Q',
+        '  交付选中物品：F（靠近阿豆）',
+        '  暂停 / 关闭面板：ESC',
+        '  重开整局（失败 / 通关后）：R',
+        '  调试信息：F3',
         '',
         '需要 Windows 10/11 64 位 + 支持 Direct3D 12 的显卡驱动（Forward+ 渲染器）。',
         '首次启动如提示 SmartScreen，选择“更多信息 -> 仍要运行”。',
+        '',
+        '完整图文说明、制作名单与许可信息见随包 README.md 和 Assets/Licenses/CREDITS.md。',
         ''
     )
     Set-Content -LiteralPath $playTxt -Value $lines -Encoding UTF8
+
     $zipName = ('{0}-win64-v{1}.zip' -f $ExeName, $Version)
     $zipPath = Join-Path $Dist $zipName
     Remove-Item -LiteralPath $zipPath -ErrorAction SilentlyContinue
-    Compress-Archive -LiteralPath $ExePath, $playTxt -DestinationPath $zipPath -CompressionLevel Optimal
+
+    # 先在 staging 目录按目标层级摆放，避免 Compress-Archive 把嵌套许可文件拍平。
+    $stageDir = Join-Path $Build 'package'
+    if (Test-Path -LiteralPath $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+    $releaseNotesPath = Join-Path $Root ('docs\RELEASE_NOTES_v' + $Version + '.md')
+    $packageFiles = @(
+        @{ Source = $ExePath; Target = ($ExeName + '.exe') },
+        @{ Source = $playTxt; Target = 'PLAY.txt' },
+        @{ Source = (Join-Path $Root 'README.md'); Target = 'README.md' },
+        @{ Source = $releaseNotesPath; Target = ('RELEASE_NOTES_v' + $Version + '.md') },
+        @{ Source = (Join-Path $Root 'GODOT_LICENSE.txt'); Target = 'GODOT_LICENSE.txt' },
+        @{ Source = (Join-Path $Root 'Assets\Licenses\CREDITS.md'); Target = 'Assets\Licenses\CREDITS.md' }
+    )
+    foreach ($entry in $packageFiles) {
+        $source = [string]$entry['Source']
+        if (-not (Test-Path -LiteralPath $source)) { throw ('打包所需文件缺失: ' + $source) }
+        $target = Join-Path $stageDir ([string]$entry['Target'])
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath $source -Destination $target -Force
+    }
+    Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
     $zipInfo = Get-Item -LiteralPath $zipPath
     $zipMB = [math]::Round($zipInfo.Length / 1MB, 2)
     Write-Host ("   {0}  {1} MB" -f $zipInfo.FullName, $zipMB) -ForegroundColor Green

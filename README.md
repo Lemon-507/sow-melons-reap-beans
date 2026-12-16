@@ -1,8 +1,28 @@
-# Sow Melons, Reap Beans! — 垂直切片
+# Sow Melons, Reap Beans! — 垂直切片 v1.0.0-demo
+
+> **下载 / Download**：[GitHub Release v1.0.0-demo](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.0-demo) · Windows x64 · `SowMelons-win64-v1.0.0-demo.zip`（解压后双击 `SowMelons.exe`）
 
 > **作品集 / 求职展示用**的 1 关核心循环垂直切片：货船「瓜豆号」坠毁 → 与 NPC「阿豆」对话 → E 拾取蘑菇 / 用 5 格物品栏装下全部家当 → 在阿豆旁按 F 直接交付换金币 → 自动售货机买草叉/喷壶/种子/武器 → 左键使用选中物品（种植 / 浇水 / 施肥 / 射击）→ E 收获作物入栏 → F 交付换金币 → E 拾取核心 → 解锁南瓜 / 套种 / 强化核心 → 霸主南瓜 → E 拾取霸主核心 → 回阿豆按 F 交付，立即通关结算。
 > **不是完整游戏**：只有 1 关、1 套美术、简单 UI 与音效；目标是展示完整可玩闭环与工程 / 美术管线能力。
 > 标题保留 "Sow Melons, Reap Beans!"（“种瓜得豆”的荒诞感）；内部玩法按 D-019 为「胡萝卜 / 南瓜 / 套种」，D-021 引入 NPC 阿豆，D-023 改为 2D 头顶气泡阶段对话（4 阶段 5 组）、自动售货机种子解锁与通关延后结算，D-025 重构为 5 格实体物品栏（无背包；自动售货机 9 项；选中物品左键使用；E 拾取/收获物品化；Q 丢弃 + ItemPickup；F 在阿豆旁直接交付；HUD 5 格 + 左下 ItemInfo + 新操作行；3D 图标），**D-026 新增第 15 个物品「霸主核心」（击败霸主→E 拾取→阿豆旁 F 交付→直接结算）、全非工具物品第一人称手持模型，并以四件新素材替换蘑菇/基础核心/强化核心外观、接入霸主核心模型；D-027 将 Vending Machine 美术资源接入自动售货机（ShopTerminal）世界外观并登记 CC-BY 署名；D-028 由用户亲手定稿 Level01 最终布局（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、售货机背靠飞船正面朝 -Z）并永久取消环境套件/HDRI；D-029 接入游戏外壳（MainMenu 主场景、ESC PauseMenu、设置/操作说明/制作名单、Master/Music/SFX 音频总线与 GameSettings 设置）并关闭 M4 缩减范围（光照/雾/后处理跳过）**；**D-030 中度重做 Boss 招式（一阶段冲撞↔地刺、二阶段固定循环 地刺→孢子弹幕→震地、震地 3.0s 高台安全 + 屏幕中间字幕、强化萝卜怪 ×2、孢子弹幕 7.5 m/s + 扇形前摇、Antler 地刺美术 CC-BY 3.0、HUD BossWarning、Credits 19 条）**；**D-031 更新自动售货机 9 项商品描述与步枪价格展示文本、阿豆 5 组台词扩为 16 句（4/5/3/3/1），价格/购买/解锁/机制不变**；**D-032 作物成长硬暂停（GROWING 阶段需水达标且无虫害才推进，发芽/成熟/预警/怪物时间线不变；不再有缺水 ×1.5；标签 缺水暂停/虫害暂停/缺水+虫害暂停/成长中）+ 害虫 Ladybug 新视觉（`PestVisual` 运行时加载 CC-BY 3.0 模型、AABB 0.30m 三轴居中、旧红球 fallback；Credits 20 条；D-028 新美术永久取消的单项例外）**；**D-033 修正草叉/手枪商店描述与普通地块水/肥成功文本，肥料改为每株 1 次、不再加 care/品质、最终收获售价或变异核心价值 +30（care 仍 80），核心改为落在怪物/Boss 死亡位置 xz 的地面 +0.35（霸主核心仍 value=-1，不 +30）**。
+
+## 画面
+
+![M6 gameplay preview](docs/images/m6_gameplay.gif)
+
+| | |
+|---|---|
+| ![主菜单](docs/images/m5_d029_main_menu.png) | ![阿豆阶段对话](docs/images/m5_d031_dialogue_g0.png) |
+| ![浇灌、施肥与成熟南瓜](docs/images/m5_d033_fertilize_pumpkin_112.png) | ![自动售货机](docs/images/m5_d033_shop_texts.png) |
+| ![霸主南瓜震地预警](docs/images/m5_d030_quake_warning.png) | ![游戏内制作名单（20 条）](docs/images/m5_d032_credits_ladybug.png) |
+
+## 下载与运行
+
+- 从 [v1.0.0-demo Release](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.0-demo) 下载 `SowMelons-win64-v1.0.0-demo.zip`，解压后双击 `SowMelons.exe`。
+- 运行环境：Windows 10/11 64 位、支持 Direct3D 12 的显卡驱动（Godot Forward+ 渲染器）。
+- 发布包随附 `PLAY.txt`、`README.md`、`Assets/Licenses/CREDITS.md`、`GODOT_LICENSE.txt` 与 `RELEASE_NOTES_v1.0.0-demo.md`。
+- 操作：WASD 移动 · 鼠标视角 · Shift 冲刺 · Space 跳跃 · E 交互/拾取/收获 · 鼠标左键使用选中物品 · 1–5 选择物品栏 · Q 丢弃 · F 在阿豆旁交付 · ESC 暂停/关闭面板 · R 重开整局（失败/通关后）· F3 调试信息。
+- 本版范围：单关垂直切片；使用 4 个占位 SFX（无音乐）；无 NPC 动画；不提示购买喷壶；无局内存档；源码许可仍待确定。
 
 ## 当前状态
 
@@ -11,11 +31,14 @@
 | M0 基建 | 固定 Godot 4.8 引擎、`dev.ps1` / `build_exe.ps1`、git 基线 | ✅ 完成（commit `ba2b198`，`check` PASS，0 project errors） |
 | M1 玩法移植 | 旧仓 v0.5.0 逻辑 / 灰盒几何 / 资源 / 10 个测试移植 | ✅ 完成（commit `4790c96`：10/10 测试 PASS / 178 断言 / 0 FAIL，`check` PASS；历史） |
 | M2 美术管线 Spike | 四件套资产管线 + 逻辑/视觉/碰撞三层拆分（D-008） | ✅ 完成（四件套 4/4 + 音效接入；风格已冻结路线 B；试玩修复） |
-| M3 资产量产 | 武器 / 作物 / 怪物 / BOSS / 已接入 Prop + 玩法改版 | 🚧 进行中：武器链（草叉→手枪→步枪）、BOSS、普通南瓜、医疗包/肥料、**D-026 蘑菇/基础核心/强化核心/霸主核心四件新素材**已接入；D-015 改版、D-017 武器调参、D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向修正、D-021 阿豆、D-023 气泡阶段对话 / 自动售货机解锁 / 通关延后结算、D-024 HUD 优化（旧口径已被 D-025 取代）、D-025 5 格实体物品栏重构（2026-12-15）、**D-026 霸主核心通关流程与全物品手持（2026-12-15）**、**D-027 自动售货机 Vending Machine 外观接入（2026-12-15）**已完成；**环境套件与 HDRI 永久取消（D-028）** |
+| M3 资产量产 | 武器 / 作物 / 怪物 / BOSS / 已接入 Prop + 玩法改版 | ✅ 已收口（D-034）：武器链（草叉→手枪→步枪）、BOSS、普通南瓜、医疗包/肥料、**D-026 蘑菇/基础核心/强化核心/霸主核心四件新素材**已接入；D-015 改版、D-017 武器调参、D-018 蘑菇、D-019 南瓜/套种/强化核心、D-020 朝向修正、D-021 阿豆、D-023 气泡阶段对话 / 自动售货机解锁 / 通关延后结算、D-024 HUD 优化（旧口径已被 D-025 取代）、D-025 5 格实体物品栏重构（2026-12-15）、**D-026 霸主核心通关流程与全物品手持（2026-12-15）**、**D-027 自动售货机 Vending Machine 外观接入（2026-12-15）**已完成；**环境套件与 HDRI 永久取消（D-028）** |
 | M4 Art Pass | 布局定稿（用户亲手设计，D-009 / D-028）；光照 / 雾 / 后处理（跳过） | ✅ **按缩减范围关闭（D-029）**：D-028 布局定稿保留；**光照/雾/后处理跳过（不做）**；**环境套件/HDRI 永久取消，不导入新美术素材**；只用现有灰盒物块与已接入 Prop |
-| M5 打磨 / M6 包装 | 游戏外壳（D-029）+ Boss 招式中度重做（D-030）+ 商店文本与阿豆台词更新（D-031）+ 成长硬暂停与 Ladybug 害虫视觉（D-032）+ 商店/水肥文本与肥料一次性 +30（D-033）+ 动画 / VFX / 音频 / UI 打磨；构建 zip / README / 录屏 / Release | 🚧 进行中：D-021 阿豆、D-023 气泡/解锁/通关、D-024 基础操作行（Q5 关闭）、D-025 5 格物品栏与 F 直接交付、D-026 霸主核心通关与 15 项全物品手持、D-027 自动售货机外观、D-028 最终布局、**D-029 游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单/音频总线）**、**D-030 Boss 招式中度重做（一阶段拍地→地刺、二阶段固定循环 + 震地、强化萝卜怪 ×2、孢子 7.5 m/s、Antler 地刺美术、HUD 震地字幕）**、**D-031 自动售货机 9 项新描述与步枪价格展示文本、阿豆 5 组 16 句台词（4/5/3/3/1）**、**D-032 缺水/害虫未清除时成长暂停 + Ladybug 害虫视觉 + Credits 20**、**D-033 商店草叉/手枪描述、普通地块水肥成功文本、肥料一次性 +30、核心死亡位置落点**已完成；正式音乐/音效素材、NPC 动画、自动保留按钮、其余 M5 打磨与 M6 未开始 |
+| M5 体验打磨 | 游戏外壳（D-029）+ Boss 招式中度重做（D-030）+ 商店文本与阿豆台词（D-031）+ 成长硬暂停与 Ladybug（D-032）+ 商店/水肥文本与肥料一次性 +30（D-033） | ✅ 按 D-034 缩减范围完成：4 个占位 SFX（无音乐）定稿；不补喷壶购买提示；跳过 NPC 动画；其它 M5 打磨不纳入本版 |
+| M6 作品集包装 | 构建 zip、README、GIF / 截图、Release | ✅ v1.0.0-demo：本机打包、GitHub Release、README/GIF/展示截图（D-034） |
 
-**当前验收基线（D-033 后）**：`check` PASS（0 project errors，1 条证书噪声）；**15/15 测试 PASS、断言总数 10005、0 FAIL**（分项：m1=16、m2_growth=198、m2_plot=303、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993；D-032 的 9881、D-031 的 9537、D-030 的 9499 及更早断言总数仅历史）；**D-033 真实窗口探针** `Tests/_tmp/d033_probe`（不入 git；真实窗口 + 真实 Level01/HUD/Plot01–04/BossPlot/ShopPanel/GuideNPC/SpeechBubble/CreditsPanel + 真实选中种子/喷壶/肥料、真实左键种植/浇水/施肥、真实 E/F、真实鼠标点商店按钮）：**1280×720：156 checks / 0 failed；1920×1080：156 checks / 0 failed**；覆盖 S01/S06 新描述可见且不截断、9 项布局/锁定/购买/步枪规则、`浇水成功！`/`水量已够（1/1）`、`施肥成功！`/`肥 1/1`/`施肥已达上限（1/1）` 不消耗、成熟南瓜 `品质 80，价值 112 金`、直接收获 45/75/82/112、普通怪死亡位置核心 166、混种体核心 438、Boss 仪式文案不变、二阶段召唤精英无掉落、Boss 空中死亡霸主核心落在死亡 xz 地面 0.35 且 value/ammo=-1、真实 E 拾取、阿豆组 1 第 3 句新文本、HUD 肥料提示、Credits 20 条、HUD 布局/节点数不变；日志仅证书白名单噪声、0 SCRIPT ERROR。**回归探针（更新后重跑）**：D-031 `d031_text_probe` 各 134 checks / 0 failed；D-032 `d032_growth_probe` 各 118 checks / 0 failed；D-030 `d030_boss_probe` 各 242 checks / 0 failed；D-029 89 / D-028 146 / D-027 29 / D-026 121 为历史基线。**D-033 验收截图 5 张 `m5_d033_*`**（`m5_d033_shop_texts.png`、`m5_d033_water_success.png`、`m5_d033_fertilize_pumpkin_112.png`、`m5_d033_core_death_drop.png`、`m5_d033_boss_core_death.png`，已落盘 `docs/images/`）；**D-032 的 5 张 `m5_d032_*`、D-031 的 7 张 `m5_d031_*`、D-030 的 5 张 `m5_d030_*`、D-029 的 5 张 `m5_d029_*` 与更早截图保留为历史、不重拍**；用户实机确认新数值/落点待确认。
+**当前验收基线（D-034 后）**：`check` PASS（0 project errors，1 条证书噪声）；**15/15 测试 PASS、断言总数 10005、0 FAIL**（分项：m1=16、m2_growth=198、m2_plot=303、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=993；D-032 的 9881、D-031 的 9537、D-030 的 9499 及更早断言总数仅历史）；**D-033 真实窗口探针** `Tests/_tmp/d033_probe`（不入 git；真实窗口 + 真实 Level01/HUD/Plot01–04/BossPlot/ShopPanel/GuideNPC/SpeechBubble/CreditsPanel + 真实选中种子/喷壶/肥料、真实左键种植/浇水/施肥、真实 E/F、真实鼠标点商店按钮）：**1280×720：156 checks / 0 failed；1920×1080：156 checks / 0 failed**；覆盖 S01/S06 新描述可见且不截断、9 项布局/锁定/购买/步枪规则、`浇水成功！`/`水量已够（1/1）`、`施肥成功！`/`肥 1/1`/`施肥已达上限（1/1）` 不消耗、成熟南瓜 `品质 80，价值 112 金`、直接收获 45/75/82/112、普通怪死亡位置核心 166、混种体核心 438、Boss 仪式文案不变、二阶段召唤精英无掉落、Boss 空中死亡霸主核心落在死亡 xz 地面 0.35 且 value/ammo=-1、真实 E 拾取、阿豆组 1 第 3 句新文本、HUD 肥料提示、Credits 20 条、HUD 布局/节点数不变；日志仅证书白名单噪声、0 SCRIPT ERROR。**回归探针（更新后重跑）**：D-031 `d031_text_probe` 各 134 checks / 0 failed；D-032 `d032_growth_probe` 各 118 checks / 0 failed；D-030 `d030_boss_probe` 各 242 checks / 0 failed；D-029 89 / D-028 146 / D-027 29 / D-026 121 为历史基线。**D-033 验收截图 5 张 `m5_d033_*`**（`m5_d033_shop_texts.png`、`m5_d033_water_success.png`、`m5_d033_fertilize_pumpkin_112.png`、`m5_d033_core_death_drop.png`、`m5_d033_boss_core_death.png`，已落盘 `docs/images/`）；**D-032 的 5 张 `m5_d032_*`、D-031 的 7 张 `m5_d031_*`、D-030 的 5 张 `m5_d030_*`、D-029 的 5 张 `m5_d029_*` 与更早截图保留为历史、不重拍**；用户已确认 D-033 实机通过（D-034）。
+
+**D-034 M6 打包与发布**：`check` PASS；15/15 测试 PASS、10005 断言；`tools/build_exe.ps1` 完成 headless 导入/导出、窗口冒烟实拍与 zip 打包；`dist/SowMelons-win64-v1.0.0-demo.zip` 已上传 GitHub Release 并完成隔离目录解压、独立 APPDATA、1280×720/1920×1080 启动验证。发布包内容、校验与截图见上方「下载与运行」；不改 D-033 玩法/数值/范围；源码许可仍待定。
 
 ## D-025 5 格实体物品栏重构（2026-12-15，用户拍板）
 
@@ -159,6 +182,14 @@
 - **验收截图（5 张，1920×1080，新拍；旧图不重拍）**：`m5_d033_shop_texts.png`（自动售货机草叉/手枪新描述）、`m5_d033_water_success.png`（普通地块 `浇水成功！`）、`m5_d033_fertilize_pumpkin_112.png`（`施肥成功！` + `肥 1/1` + 成熟南瓜 `品质 80，价值 112 金`）、`m5_d033_core_death_drop.png`（基础核心 166 位于死亡位置）、`m5_d033_boss_core_death.png`（霸主核心位于 Boss 死亡位置而非旧玩家侧/BossPlot 落点）。
 - **提交（本地，默认不推送）**：`c8887aa`（feat(m5)：商店文本/水肥成功提示/肥料一次性 +30/核心死亡位置落点）· `ed4652a`（test(m5)：文本/肥料/掉落位置断言适配并重算全量断言）· docs 收尾（本文件所在提交，含 D-033 决策/交接/文档与 5 张 `m5_d033_*` 截图）；未提交临时探针/日志/二进制；未 push/force。下一步编号 **D-034**。
 
+## D-034 M5 缩减范围收口 + M6 作品集打包/发布（2026-12-16，用户拍板）
+
+- **用户确认**：占位音频（4 个占位 SFX、无音乐）为最终版本；不补喷壶购买提示；跳过 NPC 动画；D-033 实机确认通过；进入 M6，版本/标签 `v1.0.0-demo`，zip 名 `SowMelons-win64-v1.0.0-demo.zip`，只做 GitHub Release，不做 itch.io。源码许可仍按 README 待定，不擅自添加项目源码许可。
+- **发布**：`v1.0.0-demo` 的 Windows x64 zip 上传至 [GitHub Release v1.0.0-demo](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.0-demo)；仓库同时推送本地 `main` 与标签。
+- **M6 打包**：`tools/build_exe.ps1` 将 `PLAY.txt` 更新为当前 12 项操作；zip 含 `SowMelons.exe`、`PLAY.txt`、`README.md`、`RELEASE_NOTES_v1.0.0-demo.md`、`Assets/Licenses/CREDITS.md` 与 `GODOT_LICENSE.txt`（Godot Engine 4.8 MIT 引擎许可）。导出预设排除 `build/*,dist/*,logs/*,tools/*,Tests/*,docs/*,_inbox/*`，避免把编辑器缓存、工具与开发文件打进 PCK。
+- **展示素材**：`docs/images/m6_gameplay.gif` 为真实 MainMenu / Level01 引擎画面（960×540、约 34 秒、循环）；录制由不入 git 的临时探针驱动，部分段落使用调试快进与直接状态设置，不是连续手打通关录像。README 顶部增加 GIF、4–6 张展示截图与下载/操作入口。
+- **范围不变**：D-001~D-033 的玩法、数值、关卡、HUD、美术、Credits、测试文件数（15 个）保持；M6 仅做打包、展示素材、发布与文档收口。
+
 ## 阿豆气泡、解锁与通关（D-023 现行有效部分）
 
 - **2D 头顶气泡**：`SpeechBubble`（CanvasLayer layer 9，低于 HUD 10）跟随阿豆头顶 `BubbleAnchor`（约 2.3m）投影到屏幕；内容只有三行：名字标「阿豆」+ 正文 + 提示 `按 E 继续 ▸`（D-026：组 4 在交付结算前仍显示「继续」；已交付并打开过结算后才显示 `按 E 结算 ▸`）；无标题/页码/菜单/按钮/页脚，不可点击；深色面板 + 橙金描边、宽 600、正文 19px、自动换行；不暂停、不改鼠标、不遮挡 HUD 交互提示（`BOTTOM_RESERVED=184`）。
@@ -261,7 +292,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 
 失败先看 `logs/` 下的 `*.log` 与 `*.stdout.txt`；完整测试矩阵、D-032 截图清单与 DevTools 参数见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md) §8/§10（D-031/D-030/D-029/D-028 截图见同节历史标注）。
 截图提示：正常 `--shot` 默认自动旁路 MainMenu 直接进 Level01（旧 D-026/D-028 命令继续可用）；要拍真实主菜单用 `-KeepMenu`；要拍暂停菜单/子面板用 `-OpenMenu pause|settings|controls|credits`。拍阿豆气泡需让阿豆入镜（出生默认视角在画面左侧外，加 `-Yaw 58` 面向阿豆）；`-Tutorial` 只保证逻辑自动首显，不面向阿豆时截图仍看不到气泡；`-GuideGroup` 只在截图流程（带 `-shot`）应用；D-026 起组 4 交付前 E 只轮播最后一句，`-InteractCount` 不再能结算；拍通关结算用 `-GrantItems "boss_core" -GuideGroup 4 -DeliverItem`（真流程可参考 `Tests/_tmp/d029_menu_probe` / `Tests/_tmp/d028_layout_probe`）。D-031 组 0 共 4 句、组 1 共 5 句：`-Tutorial -InteractCount 3` 拍组 0 第 4 句，`-GuideGroup 1 -InteractCount 2/4` 拍组 1 第 2/4 句。D-028 总览截图使用临时探针 `Tests/_tmp/d028_overview_probe`（隐藏 HUD/SpeechBubble 并使用 Level01 内置 OverviewCamera；不入 git）；其余临时探针/位姿见 TECH_SPEC §10。**D-032 的 5 张截图由真实窗口探针 `Tests/_tmp/d032_growth_probe` 拍摄（命令见 TECH_SPEC §10；`--grow-plots` 现在只推进时间，不会自动浇水/清虫，未浇水作物会停在 GROWING）**。
-15 个测试：`m1_movement` / `m2_growth` / `m2_plot` / `m3_combat` / `m3_economy` / `m3_coplant` / `m3_loop` / `m4_ritual` / `m4_boss` / `m4_result` / `m5_run_flow` / `m5_tutorial` / `m5_inventory` / `m5_hud` / `arch_layers`（D-032 适配，文件数不变）。
+15 个测试：`m1_movement` / `m2_growth` / `m2_plot` / `m3_combat` / `m3_economy` / `m3_coplant` / `m3_loop` / `m4_ritual` / `m4_boss` / `m4_result` / `m5_run_flow` / `m5_tutorial` / `m5_inventory` / `m5_hud` / `arch_layers`（D-033 适配，文件数不变）。
 
 ## 技术亮点
 
@@ -274,7 +305,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 - **D-032 真实窗口探针**：`Tests/_tmp/d032_growth_probe`（不入 git；真实窗口 + 真实 Level01/HUD/Plot01–04/Pest/PauseMenu/CreditsPanel；真实按键选种子/喷壶/肥料、真实左键种植/浇水/套种/施肥、真实 E；真实 ESC 与鼠标点制作名单）在 1280×720 / 1920×1080 各 **118 checks / 0 failed**：缺水/虫害/双条件三种暂停标签与冻结（≥2s）、发芽照常、浇水后 5.0s 成熟、清完害虫从冻结进度成熟、真实 E 不收获/不消耗、暂停中套种/施肥正常、浇水冷却照常走、HUD Prompt 与 CropInfo 同步显示（混种最长文案 1280×720 不截断/不溢出/不重叠）、Ladybug 模型/缺失回退/重建、Credits 20 条滚动到第 20 条；perf 1280×720 avg_fps 298.9 / Engine fps 116 / draw_calls 115 / primitives 6250；1920×1080 avg_fps 300.2 / Engine fps 102 / draw_calls 115 / primitives 6250；日志仅证书白名单噪声、0 SCRIPT ERROR。
 - **D-028 真实窗口探针（历史标注；D-029 后总断言 8993）**：`Tests/_tmp/d028_layout_probe`（不入 git）在真实 1280×720 / 1920×1080 窗口验证 **各 146 checks / 0 failed**：九处最终坐标/CoverA–F 缺失/CoverG/BossPlot plot_id 源断言、开局蘑菇 3 朵不卡障碍、ShopTerminal 新位置模型/实际 180°/AABB/碰撞、新位置真实 E 打开 9 项面板/ESC、阿豆组 0 气泡、Boss 全程、旧功能回归、性能/5 图标 5 SubViewport `UPDATE_ONCE`；perf avg_fps 300.0 / Engine fps 102–136 / draw_calls 113–115 / primitives 5034 / 活动粒子 0；日志仅证书白名单噪声、0 SCRIPT ERROR。
 - **D-026 / D-027 真实窗口探针（历史标注）**：`Tests/_tmp/d026_window_probe` 各 121 checks / 0 failed；`Tests/_tmp/d027_shop_probe` 各 29 checks / 0 failed（D-027 当时样例；其旧位置/朝向由 D-028 取代）。
-- **Headless 测试矩阵**：15 个测试全部 CLI 运行、退出码即 CI 信号；`check` + 全量测试当前 **15/15 PASS、断言 9881、0 FAIL**（分项见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md) §8；m2_growth 185、m2_plot 272、m3_combat 148、m3_coplant 507、m3_loop 226、m4_boss 315、m5_run_flow 223、m5_tutorial 1856、m5_inventory 1964、m5_hud 2521、arch_layers 930）；4.8 环境噪声白名单化，其余任何 ERROR 一律 FAIL；`m5_tutorial_test` 逐行扫描 9 份现行文档与生产脚本，旧称只允许出现在带 `D-025`/`D-026`/`D-027`/`D-028`/`D-029`/`D-030`/`D-031`/`D-032`/`历史标注` 的行。
+- **Headless 测试矩阵**：15 个测试全部 CLI 运行、退出码即 CI 信号；`check` + 全量测试当前 **15/15 PASS、断言 10005、0 FAIL**（分项见 [docs/TECH_SPEC.md](docs/TECH_SPEC.md) §8；m2_growth 198、m2_plot 303、m3_combat 148、m3_coplant 510、m3_loop 226、m4_boss 324、m5_run_flow 223、m5_tutorial 1859、m5_inventory 1962、m5_hud 2521、arch_layers 993）；4.8 环境噪声白名单化，其余任何 ERROR 一律 FAIL；`m5_tutorial_test` 逐行扫描 9 份现行文档与生产脚本，旧称只允许出现在带 `D-025`/`D-026`/`D-027`/`D-028`/`D-029`/`D-030`/`D-031`/`D-032`/`D-033`/`D-034`/`历史标注` 的行。
 - **三层拆分（D-008）**：逻辑根 / Visual 子场景（无碰撞）/ 碰撞与锚点；逻辑只发信号，`VisualController` 驱动视觉音频；`arch_layers_test` 守卫结构、朝向、GuideNPC/BossPlot/CorePickup/ItemPickup/Mushroom/ShopTerminal 新契约、ViewModel 15 配置实切、HUD/ItemIcon3D 15 配置与 `SpeechBubble` 非实体纯展示 UI（当前 930 断言，含 D-029 菜单/设置/音频/启动契约、D-030 Boss 招式/地刺 Antler/HUD BossWarning/许可契约与 D-032 成长硬暂停/PestVisual Ladybug/fallback/Credits 20 契约）；模型运行时常量 `load` + 存在性检查 + 占位回退（干净 clone 无 Assets 也能启动）。
 - **CLI-only 工作流**：不依赖 GUI 编辑器；`--log-file` + `cmd /c` 文件重定向 + `APPDATA` 重定向到 `.engine_data/`；headless 与 `--shot` 默认不自动显示气泡，`--tutorial` 强制，`--guide-group=<0..4>` 置阶段/解锁标记供截图；D-025 新增 `--grant-items`/`--select-slot`/`--drop-item`/`--deliver-item`（均仅带 `--shot` 生效）；D-026 起 `--grant-items` 支持 15 个 item_id（含 `boss_core`）；**D-029：`--shot` 默认自动从 MainMenu 旁路到 Level01，`--keep-menu` 保留主菜单，`--open-menu=pause|settings|controls|credits` 第 8 帧打开 PauseMenu/子面板**；**D-030：`--boss-telegraph` 仅支持 `charge|spikes|spores|quake`（slam 删除），`--boss-phase2` 走新转阶段（SHIFT/强化萝卜怪/新 toast）**；D-026 `--guide-group=4` 只置标记、不生成核心、不自动结算，`--deliver-item` 选中 `boss_core` 时走新 F 交付结算，`--result` 仍可调试直开。**D-032：`--grow-plots` 只推进时间，不自动浇水/清虫；未浇水作物会停在 GROWING（需真实照料或测试显式布置）**。
 - **可追溯的素材与许可**：二进制素材**不进 git**（D-003），仓库只含代码 / 场景 / 数据 / 文档；第三方素材逐文件登记于 [CREDITS.md](Assets/Licenses/CREDITS.md)（只收 CC0 / 明确 CC-BY；D-025 新增医疗包/肥料两件 CC0，D-026 新增蘑菇/基础核心/强化核心/霸主核心四件，其中三件 CC-BY 必须署名、Gem Green CC0 礼节署名，D-027 接入 Vending Machine（J-Toastie，CC-BY 3.0）并登记必须署名；**D-029 起游戏内制作名单页面显示 CREDITS.md 全部必须展示署名；D-030 接入 Antler（Poly by Google，CC-BY 3.0，仅地刺视觉）使署名增至 19 条；D-032 接入 Ladybug（Poly by Google，CC-BY 3.0，仅害虫世界视觉；D-028 新美术永久取消的单项例外）使当前制作名单 20 条；旧 18/19 条计数仅历史**）。
@@ -288,19 +319,19 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 - 【历史标注｜D-027 已取代】D-025 Q13 与 D-026 的“Vending Machine 不接入、不写 CREDITS、原包留 `_inbox`”仅代表当时状态；D-027 已把 VendingMachine.glb 接入 `ShopTerminal` 并登记 CREDITS/署名（自动售货机 9 项/价格/解锁/碰撞/布局不变）。
 - 【历史标注｜D-028 已取代】D-027 的 Level01 位置 `(2,0,12)`、`MODEL_YAW_DEGREES=-63.4`（朝出生点）及两张 `m3_d027_*` 截图所依据位置，均由 D-028 最终布局取代（ShopTerminal `(-5.269635,0,10.200746)`、`MODEL_YAW_DEGREES=180`、背靠飞船正面 -Z）；D-025/D-026/D-027 时代锁定的旧坐标断言由 D-028 基线取代；环境套件/HDRI 与新美术导入计划永久取消（D-028）。
 - 【历史标注｜D-029 已取代/更新】此前现行文档中的 
-- 【历史标注｜D-025 已取代】D-024 的 6 张验收截图（`m3_d024_hud_initial.png`、`m3_d024_hud_tools.png`、`m3_d024_hud_seeds.png`、`m3_d024_hud_seed_carrot.png`、`m3_d024_hud_1280.png`、`m3_d024_hud_bossbar.png`）与 D-023 的 9 张截图（`m3_d023_bubble_g0.png`、`m3_d023_bubble_g1.png`、`m3_d023_bubble_g2.png`、`m3_d023_bubble_g3.png`、`m3_d023_bubble_g4_settle.png`、`m3_d023_result.png`、`m3_d023_shop_locked.png`、`m3_d023_shop_pumpkin_unlocked.png`、`m3_d023_shop_boss_unlocked.png`）、D-021/D-022 截图保留在 `docs/images/` 作为历史；D-025 的 9 张 `m3_d025_*`、D-026 的 7 张 `m3_d026_*`、D-027 的 2 张 `m3_d027_*`、D-028 的 4 张 `m4_d028_*` 也保留为历史；**当前交付截图为 D-032 的 5 张 `m5_d032_*`**（`m5_d032_water_paused.png`、`m5_d032_pest_paused.png`、`m5_d032_both_paused_1280.png`、`m5_d032_resumed_mature.png`、`m5_d032_credits_ladybug.png`）；**D-031 的 7 张 `m5_d031_*`**（`m5_d031_shop_texts.png`、`m5_d031_shop_texts_1280.png`、`m5_d031_dialogue_g0.png`、`m5_d031_dialogue_g1_water.png`、`m5_d031_dialogue_g1_pests.png`、`m5_d031_dialogue_g2.png`、`m5_d031_dialogue_g3.png`）、D-030 的 5 张 `m5_d030_*`、D-029 的 5 张 `m5_d029_*` 及更早截图保留为历史。
+- 【历史标注｜D-025 已取代】D-024 的 6 张验收截图（`m3_d024_hud_initial.png`、`m3_d024_hud_tools.png`、`m3_d024_hud_seeds.png`、`m3_d024_hud_seed_carrot.png`、`m3_d024_hud_1280.png`、`m3_d024_hud_bossbar.png`）与 D-023 的 9 张截图（`m3_d023_bubble_g0.png`、`m3_d023_bubble_g1.png`、`m3_d023_bubble_g2.png`、`m3_d023_bubble_g3.png`、`m3_d023_bubble_g4_settle.png`、`m3_d023_result.png`、`m3_d023_shop_locked.png`、`m3_d023_shop_pumpkin_unlocked.png`、`m3_d023_shop_boss_unlocked.png`）、D-021/D-022 截图保留在 `docs/images/` 作为历史；D-025 的 9 张 `m3_d025_*`、D-026 的 7 张 `m3_d026_*`、D-027 的 2 张 `m3_d027_*`、D-028 的 4 张 `m4_d028_*` 也保留为历史；**历史验收截图：D-032 的 5 张 `m5_d032_*`**（`m5_d032_water_paused.png`、`m5_d032_pest_paused.png`、`m5_d032_both_paused_1280.png`、`m5_d032_resumed_mature.png`、`m5_d032_credits_ladybug.png`）；**D-031 的 7 张 `m5_d031_*`**（`m5_d031_shop_texts.png`、`m5_d031_shop_texts_1280.png`、`m5_d031_dialogue_g0.png`、`m5_d031_dialogue_g1_water.png`、`m5_d031_dialogue_g1_pests.png`、`m5_d031_dialogue_g2.png`、`m5_d031_dialogue_g3.png`）、D-030 的 5 张 `m5_d030_*`、D-029 的 5 张 `m5_d029_*` 及更早截图保留为历史。
 - D-015（武器链 草叉→手枪→步枪，删霰弹枪/肉瓜/瓜怪，蘑菇经济）、D-017（武器数值）、D-018（蘑菇刷新避障 + E 交互）、D-019（胡萝卜/南瓜/套种/强化萝卜怪/强化核心/品质公式；数值不变）、D-020（模型朝向）、D-021（阿豆/坠毁飞船/接管交付）与 D-023（气泡/解锁/延后结算）的其余规则仍有效，详见 [docs/DECISIONS.md](docs/DECISIONS.md) 与 [docs/HANDOFF.md](docs/HANDOFF.md)。
 
 ## 文档与目录
 
 | 路径 | 内容 |
 |---|---|
-| `docs/VS_PLAN.md` | 定位与红线、里程碑验收、M1 移植映射表、D-025~D-032 验收摘要、风险对策 |
-| `docs/TECH_SPEC.md` | 引擎 / 目录 / 编码 / CLI 契约 / 测试矩阵 / 白名单 / DevTools 参数 / D-032/D-031/D-030 截图清单 / 构建 |
-| `docs/DECISIONS.md` | 关键决策 D-001 ~ D-032（D-025 = 5 格实体物品栏重构；D-026 = 新素材/全物品手持/霸主核心通关；D-027 = 自动售货机 Vending Machine 外观；D-028 = Level01 最终布局/售货机朝向 180°/永久取消环境套件；**D-029 = 游戏外壳 MainMenu/PauseMenu/设置/操作说明/制作名单 + 音频总线；M4 缩减关闭**；**D-030 = Boss 招式中度重做（一阶段拍地→地刺、二阶段固定循环+震地、强化萝卜怪 ×2、孢子提速、Antler 地刺美术、HUD 字幕、Credits 19 条）**；**D-031 = 自动售货机 9 项新描述 + 步枪价格展示文本；阿豆 5 组 16 句台词（4/5/3/3/1）**；**D-032 = 成长硬暂停（缺水/害虫未清 → GROWING 冻结；删除 ×1.5）+ 害虫 Ladybug 视觉（PestVisual/AABB 0.30m/旧红球 fallback）+ Credits 20（第 20 Ladybug；D-028 单项例外）**；D-019 植物；D-020 朝向；D-021 阿豆；D-023 气泡/解锁；D-024 HUD 优化） |
-| `docs/ASSET_LIST.md` | 素材到货状态 / 来源 / 许可 / 下载清单（D-026 新增蘑菇/Gem/GemGreen/Jewel；D-027 接入 Vending Machine；D-028 环境套件/HDRI 永久取消；**D-029 无新素材；D-030 接入 Antler（仅地刺视觉，CC-BY 3.0，424 tris → 1.2m）；D-032 接入 Ladybug（害虫世界视觉，CC-BY 3.0，760 tris，AABB 0.30m，旧红球 fallback，D-028 单项例外）并登记 Credits 第 20 条；正式音频/音乐仍待后续**） |
-| `docs/HANDOFF.md` | 现状快照（2026-12-15，D-032 后；给下一位执行 AI 的交接） |
-| `docs/NEXT_SESSION_PROMPT.md` | 可直接粘贴给新会话的完整启动上下文（D-032 后） |
+| `docs/VS_PLAN.md` | 定位与红线、里程碑验收、M1 移植映射表、D-025~D-034 验收摘要、M6 发布与风险对策 |
+| `docs/TECH_SPEC.md` | 引擎 / 目录 / 编码 / CLI 契约 / 测试矩阵 / 白名单 / DevTools 参数 / 截图清单 / 构建与 M6 发布包 |
+| `docs/DECISIONS.md` | 关键决策 D-001 ~ D-034（D-019 植物/数值；D-025 物品栏与交互；D-026 霸主核心；D-027 自动售货机；D-028 最终布局/环境套件与 HDRI 永久取消；D-029 游戏外壳/音频总线；D-030 Boss 招式重做/Antler；D-031 商店文本与阿豆台词；D-032 成长硬暂停/Ladybug/Credits 20；D-033 肥料与商店/核心落点；**D-034 M5 缩减范围收口 + M6 作品集打包/发布**） |
+| `docs/ASSET_LIST.md` | 素材到货状态 / 来源 / 许可 / 下载清单（D-026 新增蘑菇/Gem/GemGreen/Jewel；D-027 接入 Vending Machine；D-028 环境套件/HDRI 永久取消；D-030 接入 Antler；D-032 接入 Ladybug 并登记 Credits 第 20 条；D-034 无新素材；占位音频为最终版本，Music 留空） |
+| `docs/HANDOFF.md` | 现状快照（2026-12-16，D-034 后；给下一位执行 AI 的交接） |
+| `docs/NEXT_SESSION_PROMPT.md` | 可直接粘贴给新会话的完整启动上下文（D-034 后） |
 | `docs/ARCH_LAYERS.md` | 三层拆分架构契约（逻辑 / Visual / 碰撞，D-008）与迁移状态、UI 说明（D-029：MainMenu/PauseMenu/共享面板、layer/process_mode/组、GameSettings、Master/Music/SFX 总线；D-028：ShopTerminal 位置/朝向 180°；D-030：Boss 招式/视觉新信号、BossVisual Antler/红圈/震地红区、HUD BossWarning；D-031：`ShopPanel` 价格展示字段、`TutorialDialogue` 5 组 16 句数据说明；**D-032：PestVisual（Ladybug 加载/AABB 0.30m 三轴居中/旧红球 fallback）、Pest 逻辑/碰撞不变、Credits 20**） |
 | `docs/ART_BIBLE.md` / `docs/ART_PIPELINE.md` | 已冻结风格（路线 B）与资产管线 / 实测数据 |
 | `docs/ENVIRONMENT_SLOTS.md` | 历史环境美术插槽说明（**D-028 永久取消环境套件/HDRI**；`LevelArtRoot.tscn` 保留但未使用/未实例化） |
@@ -323,9 +354,9 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
 | `Scenes/Props/CrashedShip.tscn` · `Scenes/Props/Visual/GuideNPCVisual.tscn` | 坠毁飞船「瓜豆号」/ 阿豆视觉（运行时加载模型 + 占位回退） |
 | `Scenes/` `Scripts/` `Resources/` | 场景、GDScript、作物数据 `.tres`（`carrot.tres` / `pumpkin.tres`） |
 | `Assets/` | 美术 / 音频 / 许可；二进制仅本地保留（D-003），`_inbox/` 为原始素材包；D-026 新增 `Assets/Models/Items/{Mushroom/Mushrooms.glb,BaseCore/Gem.glb,EliteCore/GemGreen.glb,BossCore/Jewel.glb}`；**D-027 新增 `Assets/Models/Props/VendingMachine/VendingMachine.glb`**；**D-030 新增 `Assets/Models/Props/Antler/Antler.glb`（本地，不入 git；原包 `_inbox/Antler by Poly by Google - bZJwq9J1glX.glb`）**；**D-032 新增 `Assets/Models/Props/Pest/Ladybug.glb`（本地，不入 git；原包 `_inbox/Ladybug by Poly by Google - 0k_YwE0g_C9.glb`）** |
-| `Tests/` | 15 个 headless 测试（D-032 适配；`m5_hud`/`m5_inventory`/`m5_tutorial`/`arch_layers` 等；m2_growth 185、m2_plot 272、m3_combat 148、m3_coplant 507、m4_boss 315、m5_run_flow 223、m5_tutorial 1856、m5_inventory 1964、m5_hud 2521、arch_layers 930 断言；总 9881）；`Tests/_tmp/` 为临时输出（gitignore） |
+| `Tests/` | 15 个 headless 测试（D-033 适配；`m5_hud`/`m5_inventory`/`m5_tutorial`/`arch_layers` 等；m2_growth 198、m2_plot 303、m3_combat 148、m3_coplant 510、m4_boss 324、m5_run_flow 223、m5_tutorial 1859、m5_inventory 1962、m5_hud 2521、arch_layers 993 断言；总 10005）；`Tests/_tmp/` 为临时输出（gitignore） |
 | `tools/` | `dev.ps1`（D-029：`-KeepMenu`/`-OpenMenu`）/ `build_exe.ps1` / 固定引擎 / 图标与探针脚本 |
-| `docs/images/` | 验收截图：**D-032 共 5 张 `m5_d032_*`**（`m5_d032_water_paused.png`、`m5_d032_pest_paused.png`、`m5_d032_both_paused_1280.png`、`m5_d032_resumed_mature.png`、`m5_d032_credits_ladybug.png`）；D-031 的 7 张 `m5_d031_*`（历史）、D-030 的 5 张 `m5_d030_*`、D-029 的 5 张 `m5_d029_*`、D-028 的 4 张 `m4_d028_*`、D-027 的 2 张 `m3_d027_*`、D-026 的 7 张 `m3_d026_*`、D-025 的 9 张 `m3_d025_*` 与更早截图保留为历史 |
+| `docs/images/` | 验收截图与展示素材：**M6 `m6_gameplay.gif`**（960×540、约 34 秒、真实游戏录制）、**D-033 的 5 张 `m5_d033_*`**（当前玩法截图）、D-032 的 5 张 `m5_d032_*`、D-031 的 7 张 `m5_d031_*`、D-030 的 5 张 `m5_d030_*`、D-029 的 5 张 `m5_d029_*`、D-028 及更早截图保留为历史 |
 
 ## 许可与致谢
 
@@ -347,7 +378,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1                  # 
     > Antler by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/bZJwq9J1glX)
   - D-032 必须展示的署名（原样；CC-BY 3.0，必须署名；SOURCE.txt 第 12 行 CC-BY 段）：
     > Ladybug by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/0k_YwE0g_C9)
-  - **D-029（历史标注）**：游戏内「制作名单」页面接入 [CREDITS.md](Assets/Licenses/CREDITS.md) 必须展示署名，D-029 当时为 18 条且无新素材登记；**D-030 起增至 19 条**（新增 Antler：Poly by Google，CC-BY 3.0；`Assets/Models/Props/Antler/Antler.glb`，仅地刺视觉，本地不入 git，原包留 `_inbox`）；**D-032 起增至 20 条**（新增 Ladybug：Poly by Google，CC-BY 3.0；`Assets/Models/Props/Pest/Ladybug.glb`，害虫世界视觉，本地不入 git，原包留 `_inbox`；D-028 新美术永久取消的单项例外），当前 `CREDITS_HEADER` = `素材与致谢（Assets/Licenses/CREDITS.md · 全部 20 条必须展示署名）`；正式音乐/音效仍待后续。
+  - **D-029（历史标注）**：游戏内「制作名单」页面接入 [CREDITS.md](Assets/Licenses/CREDITS.md) 必须展示署名，D-029 当时为 18 条且无新素材登记；**D-030 起增至 19 条**（新增 Antler：Poly by Google，CC-BY 3.0；`Assets/Models/Props/Antler/Antler.glb`，仅地刺视觉，本地不入 git，原包留 `_inbox`）；**D-032 起增至 20 条**（新增 Ladybug：Poly by Google，CC-BY 3.0；`Assets/Models/Props/Pest/Ladybug.glb`，害虫世界视觉，本地不入 git，原包留 `_inbox`；D-028 新美术永久取消的单项例外），当前 `CREDITS_HEADER` = `素材与致谢（Assets/Licenses/CREDITS.md · 全部 20 条必须展示署名）`；D-034 定稿：4 个占位 SFX 为最终音频，Music 留空。
   - `Vending Machine by J-Toastie`（CC-BY 3.0）已于 D-027 接入 `ShopTerminal` 并登记 CREDITS；`_inbox` 当前无已下载未使用候选（详见 [docs/ASSET_LIST.md](docs/ASSET_LIST.md) §0/§3）。
 - **源码许可**：待定（作品集展示用途，确定后补充）。
-- **引擎**：Godot Engine 4.8（MIT）；引擎本体与导出模板不随仓库分发。
+- **引擎**：Godot Engine 4.8（MIT）；完整引擎许可随发布包提供（`GODOT_LICENSE.txt`），引擎本体与导出模板不随仓库分发。

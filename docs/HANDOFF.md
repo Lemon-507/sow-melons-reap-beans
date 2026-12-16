@@ -1,9 +1,10 @@
-# HANDOFF — 现状快照（2026-12-16，D-033 后）
+# HANDOFF — 现状快照（2026-12-16，D-034 后）
 
 > 给下一位执行 AI：先读本文件，再读 `docs/NEXT_SESSION_PROMPT.md`（可直接粘贴给新会话的完整启动上下文）。
 > 项目：Sow Melons, Reap Beans! — 作品集/求职展示用垂直切片（Godot 4.8，单关）。
 > 工作区（唯一根目录）：`D:\GameDev\sow-melons-reap-beans`；旧仓只读：`D:\GameDev\sow-melons`（tag v0.5.0，HEAD f3ac1f8）。
-> 更新：2026-12-16（D-033 后）。**D-033 = 商店草叉/手枪描述修正（`可以用来对付害虫，也可以用来对付作物` / `七步之内，枪又准又快`）+ 普通地块水/肥成功文本（`浇水成功！` / `施肥成功！`；BossPlot 仪式文案不变）+ 肥料一次性 +30（每株 1 次，care 仍 80，不再加品质；直接收获 45/75、82/112；变异掉核 136/166、408/438；混种 +30 到强化核心；霸主核心 -1 不 +30；阿豆组 1 第 3 句与肥料提示更新）+ 核心改为死亡位置 xz 地面 +0.35 落点（Boss 传入死亡位置；旧田地中心/玩家侧落点删除；二阶段召唤精英仍无掉落）**；D-032 = 作物成长硬暂停（缺水 / 害虫未清除 → GROWING 冻结；发芽照常；删除 D-019 的 ×1.5 与 `water_penalty_applied`；标签 缺水暂停/虫害暂停/缺水+虫害暂停/成长中；从冻结进度恢复）+ 害虫 Ladybug 视觉（`PestVisual.gd` 运行时加载 `Ladybug.glb`，AABB 0.30m 三轴居中，旧红球 `Visual/Body` fallback；Pest 逻辑/HP 5/碰撞/绕圈/受击回调不变）+ Credits 19→20（第 20 条 Ladybug；D-028 新美术永久取消的单项例外）**；D-031 = 自动售货机 9 项描述改版（S01–S06、S08、S09 只改描述；S07 步枪新增价格展示 `300金且物品栏内至少有一个基础核心` 并改描述；名称/实际价格/解锁提示/顺序/购买规则不变）+ 阿豆 `GROUP_LINES` 5 组 16 句（4/5/3/3/1；组 0 扩为 4 句、组 1 扩为 5 句；组名/触发/API/气泡与阶段逻辑不变；不改玩法/机制/数值/素材/许可）；D-030 = Boss 招式中度重做（一阶段 冲撞↔地刺（删除拍地）、二阶段 固定循环 地刺→孢子弹幕→震地 + 转阶段 SHIFT 1.0s/强化萝卜怪 ×2、震地 3.0s 仅两座高台安全 + HUD 屏幕中间字幕、地刺按表面判定/跳跃不免疫/可上高台 + Antler 地刺美术（CC-BY 3.0）、孢子弹幕 7.5 m/s + 0.8s 扇形前摇、HUD `Root/BossWarning`、Monster 近战垂直容差、Credits 19 条；D-032 起回归探针 240×2、D-033 后 242×2）；D-029 = M5 游戏外壳（MainMenu 主场景、ESC PauseMenu、设置/操作说明/制作名单、Master/Music/SFX 音频总线与 GameSettings）+ M4 缩减关闭（光照/雾/后处理跳过）；D-028 = 用户亲手定稿 Level01 最终布局（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机朝向 180°）+ 永久取消环境套件/HDRI/新美术素材导入（D-032 Ladybug 为单项例外）；D-027 = 自动售货机 `ShopTerminal` 接入 Vending Machine 美术资源（J-Toastie，CC-BY 3.0，现已提交 `e00f16e`/`b34868e`/`7bd12f8`；D-027 的 `(2,0,12)` / `-63.4°` / 2 张 `m3_d027_*` 仅历史）；当前权威口径以本文件 + `DECISIONS.md` D-033 + `README.md` 为准。D-025~D-033 既有提交均留在本地、未推送、未 force push；GitHub 推送由用户自行处理（本机认证失败）。
+> 更新：2026-12-16（D-034 后）。**D-033 = 商店草叉/手枪描述修正（`可以用来对付害虫，也可以用来对付作物` / `七步之内，枪又准又快`）+ 普通地块水/肥成功文本（`浇水成功！` / `施肥成功！`；BossPlot 仪式文案不变）+ 肥料一次性 +30（每株 1 次，care 仍 80，不再加品质；直接收获 45/75、82/112；变异掉核 136/166、408/438；混种 +30 到强化核心；霸主核心 -1 不 +30；阿豆组 1 第 3 句与肥料提示更新）+ 核心改为死亡位置 xz 地面 +0.35 落点（Boss 传入死亡位置；旧田地中心/玩家侧落点删除；二阶段召唤精英仍无掉落）**；D-032 = 作物成长硬暂停（缺水 / 害虫未清除 → GROWING 冻结；发芽照常；删除 D-019 的 ×1.5 与 `water_penalty_applied`；标签 缺水暂停/虫害暂停/缺水+虫害暂停/成长中；从冻结进度恢复）+ 害虫 Ladybug 视觉（`PestVisual.gd` 运行时加载 `Ladybug.glb`，AABB 0.30m 三轴居中，旧红球 `Visual/Body` fallback；Pest 逻辑/HP 5/碰撞/绕圈/受击回调不变）+ Credits 19→20（第 20 条 Ladybug；D-028 新美术永久取消的单项例外）**；D-031 = 自动售货机 9 项描述改版（S01–S06、S08、S09 只改描述；S07 步枪新增价格展示 `300金且物品栏内至少有一个基础核心` 并改描述；名称/实际价格/解锁提示/顺序/购买规则不变）+ 阿豆 `GROUP_LINES` 5 组 16 句（4/5/3/3/1；组 0 扩为 4 句、组 1 扩为 5 句；组名/触发/API/气泡与阶段逻辑不变；不改玩法/机制/数值/素材/许可）；D-030 = Boss 招式中度重做（一阶段 冲撞↔地刺（删除拍地）、二阶段 固定循环 地刺→孢子弹幕→震地 + 转阶段 SHIFT 1.0s/强化萝卜怪 ×2、震地 3.0s 仅两座高台安全 + HUD 屏幕中间字幕、地刺按表面判定/跳跃不免疫/可上高台 + Antler 地刺美术（CC-BY 3.0）、孢子弹幕 7.5 m/s + 0.8s 扇形前摇、HUD `Root/BossWarning`、Monster 近战垂直容差、Credits 19 条；D-032 起回归探针 240×2、D-033 后 242×2）；D-029 = M5 游戏外壳（MainMenu 主场景、ESC PauseMenu、设置/操作说明/制作名单、Master/Music/SFX 音频总线与 GameSettings）+ M4 缩减关闭（光照/雾/后处理跳过）；D-028 = 用户亲手定稿 Level01 最终布局（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机朝向 180°）+ 永久取消环境套件/HDRI/新美术素材导入（D-032 Ladybug 为单项例外）；D-027 = 自动售货机 `ShopTerminal` 接入 Vending Machine 美术资源（J-Toastie，CC-BY 3.0，现已提交 `e00f16e`/`b34868e`/`7bd12f8`；D-027 的 `(2,0,12)` / `-63.4°` / 2 张 `m3_d027_*` 仅历史）；当前权威口径以本文件 + `DECISIONS.md` D-034 + `README.md` 为准。D-025~D-033 既有提交留在本地；D-034 已完成 main、标签与 Release 发布。
+> **D-034（2026-12-16，当前）**：M5 按缩减范围收口 + M6 作品集打包/发布。4 个占位 SFX（无音乐）定稿、不补喷壶购买提示、跳过 NPC 动画；版本/标签 `v1.0.0-demo`；发布包 `dist/SowMelons-win64-v1.0.0-demo.zip` 含 exe、PLAY.txt、README、Release Notes、CREDITS 与 GODOT_LICENSE；README 顶部加入 GIF 与 6 张展示截图；导出预设排除开发目录；`main`、标签与 GitHub Release 已由用户授权推送/创建。源码许可仍待定。D-034 取代本文件中“未推送/推送待用户处理/M6 未开始”等旧状态；历史条目原文不改。
 
 ## 里程碑状态
 
@@ -12,11 +13,22 @@
 | M0 基建 | ✅ 固定 Godot 4.8.stable 便携引擎 + dev.ps1/build_exe.ps1 4.8 白名单 + git 基线 |
 | M1 移植 | ✅ 旧仓 v0.5.0 逻辑/场景/资源/10 测试移植（后扩为 15 测试体系，check PASS） |
 | M2 美术管线 Spike | ✅ 四件套（枪/作物 4 阶段/萝卜怪/VFX+音效）+ 三层拆分（D-008）+ 试玩修复 + 风格冻结（路线 B，ART_BIBLE） |
-| M3 资产量产 | 🚧 进行中：武器链/BOSS/普通南瓜/宇航员/飞船/医疗包/肥料/D-026 四件新素材/自动售货机 Vending Machine 已接入；D-015/017/018/019/020/021/023/024/025 均已完成；**D-026 四件新素材替换 + 全物品第一人称手持 + 霸主核心通关；D-027 自动售货机外观接入 ✅；D-028 最终布局与售货机朝向 180° + 环境套件/HDRI 永久取消 ✅** |
+| M3 资产量产 | ✅ 已收口（D-034）：武器链/BOSS/普通南瓜/宇航员/飞船/医疗包/肥料/D-026 四件新素材/自动售货机 Vending Machine 已接入；D-015/017/018/019/020/021/023/024/025 均已完成；**D-026 四件新素材替换 + 全物品第一人称手持 + 霸主核心通关；D-027 自动售货机外观接入 ✅；D-028 最终布局与售货机朝向 180° + 环境套件/HDRI 永久取消 ✅** |
 | M4 Art Pass | ✅ **按缩减范围关闭（D-029）**：D-028 布局定稿保留（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机背靠飞船正面 -Z）；**光照/雾/后处理跳过（不做）**；**环境套件/HDRI 永久取消、不导入新美术素材**；只保留现有灰盒物块与已接入 Prop |
-| M5 打磨 / M6 包装 | 🚧 渐进中：D-021 阿豆、D-023 气泡/解锁、D-024 HUD 优化、D-025 5 格物品栏、D-026 霸主核心通关与 15 项全手持、D-027 自动售货机外观、D-028 最终布局、**D-029 游戏外壳（MainMenu/PauseMenu/设置/操作说明/制作名单/音频总线）**、**D-030 Boss 招式中度重做（一阶段拍地→地刺、二阶段固定循环 + 震地、强化萝卜怪 ×2、孢子 7.5 m/s、Antler 地刺美术、HUD 震地字幕、Credits 19 条）**、**D-031 自动售货机 9 项新描述/步枪价格展示文本 + 阿豆 5 组 16 句（4/5/3/3/1）**、**D-032 成长硬暂停（缺水/害虫未清 → 停住）+ 害虫 Ladybug 视觉 + Credits 20**、**D-033 商店草叉/手枪描述 + 普通地块水肥成功文本 + 肥料一次性 +30 + 核心死亡位置落点**已落地；正式音乐/音效素材、NPC 动画待定；自动保留按钮以后再加；其余打磨、M6 包装、正式音频素材未开始 |
+| M5 体验打磨 | ✅ 按 D-034 缩减范围完成：4 个占位 SFX（无音乐）定稿、不补喷壶购买提示、跳过 NPC 动画 |
+| M6 作品集包装 | ✅ v1.0.0-demo：本机打包（zip）、README/GIF/展示截图、GitHub Release（D-034） |
 
-## 当前玩法规则（D-033 现状；D-019 数值基础保留）
+## D-034 发布记录（2026-12-16）
+
+- **D-034 授权与范围**：用户明确授权助手直接完成 M5 收口、M6 打包、本地提交、推送 GitHub 与创建 GitHub Release；不补喷壶购买提示、不补 NPC 动画、不补正式音乐/音效；源码许可保持待定，不擅自添加项目源码许可。
+- **D-034 版本与发布**：版本/标签 `v1.0.0-demo`；zip `dist/SowMelons-win64-v1.0.0-demo.zip`；GitHub Release `v1.0.0-demo`（发布附件为同一 zip；只做 GitHub Release，不做 itch.io）。
+- **D-034 发布包**：`build_exe.ps1` 生成 exe + `PLAY.txt` + `README.md` + `RELEASE_NOTES_v1.0.0-demo.md` + `Assets/Licenses/CREDITS.md` + `GODOT_LICENSE.txt`（Godot Engine 4.8 MIT 引擎许可，不是项目源码许可）；`PLAY.txt` 已改成当前 12 项操作。
+- **D-034 打包修正**：`export_presets.cfg` 的 exclude_filter 排除 `build/*,dist/*,logs/*,tools/*,Tests/*,docs/*,_inbox/*`，防止引擎缓存/工具/开发文件进入 PCK；该修正只影响打包，不改游戏内容。
+- **D-034 展示素材**：`docs/images/m6_gameplay.gif`（960×540、约 34 秒、循环；由不入 git 的 `Tests/_tmp/m6_demo` 临时探针驱动真实 MainMenu/Level01 录制，部分过渡使用调试快进与直接状态设置）；README 使用该 GIF 与 6 张展示截图。
+- **D-034 验证**：`check` PASS；15/15 测试 PASS、10005 断言；完整 `build_exe.ps1` 导出/冒烟/zip 与隔离解压验证结果见 D-034 决策条目与最终交接汇报。
+- **D-034 后续**：D-035 待用户给任务；当前源码许可待定；未来任何 push/Release 仍需用户明确指示；不要因 M6 发布而重开 D-028 的素材导入限制或改动既有玩法/数值。
+
+## 当前玩法规则（D-034 现状；D-019 数值基础保留）
 
 - **设定（D-023；D-031 台词更新）**：货船「瓜豆号」坠毁 → 重新搜集足够多的能源才能启动飞船 → 这个星球具有特殊环境，部分作物种下后不及时收割会变异，可从变异作物收集能源 → 基础核心 / 南瓜 / 套种 / 强化核心 → 霸主种子可能极度危险，但事到如今只能种下 → 击败霸主南瓜 → 取得霸主核心交给阿豆 → 能源够了回家。保留船名「瓜豆号」、说话人标题「阿豆 · 货船「瓜豆号」」（`TutorialDialogue.SHIP_NAME` / `get_speaker_title()`；气泡名字标只显示“阿豆”）。D-031 仅改台词文本，不改机制。
 - **命名 / 术语**：作物 = **胡萝卜** / **南瓜**；怪物 = **萝卜怪** / **强化萝卜怪**；核心 = **基础核心** / **强化核心** / **霸主核心**；自动售货机（可简称售货机）；工具 = **喷壶**；BOSS 正名 **霸主南瓜**；NPC = **阿豆**（`GUIDE_NAME`）；库存 = **物品栏**（5 格，无背包）。内部标识符 / 文件名 / 节点名 / 组名不改；旧称只留在 DECISIONS 旧条目与带 `D-025`/`D-026`/`历史标注` 的取代关系段。
@@ -186,7 +198,7 @@
 - **D-029 菜单参数**：`--keep-menu`（`-KeepMenu`）保留 MainMenu、不应用开发覆盖，帧计数/截图照常；`--open-menu=<pause|settings|controls|credits>`（`-OpenMenu`）在 Level01 第 8 帧打开 PauseMenu（若未打开）及对应子面板；无 pause_menu/未知值 WARNING 跳过；未知值在 `--shot` 下 WARNING。默认 `--shot`（不带 `-Scene`/`-KeepMenu`）会由真实主场景 MainMenu 旁路到 Level01；等待期间不计数、不应用覆盖、不打印覆盖 ERROR，Level01 ready 后才应用并开始计数；`-Scene` 探针行为保持；MainMenu 换场景用延后调用避免 `_ready` 中 remove_child busy。`dev.ps1` 新增 `-KeepMenu`/`-OpenMenu`，保持 UTF-8 BOM。
 - **D-030 Boss 参数**：`--boss-telegraph=<charge|spikes|spores|quake>`（`-BossTelegraph`，第 16 帧；slam 删除、未知值 WARNING 跳过；spikes=表面红圈+地刺 HUD 字幕、quake=全地面红区+高台安全标记+震地 HUD 字幕、spores=5 条扇形前摇、charge=红线）；`--boss-phase2`（`-BossPhase2`）调 `debug_enter_phase_two()` 走 D-030 转阶段（SHIFT/召唤/重置/新 toast）；`DevTools.BOSS_TELEGRAPH_VALUES`。
 
-## 验收基线（2026-12-16，D-033 后）
+## 验收基线（2026-12-16，D-034 后）
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check                          # 期望 RESULT: PASS (0 project errors)
@@ -339,7 +351,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d026_boss_s
 6. **阿豆台词（用户可改）**：只改 `Scripts/systems/TutorialDialogue.gd`（`GROUP_NAMES`/`GROUP_LINES`/`GUIDE_NAME`/`SHIP_NAME`）；当前 5 组 16 句（4/5/3/3/1；D-033 组 1 第 3 句 `也可以给它施肥，每株作物只能施一次，收获后能多卖 30 金。`）；测试只锁组结构/触发/关键短语与少量原有级别整句（`D031_G0_LINE3`/`D031_G1_LINE2`/`D033_G1_LINE3`/组 4 结尾），改到关键短语/句数/组名/触发时才需同步 `m5_tutorial_test`；check + 全量 15 测试 → commit。
 7. **可选 NPC 动画**：待定；默认静态 Idle；Idle 循环/靠近 Wave 由逻辑信号 + VisualController 驱动（D-008）。
 8. **M4 已关闭（缩减范围，D-029）**：D-028 布局不可重摆；光照/雾/后处理跳过、不做；环境套件/HDRI/新美术素材导入永久取消（D-028），不再列出待下载；`LevelArtRoot.tscn` 保留为未使用历史文件、不实例化。
-9. **M5/M6**：正式音频/音乐、NPC 动画、可选动画/VFX/界面细节 → `build_exe.ps1` 实测、README/录屏/GIF、Release、许可清单定稿。**D-033 已按用户口径把肥料定为 10 金/每株 1 次/最终售价或核心价值 +30（取代 D-019 +15 品质/2 次）；D-019 肥料旧待调参项关闭**。**下一步决策编号 D-034**（M6 打包仍未开始，随后由用户决定音频/发布口径；喷壶购买提示是否补仍待用户另行决定；不重开其它新美术导入）。
+9. **M5/M6（D-034 已完成）**：M5 按缩减范围收口（占位音频定稿、无喷壶购买提示、跳过 NPC 动画）；M6 打包/GIF/README/发布均已完成。**下一步决策编号 D-035**，待用户给任务（可选：源码许可、已知显示问题修正、以后正式音频/NPC 动画、自动保留等）；不要擅自重开范围，也不要自行 push 新提交或创建新 Release。
 
 ## 红线
 

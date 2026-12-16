@@ -1,8 +1,8 @@
 # 三层拆分架构（ARCH_LAYERS，D-008 / BOOTSTRAP §4）
 
 > 项目：Sow Melons, Reap Beans! — 逻辑 / Visual / 碰撞三层拆分架构契约与迁移状态。
-> 更新：2026-12-16（D-033 后）。当前状态：M0/M1/M2 完成；M4 关闭（缩减范围，D-029）；M3/M5 渐进中（D-029 游戏外壳/音频总线、D-030 Boss 招式中度重做、D-031 自动售货机文本/阿豆台词、D-032 成长硬暂停 + 害虫 Ladybug 视觉、D-033 商店文本/水肥成功文本/肥料一次性 +30/核心死亡位置已落地）。实体覆盖 Plot / Monster / Boss / **Pest（D-032：PestVisual 加载 Ladybug.glb，AABB 0.30m 三轴居中；旧红球 fallback；Area3D/碰撞/HP/绕圈逻辑不变）** / Mushroom / **GuideNPC（D-021；D-023 气泡；D-025 F 金币交付；D-026 F 交付霸主核心直接结算；D-031 词句数据 5 组 16 句）** / **CorePickup（D-025 E 拾取；D-026 Gem/GemGreen 新模型 + 旧球回退）** / **Mushroom（D-025 E 拾取；D-026 Mushrooms.glb 新模型 + 程序化回退）** / **ItemPickup（D-025 新增；D-026 15 项全 GLB 视觉）** / **ShopTerminal（D-027 接入 Vending Machine 模型；D-028 位置 (-5.269635,0,10.200746)、yaw 180° 背靠飞船/正面 -Z；旧黄盒回退）** / **Boss（D-030：BossVisual 地刺红圈/Antler/孢子扇形/震地红区、新信号 spikes_telegraph/spikes_emerged）** / BossPlot；BossPlot 视觉仍待迁移。
-> 关联：[DECISIONS.md](DECISIONS.md) D-008 / D-021 / D-023 / D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / D-033 · [TECH_SPEC.md](TECH_SPEC.md) §3 · [VS_PLAN.md](VS_PLAN.md) M2。
+> 更新：2026-12-16（D-034 后）。当前状态：M0/M1/M2 完成；M4 关闭（缩减范围，D-029）；M3/M5 按 D-034 收口，M6 打包/发布完成（D-029 游戏外壳/音频总线、D-030 Boss 招式中度重做、D-031 自动售货机文本/阿豆台词、D-032 成长硬暂停 + 害虫 Ladybug 视觉、D-033 商店文本/水肥成功文本/肥料一次性 +30/核心死亡位置已落地）。实体覆盖 Plot / Monster / Boss / **Pest（D-032：PestVisual 加载 Ladybug.glb，AABB 0.30m 三轴居中；旧红球 fallback；Area3D/碰撞/HP/绕圈逻辑不变）** / Mushroom / **GuideNPC（D-021；D-023 气泡；D-025 F 金币交付；D-026 F 交付霸主核心直接结算；D-031 词句数据 5 组 16 句）** / **CorePickup（D-025 E 拾取；D-026 Gem/GemGreen 新模型 + 旧球回退）** / **Mushroom（D-025 E 拾取；D-026 Mushrooms.glb 新模型 + 程序化回退）** / **ItemPickup（D-025 新增；D-026 15 项全 GLB 视觉）** / **ShopTerminal（D-027 接入 Vending Machine 模型；D-028 位置 (-5.269635,0,10.200746)、yaw 180° 背靠飞船/正面 -Z；旧黄盒回退）** / **Boss（D-030：BossVisual 地刺红圈/Antler/孢子扇形/震地红区、新信号 spikes_telegraph/spikes_emerged）** / BossPlot；BossPlot 视觉仍待迁移。
+> 关联：[DECISIONS.md](DECISIONS.md) D-008 / D-021 / D-023 / D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / D-033 / D-034 · [TECH_SPEC.md](TECH_SPEC.md) §3 · [VS_PLAN.md](VS_PLAN.md) M2。
 
 ## 1. 实体场景契约（所有实体统一）
 
@@ -48,9 +48,11 @@
 5. 跑 `check` + 全量 15 测试 + 真实窗口探针/截图；更新 ARCH_LAYERS / TECH_SPEC / HANDOFF 等文档；
 6. 不改数值/组/碰撞/交互规则，除非用户明确授权。
 
-## 5. 迁移状态（D-033 后）
+## 5. 迁移状态（D-034 后）
 
-| 实体 | 状态 | 契约要点（D-033 现状） |
+> D-034 无架构/玩法改动；仅打包导出过滤、发布与展示素材，三层契约与所有实体保持 D-033 状态。
+
+| 实体 | 状态 | 契约要点（D-034 现状） |
 |---|---|---|
 | `Plot`（地块） | ✅ 已完成（M2；D-019 双作物/混种；D-025 选中物品 + 左键种植、E 只收获；D-033 肥料 +30 与核心死亡位置） | 视觉 = `CarrotRoot`（Carrot.glb 4 阶段）+ `PumpkinRoot`（Quaternius Pumpkin.glb）；逻辑根 Node3D + AimArea(layer 4)；E 只收获成熟/预警胡萝卜、成熟南瓜；左键使用种子/喷壶/肥料；数值不变（D-033 肥料每株 1 次、最终收获售价 +30；普通地块 `浇水成功！`/`施肥成功！`）；`on_monster_killed()` 在 `_crop.reset_after_monster()` 前记录 `monster.global_position`，核心 xz=死亡 xz、向下射线层 1（忽略 Area、排除玩家/怪物/霸主）命中 y=地面+0.35，无地面回退 y=死亡 y+0.35；已施肥核心在 `RunState.core_value(base_price, care)` 后 +30；旧田地中心落点/旧核心公式不变 |
 | `Monster`（萝卜怪 / 强化萝卜怪） | ✅ 已完成（M2；D-019 强化怪；D-020 朝向） | 视觉 = CarrotCharacter + 程序化动作 + KillBurst 粒子 + 击杀音效；VisualController 驱动；E 不直接交互（由战斗击杀）；D-025 掉核心改为 E 拾取；D-030：近战垂直容差 `MELEE_VERTICAL_TOLERANCE = 1.0`（高台/跳跃不被啃、仍追击） |
