@@ -1093,3 +1093,31 @@ M2 结束，**冻结本项目唯一美术方向**：路线 B「Low-poly 低模�
 ### 4. 后续
 
 - **D-037** 待用户给任务；本轮没有新增未决问题。D-034/D-035 的音频、NPC 动画、喷壶提示等范围决定保持，正式音乐/音效/NPC 动画等仍需用户另行提供素材与任务；不要重开 D-028 的素材导入限制。
+
+## D-037 ViewModel 四件物品使用动画（2026-12-17，用户请求；下一编号 D-038）
+
+> 关联：D-008（三层拆分/纯视觉）/ D-026（15 物品手持）/ D-036（当前公开 Release `v1.0.1-demo`）。用户要求：使用草叉时添加挥舞动画，浇水时水壶前倾，施肥时肥料袋前倾，使用医疗包时医疗包向后；并强调尽量小幅度且迅速地完成。本轮只改 ViewModel / PlayerTool / arch_layers_test 与文档，不改玩法数值、判定、冷却、命中/结算时机、HUD、关卡、素材、许可或游戏外壳；不增删测试文件，未 push、未发布新 Release。
+
+### 1. 实现
+
+- **`Scripts/player/ViewModel.gd`**：新增 `USE_ANIMATIONS`（四项，只作用于 Mount 视觉变换）：
+  - `pitchfork`：0.26s，旋转 `(-42°, 16°, 0°)`，位移 `(-0.035, -0.03, -0.03)`；
+  - `watering_can`：0.28s，旋转 `(-30°, 0°, 0°)`，位移 `(0, -0.015, -0.01)`；
+  - `fertilizer`：0.28s，旋转 `(-30°, 0°, 0°)`，位移 `(0, -0.015, -0.01)`；
+  - `medkit`：0.26s，旋转 `(+28°, 0°, 0°)`，位移 `(0, 0, +0.04)`（向后）。
+- **播放**：`sin(πt)` 的 0→峰值→0 一次性动画；以物品 AABB 中心（`target_center`）为枢轴旋转并叠加小位移（避免长柄物品被甩出画面）；根节点 bob/后坐力不变；动画期间延迟模型切换，使消耗类物品（肥料/医疗包）自动选中下一件后仍能完成原物品动画；结束时 Mount 回到单位变换。新增只读查询 `is_use_animation_active()` / `get_use_animation_config()`；不改模型、素材、输入或逻辑状态。
+- **触发**：`PlayerTool.tool_used` 在以下时机 emit：草叉每次有效挥舞（0.6s 冷却允许时，在命中判定前；未命中也有动画；枪械逻辑不变）；`Plot.water_crop()` 返回 `浇水成功！` 时 `watering_can`；`Plot.fertilize_crop()` 返回 `施肥成功！` 时 `fertilizer`；医疗包成功消耗并回复 HP 后 `medkit`。无目标/冷却/失败/满血不触发。
+- **未改**：`RunState`、数值、冷却、命中与伤害、作物/核心结算、HUD、关卡、模型/资源、Credits、输入与所有 D-001~D-036 行为；无新 Tween/AnimationPlayer/音频/场景文件。
+
+### 2. 测试与验证（2026-12-17）
+
+- **测试文件仍 15 个**。`Tests/arch_layers_test.gd` 新增 `_check_d037_use_animations()` 的 4 条断言（四配置与方向/时长、PlayerTool emit、四件物品实际播放并归零、消耗后延迟切换），993→**997**；`Tests/m5_tutorial_test.gd` 的 `HISTORY_MARKERS` / `HISTORY_MARKER_DOC` 增加 `D-037`（不增加断言）。
+- **静态检查**：`tools/dev.ps1 check` PASS（0 project errors、1 条证书噪声）。
+- **全量测试**：15/15 PASS、**10015** 断言、0 FAIL（m1=16、m2_growth=198、m2_plot=309、m3_combat=148、m3_economy=541、m3_coplant=510、m3_loop=226、m4_ritual=113、m4_boss=324、m4_result=68、m5_run_flow=223、m5_tutorial=1859、m5_inventory=1962、m5_hud=2521、arch_layers=997）；D-037 之后测试计数为 10011→10015。
+- **真实窗口视觉探针（不入 git）**：`Tests/_tmp/d037_vm_probe.tscn/.gd` 在 1280×720 下输出四件物品 rest/peak 截图（`Tests/_tmp/d037_shots/`）并人工查看接触表：四件物品均保持画面内，喷壶/肥料袋前倾、医疗包向后、草叉有明显挥舞位移；日志仅证书白名单噪声、无 SCRIPT ERROR。未新增 docs/images 交付截图，也未提交临时探针。
+- **未发布**：最新 Release 仍为 `v1.0.1-demo`（D-036）；本轮未 push、未创建/移动标签或 Release。
+
+### 3. 提交与后续
+
+- **提交**：`10ffa47`（feat(m5)：D-037 ViewModel 物品使用动画——草叉挥舞、喷壶/肥料袋前倾、医疗包向后）· 本条所在 docs 收尾提交（DECISIONS / HANDOFF / NEXT_SESSION_PROMPT / TECH_SPEC / VS_PLAN / ARCH_LAYERS / ASSET_LIST）。未提交任何临时探针/日志/二进制。
+- **D-038** 待用户给任务；如未来发布 D-037 之后的版本，需另行获得明确授权并更新版本/Release 文档，不移动既有 `v1.0.0-demo`、`v1.0.1-demo` 标签与资产。

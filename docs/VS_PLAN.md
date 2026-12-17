@@ -1,7 +1,7 @@
 # 垂直切片计划（VS_PLAN）
 
 > 项目：Sow Melons, Reap Beans! — 作品集 / 求职展示用垂直切片（Godot 4.8）
-> 更新：2026-12-16（D-036 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读） · D-034 已完成 M5 缩减范围收口与 M6 首次发布（GitHub Release `v1.0.0-demo`）；D-036 已将 D-035（源码许可 All rights reserved + 已施肥胡萝卜提示价修复）作为补丁版本 `v1.0.1-demo` 推送并发布，`v1.0.0-demo` 标签/资产保持原样。
+> 更新：2026-12-17（D-037 后） · 依据：旧仓 `D:\GameDev\sow-melons\docs\VSLICE_BOOTSTRAP.md`（只读） · D-034 已完成 M5 缩减范围收口与 M6 首次发布（GitHub Release `v1.0.0-demo`）；D-036 已将 D-035 作为补丁版本 `v1.0.1-demo` 推送并发布；D-037 在本地 `main` 新增 ViewModel 四件物品使用动画（未 push、未发布），`v1.0.0-demo` / `v1.0.1-demo` 标签/资产保持原样。
 > 相关：[TECH_SPEC.md](TECH_SPEC.md)（技术规格）· [DECISIONS.md](DECISIONS.md)（决策编号）
 
 ## 1. 定位与范围
@@ -84,7 +84,7 @@ autoload `DevTools` / `RunState` / `Sfx` 已注册；灰盒关卡 `Level01.tscn`
 | `m5_run_flow_test` | 20 | PASS |
 | **合计** | **178** | **10/10 PASS，0 FAIL** |
 
-**当前状态（2026-12-16，D-036 后）**：M0–M2 已完成并冻结风格；M3 与 M5 按 D-034 缩减范围收口；M4 按 D-029 缩减关闭；D-015~D-033 内容全部保留；M6 已发布 `v1.0.0-demo`（D-034）与 `v1.0.1-demo`（D-036）；**D-035 源码许可 All rights reserved（根 LICENSE）+ 已施肥胡萝卜提示价修复（75）已随 `v1.0.1-demo` 发布**。当前 `check` PASS，**15/15 PASS、断言 10011**（m2_plot 309）；D-033 探针 156×2、D-032 回归 118×2、D-030 回归 242×2、D-031 回归 134×2。下一步编号 **D-037**；D-036 发布已完成。
+**当前状态（2026-12-17，D-037 后）**：M0–M2 已完成并冻结风格；M3 与 M5 按 D-034 缩减范围收口；M4 按 D-029 缩减关闭；D-015~D-033 内容全部保留；M6 已发布 `v1.0.0-demo`（D-034）与 `v1.0.1-demo`（D-036）；D-035 的源码许可与提示价修复已随 `v1.0.1-demo` 发布；**D-037 ViewModel 四件物品使用动画在当前本地 `main`（草叉挥舞/喷壶与肥料袋前倾/医疗包向后，纯视觉，未发布）**。当前 `check` PASS，**15/15 PASS、断言 10015**（m2_plot 309、arch_layers 997）；D-033 探针 156×2、D-032 回归 118×2、D-030 回归 242×2、D-031 回归 134×2；D-037 临时真实窗口动画探针已人工查看。下一步编号 **D-038**；最新 Release 仍 `v1.0.1-demo`。
 
 ## 5. M1 移植映射表（与 BOOTSTRAP §3.1 对应）
 
@@ -235,14 +235,14 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 | 公共素材风格不统一（最致命） | M2 只选 1 套主风格 + 统一色板 / 光照；不为单件素材破坏风格，宁可换件 |
 | 没有 FPS 手臂 / 作物 4 阶段 / BOSS 模型 | 默认枪-only viewmodel；缩放 / 换材质 / 节点组合出阶段；BOSS 用大型怪物 + 程序化动作 |
 | 引擎被 Steam 自动升级 | 工程内固定 4.8 便携版 + 每次运行版本校验（D-002） |
-| 移植后数值漂移 / 改版回归 | 15 个测试 + `arch_layers_test` 为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-036 后当前 15/15 PASS、断言 10011；M3 / M4 / M5 每次回归 |
+| 移植后数值漂移 / 改版回归 | 15 个测试 + `arch_layers_test` 为硬门槛：M1 当时 10/10 全绿（57/57 逐字节一致）；D-037 后当前 15/15 PASS、断言 10015；M3 / M4 / M5 每次回归 |
 | 气泡自动首显挡住自动化 / 镜头遮挡 | headless（check/测试）与 `--shot` 默认跳过；`--tutorial`/`-Tutorial` 强制（逻辑首显）；拍气泡截图加 `-Yaw 58` 面向阿豆；D-026 组 4 交付前 E 只轮播最后一句、不结算，结算用 `-GrantItems "boss_core" -GuideGroup 4 -DeliverItem -Yaw 58`；`m5_tutorial_test` 覆盖自动首显等规则；镜头遮挡只投影隐藏 / 背对 E 不跳句列入真实窗口验收 |
 | 霸主核心通关 / 新素材 / 全物品手持（D-026） | `m5_tutorial_test` 全流程（掉核/无结算/新 toast/满格/交付前 E/缺失面板/F 立即结算/不折金币/ESC 后 E/未看最后一句/`--guide-group=4` 不结算）；`m5_inventory_test` 15 项与 boss_core 拾取/满格/丢弃/提示/缺面板；`m5_hud_test` 15 配置/新模型图标/5 视口/新 toast 单行；`arch_layers_test` ViewModel 15 配置实切、Mushroom/CorePickup/ItemPickup/GuideNPC/BossPlot 契约；`m4_*` 掉核与新 toast；真实窗口探针 121 checks / 0 failed（真实键鼠全流程 + 世界蘑菇/核心/掉落物截图） |
 | Boss 招式中度重做（D-030） | 用户拍板；`m4_boss_test` 315 断言覆盖一阶段 charge→spikes、二阶段 SHIFT/强化萝卜怪/固定循环、地刺表面/跳跃不免疫/高台、震地 3.0s/50/仅两座高台安全/跳起可伤害/不伤精英/不绕过 0.35s 无敌帧、致命伤害不转阶段、击败流程；`m4_boss_test` 324（D-033 后；D-030 当时 315）；`arch_layers_test` D-033 后 993 断言守 Boss 常量/无 slam/新信号/BossVisual 红圈/Antler 加载/缺失回退/震地红区/HUD BossWarning/Credits 20 条（第 19 Antler、第 20 Ladybug）；真实窗口探针 `d030_boss_probe` D-033 后各 242 checks/0 failed（D-032 后 240、D-030 当时 239；含 perf、真实 E/F/ESC 流程回归、D-029/D-032 冒烟、D-033 霸主核心死亡位置预期）；截图 5 张 `m5_d030_*`（历史）；无新音效/粒子；`Level01/Boss/BossPlot/SporeProjectile/Monster` 场景未改 |
 | 自动售货机文本与阿豆台词（D-031） | 用户拍板；`m3_economy` 9 项 desc 逐字并把 price_text 纳入旧术语扫描（539 断言）；`m3_combat` 148、`m3_coplant` 465、`m5_inventory` 1936 覆盖步枪 `price_text` 与 9 项 desc；`m5_tutorial` 1856 覆盖 `KEY_PHRASES` 16 句、4/5/3/3/1 句数/组 0 四句循环、`D031_G0_LINE3`/`D031_G1_LINE2` 逐字、`get_item_text("rifle")` 逐字、步枪实际 300 金/需并消耗 1 个基础核心/金币不足原文；`d031_text_probe` 两分辨率各 134 checks/0 failed；D-030 回归探针各 239/0；7 张 `m5_d031_*` 截图；不改机制/数值/素材/许可；用户已计划下次调整“不浇水/不杀害虫停止生长”设定 |
 | **D-032 成长硬暂停 + Ladybug 害虫视觉（2026-12-15，用户拍板，两项合并）** | 用户拍板；`m2_growth_test` 185 覆盖缺水/害虫/双条件冻结（≥100s）、标签四态、is_growth_paused、发芽照常、无 ×1.5、浇水/清虫后按剩余时间恢复、南瓜/混种共享门槛；`m2_plot_test` 272、`m3_coplant_test` 507 覆盖真实 Plot 路径（真实 Pest 节点受击回调、暂停中套种/施肥、双条件恢复、既有快进先清虫）；`m5_inventory_test` 1964 覆盖缺水暂停 E 不消耗/恢复后收获 45；`m5_run_flow_test` 223 覆盖 CreditsPanel header 20/Antler 19/Ladybug 20；`arch_layers_test` 930 覆盖 CropGrowth 静态守卫、Pest 契约、PestVisual 正常/AABB 0.30m 三轴居中/缺失 fallback→重建、Pest.gd 逻辑不变、Credits 20/README/ASSET_LIST/ARCH 登记、D-028 单项例外；真实窗口 `d032_growth_probe` 两分辨率各 **118 checks/0 failed**（D-033 后回归；perf 1280 avg 301.8 / 1920 avg 302.9，draw_calls 115 / primitives 6250）；5 张 `m5_d032_*` 截图（D-033 起历史）；D-030 回归 242×2（D-033 后）、D-031 回归 134×2；`Pest.gd`/模型/材质/贴图未改；无新动画/音效/粒子；D-032 成长暂停/Ladybug/Credits 20 记录保持；D-033 已改肥料与核心落点（见下 D-033 行） |
 | **D-033 商店文本修正 + 水肥成功文本 + 肥料一次性 +30 + 核心死亡位置（2026-12-16，用户拍板）** | 用户已确认 D-032 手感通过；S01/S06 新描述、普通地块 `浇水成功！`/`施肥成功！`、BossPlot 仪式文案不变；肥料每株 1 次（`fertilize_max=1`、第 2 次失败不消耗、混种共享不重置）、care 仅 40+水20+无虫20=80、`FERTILIZE_VALUE_BONUS=30` 只加最终值（收获 45/75、82/112；掉核 136/166、408/438；霸主核心 -1 不 +30）、品质公式/`quality_multiplier()` 保留；肥料提示与阿豆组 1 第 3 句新文本；核心落点=死亡 xz 地面 +0.35（无地面回退死亡 y+0.35；`Boss._die()` 传死亡位置；旧玩家侧/田地中心落点删除；二阶段召唤精英无掉落）；`m2_growth 198`、`m2_plot 303`、`m3_economy 541`、`m3_coplant 510`、`m4_ritual 113`、`m4_boss 324`、`m5_tutorial 1859`、`m5_inventory 1962`、`arch_layers 993`；真实窗口 `d033_probe` 两分辨率各 **156 checks / 0 failed**；D-031 回归 134×2、D-032 118×2、D-030 242×2；5 张 `m5_d033_*` 截图；日志仅证书噪声、0 SCRIPT ERROR；下一步 D-034 |
-| 自动售货机 Vending Machine 外观（D-027 接入；D-028 位置/朝向更新） | `arch_layers_test` 当前 993 断言（含 ShopTerminal、D-029 外壳、D-030 Boss 招式/Antler/HUD BossWarning、D-032 成长暂停/PestVisual/Credits 20 与 D-033 文本/肥料/核心落点契约；ShopTerminal 专项 +38 后 D-028 增实际 180° 朝向）：Interactable/组/提示逐字、旧 Mesh/BoxMesh 移除、Body/Shape 尺寸/位置/阻挡保留、模型路径/常量/存在性、AABB 高度≈2.0m/贴地/居中、缺失注入→FallbackBox/无碰撞/重建恢复、interact 仍开 shop_panel；D-028 位置 (-5.269635,0,10.200746)、`MODEL_YAW_DEGREES=180`（背靠飞船、正面 -Z）、AABB 1.353×0.677m；`d028_layout_probe` 各 146 checks/0 failed（新位置真实 E 开 9 项面板/ESC，仍为布局基线）；VendingMachine 许可登记 CC-BY 3.0 |
+| 自动售货机 Vending Machine 外观（D-027 接入；D-028 位置/朝向更新） | `arch_layers_test` 当前 997 断言（含 ShopTerminal、D-029 外壳、D-030 Boss 招式/Antler/HUD BossWarning、D-032 成长暂停/PestVisual/Credits 20 与 D-033 文本/肥料/核心落点契约；ShopTerminal 专项 +38 后 D-028 增实际 180° 朝向）：Interactable/组/提示逐字、旧 Mesh/BoxMesh 移除、Body/Shape 尺寸/位置/阻挡保留、模型路径/常量/存在性、AABB 高度≈2.0m/贴地/居中、缺失注入→FallbackBox/无碰撞/重建恢复、interact 仍开 shop_panel；D-028 位置 (-5.269635,0,10.200746)、`MODEL_YAW_DEGREES=180`（背靠飞船、正面 -Z）、AABB 1.353×0.677m；`d028_layout_probe` 各 146 checks/0 failed（新位置真实 E 开 9 项面板/ESC，仍为布局基线）；VendingMachine 许可登记 CC-BY 3.0 |
 | D-028 最终布局 / 售货机朝向 / 环境套件永久取消（历史标注；布局结论仍有效） | D-028 当时 `arch_layers_test` 497、`m5_tutorial_test` 1780（9 处最终坐标、Plot02–04、BossPlot plot_id 源断言、CoverG 存在、CoverA–F 缺失）、`d028_layout_probe` 各 146 checks/0 failed；D-029 后总断言 8993、D-030 后 9499（arch 845、tutorial 1829）；`LevelArtRoot.tscn` 不实例化；环境套件/HDRI/新美术导入永久取消；`project.godot` 编辑器噪声不提交 |
 | D-029 游戏外壳 / ESC 优先级 / 音频总线 / 设置 | `arch_layers_test` 675 断言（D-029 当时；D-030 后 845；D-032 后 930；D-033 后 993）、MainMenu/PauseMenu/共享面板/layer/组/ALWAYS、GameSettings API/默认/clamp/保存/清理、Master/Music/SFX 与 Sfx 池、CREDITS 20 条（D-032 起；D-030 时 19 含 Antler；D-029 时 18 历史）、DevTools/dev.ps1、PlayerController 去 ESC 临时分支；`m5_run_flow_test` 223 断言（D-030 时 220；PauseMenu open/close/暂停拒绝/ESC 优先级、MainMenu 子面板、Settings 滑条/全屏/恢复默认、Controls/Credits 含 Ladybug、清理）；真实窗口探针 D-029 当时各 89 checks/0 failed、D-032 后 D-030 回归各 240 checks×2（真实键鼠、全屏开/关恢复、返回主菜单、R 重开、性能）；无新音频/美术素材；settings.cfg 只在测试/探针清理，正式音乐/音效仍待用户提供 |
 | 5 格物品栏 / 商店 9 项 / F 金币交付（D-025，D-026 延续） | 单测与真实窗口双覆盖：`m5_inventory_test` 覆盖初始 5 空/选格/自动选槽/不堆叠/信号、商店 9 项与购买规则、三类 E 拾取、收获物品化、左键全规则、Q 丢弃与 ItemPickup、F 金币交付、旧 API 清理；`m5_hud_test` 覆盖 HUD 5 格/ItemInfo/Controls/暂停中购买；`m5_tutorial_test` 覆盖 F 金币交付与组 0→1 信号；真实窗口探针 121 checks / 0 failed（D-026） |
@@ -260,8 +260,9 @@ D-021～D-025 新增（非旧仓映射）：`Scripts/world/GuideNPC.gd`、`Scene
 每个里程碑：`check` PASS → 截图 → commit（`feat(m1): ...` / `art(m3): ...` / `fix(...)`）→ 中文四问汇报
 （做了什么 / 现在能否玩 / 下一步 / 需要用户做什么）。玩法或范围变更必须先问用户。
 
-**下一步（2026-12-16，D-036 后）**：
+**下一步（2026-12-17，D-037 后）**：
 1. **D-036 已完成（已发布）**：用户可下载 GitHub Release `v1.0.1-demo`（包含 D-035 的源码许可与提示价修复）；`v1.0.0-demo` 保留为历史版本。发布已完成，不要重复发布。
-2. **下一步编号 D-037**：等待用户给出具体任务；后续任何新 push/改标签/新 Release 仍需用户明确授权，不要移动或覆盖 `v1.0.0-demo`、`v1.0.1-demo` 标签/Release 资产。
-3. **M4 仍按 D-029 缩减关闭**：D-028 布局不改；光照/雾/后处理跳过；环境套件/HDRI/其它新美术导入永久取消（D-030 Antler、D-032 Ladybug 为已批准例外）。
-4. **发布后维护（D-036）**：任何新 push 或 Release 都必须由用户明确授权；不要 force push、改写历史或移动 `v1.0.0-demo`、`v1.0.1-demo` 标签/Release 资产。
+2. **D-037 已完成（本地/未发布）**：ViewModel 四件物品使用动画（草叉挥舞/喷壶与肥料袋前倾/医疗包向后）；`arch_layers_test` 997、全量 15/15 PASS、10015 断言。未 push、未发布；是否纳入后续版本由用户后续明确授权。
+3. **下一步编号 D-038**：等待用户给出具体任务；后续任何新 push/改标签/新 Release 仍需用户明确授权，不要移动或覆盖 `v1.0.0-demo`、`v1.0.1-demo` 标签/Release 资产。
+4. **M4 仍按 D-029 缩减关闭**：D-028 布局不改；光照/雾/后处理跳过；环境套件/HDRI/其它新美术导入永久取消（D-030 Antler、D-032 Ladybug 已批准例外）。
+5. **发布后维护**：任何新 push 或 Release 都必须由用户明确授权；不要 force push、改写历史或移动既有标签/Release 资产。
