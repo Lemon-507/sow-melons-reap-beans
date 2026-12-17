@@ -1,19 +1,20 @@
-# ACCEPTANCE — 完整复刻验收清单
+# ACCEPTANCE — 完整复刻 + 新需求验收清单
 
-> 目标：完整复刻当前游戏的玩法、数值、文案、界面、流程与素材表现，并保持工程精简。**必需项全部通过才算完成**；建议项用于人工试玩/后续维护，可如实报告未做项。
+> 目标：完整复刻当前游戏的玩法、数值、文案、界面与素材表现，并实现新增的**存档系统**与 **Kenney Nature Kit 环境套件**（不再白模），同时保持工程精简。**必需项全部通过才算完成**；建议项用于人工试玩/后续维护，可如实报告未做项。玩法规格见 `SPEC.md`，界面/环境见 `PRESENTATION.md`，逐字文案见 `TEXTS.md`。
 
 ## A. 工程与工具（必需）
 
-- [ ] `project.godot` 的主场景、4 个 autoload、输入映射、3 个碰撞层语义与 `SPEC.md` §1 一致；引擎为 Godot 4.8.*。
+- [ ] `project.godot` 的主场景、**5 个 autoload**（`DevTools → RunState → Sfx → GameSettings → SaveManager`）、输入映射、3 个碰撞层语义与 `SPEC.md` §1 一致；引擎为 Godot 4.8.*。
 - [ ] `powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check` 返回 0；日志中无 `SCRIPT ERROR` / `Parse Error` / `PROJECT ERROR` 等工程错误（仅允许 dev.ps1 已列出的 6 条环境噪声白名单）。
-- [ ] `tools/dev.ps1 run` 能启动到主菜单并进入 Level01；鼠标捕获、ESC 暂停、返回主菜单、退出正常。
+- [ ] `tools/dev.ps1 run` 能启动到主菜单并进入 Level01；鼠标捕获、ESC 暂停、存档/读档、返回主菜单、退出正常。
 - [ ] 场景/节点/分组/接口名满足 `SPEC.md` §1 与 `PRESENTATION.md` §2；DevTools 基础 `--shot` 截图可用；`MainMenu` 的截图旁路与 `GuideNPC` 的教学抑制钩子存在。
-- [ ] `Assets/**` 与随工程提供的原素材字节一致（不得改动/删除）；无新增模型/字体/音乐素材；`Assets/Licenses/CREDITS.md` 保留。
-- [ ] 代码/测试预算：5 个验收测试脚本每个 ≤ 500 行、合计 ≤ 2500 行；不复制旧仓库的巨型测试、docs、日志、HANDOFF/DECISIONS；没有把 `logs/`、`build/`、`dist/`、`Tests/_tmp/`、`.engine_data/` 提交进版本库。
+- [ ] 原有素材保持不变：`Assets/**` 中旧工程的 31 个玩法素材、CREDITS、图标、许可与配置不得改动/删除；**新增素材仅允许来自 Nature Kit**：`Assets/Models/Environment/NatureKit/` 的 329 个 GLB 与 `_inbox` 原包逐字节一致、不得改写；`Assets/Licenses/KenneyNatureKit-License.txt` 存在。
+- [ ] `Assets/Licenses/CREDITS.md` 与游戏内制作名单完整展示 **21 条**（原 20 条 + Nature Kit）；README 同步；无其它未登记素材。
+- [ ] 代码/测试预算：**6 个**验收测试脚本每个 ≤ 500 行、合计 ≤ 3000 行；不复制旧仓库的巨型测试/docs/日志/HANDOFF/DECISIONS；没有把 `logs/`、`build/`、`dist/`、`Tests/_tmp/`、`.engine_data/` 提交进版本库。
 
-## B. 5 个 headless 验收测试（必需）
+## B. 6 个 headless 验收测试（必需）
 
-要求：每个测试是 `Tests/<name>.tscn` + 同名 `.gd` 的独立场景，可被 `tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames <n> -NoImport` 单独运行；日志打印 `[<name>] OK/FAIL ...` 与 `[<name>] RESULT: PASS|FAIL`，失败退出码 1。测试只断言关键行为、数值与错误文案，不追求旧版的万条断言。`tools/test_all.ps1` 必须先 import 一次再跑完 5 个测试并输出 PASS/FAIL 汇总。
+要求：每个测试是 `Tests/<name>.tscn` + 同名 `.gd` 的独立场景，可被 `tools/dev.ps1 check -Scene res://Tests/<name>.tscn -Frames <n> -NoImport` 单独运行；日志打印 `[<name>] OK/FAIL ...` 与 `[<name>] RESULT: PASS|FAIL`，失败退出码 1。测试只断言关键行为、数值与错误文案，不追求旧版的万条断言。`tools/test_all.ps1` 已提供：先 import 一次，再跑完 6 个测试并输出 PASS/FAIL 汇总。
 
 1. **`Tests/test_farming.tscn`** — 种植/成长：
    - 胡萝卜 5s 发芽 → 5s 成长 → 5s 可收 MATURE → 5s 可收 MUTATING → 20s 变萝卜怪；南瓜 5s→10s 成长后永久 MATURE；混种沿用南瓜进度在 15s 进入不可收预警、20s 变强化怪。
@@ -25,42 +26,50 @@
    - 步枪需 300 金 + 基础核心、消耗最低价值（同值最左）者、满格也可买；非步枪满格被拒；购买成功自动选中新槽、新枪满弹、可重复购买；解锁标记不因消耗/交付回退，`reset_run` 才重置。
    - 蘑菇 20 金与全部交付价值；买/卖/解锁的完整成长链；含一条使用真实场景/公开状态的端到端流程：蘑菇→金币→买种/工具→种收→核心→南瓜/霸主种子解锁→步枪条件，至少验证到“获得强化核心并解锁霸主种子”。
 3. **`Tests/test_inventory_delivery.tscn`** — 物品栏与交付：
-   - 5 格、不堆叠、空槽可选、选格仅在变化时 emit；`add_item` 入第一个空槽且不自动选中、失败不改状态；`remove_item_at` 选中槽自动跳下一非空槽（循环）且清空槽保持原槽；全部 15 个 item_id 的名称/提示/可用路径。
+   - 5 格、不堆叠、空槽可选、选格仅在变化时 emit；`add_item` 入第一个空槽且不自动选中、失败不改状态；`remove_item_at` 选中槽自动跳下一非空槽（循环）且全空槽保持原槽；全部 15 个 item_id 的名称/提示/可用路径。
    - 拾取（蘑菇/基础/强化/霸主核心）成功/满格、丢弃保留 value/ammo、拾取后可再丢；武器弹药按槽保存、换弹/切槽/丢弃边界。
    - F 通用交付 5 类物品、空槽/不可交付错误原文、蘑菇触发 `mushroom_delivered`；boss_core 只能经阿豆特殊分支：缺 ResultPanel 不消耗、成功移除后打开结算且不折金币；2.8m 距离限制。
-4. **`Tests/test_combat_boss.tscn`** — 移动/战斗/Boss/仪式/结算：
+4. **`Tests/test_combat_boss.tscn`** — 移动/战斗/Boss/仪式/结算与环境：
    - 走 4.5/冲刺 7.2/跳高约 1.2/滞空约 0.64/Coyote/缓冲、相机与无敌帧；三种武器伤害/冷却/射程/弹匣/换弹/自动与半自动差异；草叉空挥；枪械射线只命中最近且需 `take_damage`。
    - 害虫/萝卜怪/强化萝卜怪/孢子弹 HP、速度、伤害、攻击距离/冷却；核心只从地块怪物掉落且落在死亡 xz 地面 +0.35；Boss 召唤的强化怪无掉落；Boss 二阶段只召唤一次。
    - Boss 仪式四步、E 不推进、失败不消耗、5s 破土；Boss HP 3000、≤1500 转阶段、SHIFT 1.0s、一阶段 `charge→spikes`、二阶段 `spikes→spores→quake`、暴露时长 3.0/1.8、伤害 ×3；charge/spikes/spores/quake 的预警时长、伤害、判定与安全条件（跳跃不免疫地刺、震地需着地且脚下 ≥1.45）。
    - 击败 Boss：不自动结算、停表、玩家免伤、恰好 1 个 boss_core（重复回调不重复生成）、BossPlot 复位；F 交付 boss_core → `ResultPanel` 通关/失败/R 重开/评级阈值全链路。
+   - **环境结构检查**：Level01 中 Ground/Walls/PlatformA/B/StepA/B/CoverG/Plot01..04/BossPlot 的可见表面有 Nature Kit 视觉实例（不是可见灰盒）；四组碰撞 AABB、坐标、顶面高度（Ground 0、Platform 1.5、Step 0.5、CoverG 0.6、Plot/BossPlot 不变）未改变；Kit 装饰节点不携带 CollisionShape/StaticBody/Area；不影响蘑菇刷新避障、瞄准/武器射线、Boss 震地安全判定。
 5. **`Tests/test_ui_tutorial.tscn`** — 界面与教学：
-   - 主菜单/暂停 5+6 按钮文案与信号、子面板打开隐藏标题按钮、Esc 优先级、暂停/商店/结算互斥与拒绝打开规则、主菜单开始/返回主菜单的 reset/暂停/鼠标/切场景行为、失败 ESC 无效、通关 ESC 可关闭与重开结算路径。
-   - 设置三路音量默认/范围/持久化（测试用独立临时 user 路径或还原设置）、全屏 headless 仅记偏好、恢复默认；操作说明 12 行、制作名单含全部 20 条；商店 UI 9 项文本/锁定态/Message；HUD 5 槽布局、ItemInfo 15 类、种子角标、弹药/金币/Boss 条/Toast/BossWarning/受击红闪/计时。
+   - 主菜单 **6** 按钮（含 `读取存档`）/暂停 **7** 按钮（含 `存档`）文案与信号、子面板（设置/操作/名单/存档）打开隐藏标题按钮、Esc 优先级（存档面板优先）、暂停/商店/结算互斥与拒绝打开规则、主菜单开始/返回主菜单的 reset/暂停/鼠标/切场景行为、失败面板按钮（`重新开始`/`从存档开始`）、失败 ESC 无效、通关 ESC 可关闭与重开结算路径。
+   - 设置三路音量默认/范围/持久化（测试用独立临时 user 路径或还原设置）、全屏 headless 仅记偏好、恢复默认；操作说明 12 行、制作名单含全部 **21 条**（含 Nature Kit）；商店 UI 9 项文本/锁定态/Message；HUD 5 槽布局、ItemInfo 15 类、种子角标、弹药/金币/Boss 条/Toast/BossWarning/受击红闪/计时。
    - 阿豆 5 组 16 句原文、组判定顺序、E 在气泡可见时前进/否则只显示当前句、离开/暂停/面板/切组隐藏且不自动恢复、`!` 规则、首次自动显示（0.75s/重试/只一次/headless 与截图跳过/`--tutorial` 强制）、组 0→1 唯一自动显示、组 4 交付前 E 只轮播、结算后 E 重开结算。
    - `RunState.reset_run` 全字段语义（保留 `guide_met`/`guide_auto_shown`）；计时仅 `run_active` 且未暂停；评级 ≤360 S/≤480 A/≤720 B/其余 C。
+6. **`Tests/test_saves.tscn`** — 存档系统（新增）：
+   - `SaveManager` 槽位文件：`user://saves/auto.json` + `manual_1..3.json`；**手动最多 3 个**；自动槽不可手动写入；手动槽可覆盖；槽为空/摘要 `用时 %s · 金币 %d` 正确；读取空槽/损坏 JSON/缺字段/不支持版本的提示与"不崩溃、不半载入、不覆盖原文件"行为。
+   - **完整往返**：保存后改变金币/HP/物品栏/选中槽/计时/guide 标记/玩家位置与视角/各方块作物状态与计时/害虫/怪物/掉落物/蘑菇刷新/霸主仪式与 Boss 战中 HP、阶段、状态机计时、精英、孢子等，再读取必须恢复保存瞬间；继续推进时间时与未保存前逻辑等价。读取期间不得触发自动存档/结算弹窗/重复核心。
+   - **自动存档触发**：普通空地种 carrot/pumpkin、套种、霸主地种 boss_seed、以及 WAITING 后 Boss 实际生成；每种成功后自动槽被覆盖且内容为最新状态；失败种植、浇水/施肥/收获/结算不触发；加载/恢复不触发。
+   - **入口/死亡流程**：暂停菜单 `存档` 打开面板，空槽 `保存`、已有槽 `覆盖`、每槽 `读取`；主菜单 `读取存档`（无存档 `暂无存档`）；死亡打开失败面板后 `重新开始` 复位重载、`从存档开始` 打开读取面板并恢复；通关后仍可暂停手动保存；R/ESC/Esc 跨面板优先级符合规格。
+   - 测试使用 dev.ps1 重定向的 `user://` 或临时目录，结束清理测试存档，不污染真实存档。
 
-- [ ] `powershell -ExecutionPolicy Bypass -File tools/test_all.ps1` 输出 5/5 PASS、0 FAIL、退出码 0。
+- [ ] `powershell -ExecutionPolicy Bypass -File tools/test_all.ps1` 输出 **6/6 PASS**、0 FAIL、退出码 0。
 - [ ] 如某条验收因实现方式需要调整（例如时间推进用公开调试方法），须保持断言语义与被测规则一致，并在测试注释中写明，不得删掉规则或放宽容差到失去意义。
 
 ## C. 完整游玩（必需）
 
 - [ ] 从主菜单开始，能以正常操作走通：采蘑菇 → F 交付换金 → 自动售货机购买工具/种子/武器 → 种胡萝卜并浇水（体验缺水暂停与害虫）→ 胡萝卜成熟/变异 → 击杀萝卜怪获得基础核心 → 解锁南瓜种子 → 种南瓜并套种胡萝卜获得强化核心 → 解锁霸主种子 → 完成霸主仪式 → 击败霸主南瓜 → 拾取霸主核心 → 到阿豆旁 F 交付 → 通关结算 → R 重开。
-- [ ] 失败路径：被怪物/Boss 打至 0 HP → 失败面板 → R 重开；通关面板 ESC 关闭后仍可走动、可回阿豆重开结算。
-- [ ] 暂停菜单、设置（音量/全屏/恢复默认）、操作说明、制作名单、退出游戏、返回主菜单在真实运行中行为正确。
-- [ ] 1280×720 与 1920×1080 下主菜单、HUD（5 槽/物品提示/提示行/操作行）、商店、对话气泡、暂停、结算不被截断或重叠；鼠标捕获/释放正确。
-- [ ] 对照 `docs/reference/*.png` 的 7 张当前画面：布局、配色、素材用途和总体观感一致（不要求逐像素相同，但不能缺主要控件/素材/层级）。
-- [ ] 通关与重开多次后无泄漏/重复节点、无残留暂停/鼠标状态、无报错。
+- [ ] **存档流程**：暂停菜单 `存档` 保存到空手动槽；已占用槽显示 `覆盖` 并可覆盖；最多 3 个手动槽；自动槽不可手动写入；暂停中/主菜单 `读取存档` 能恢复进度；退出并重新启动后存档仍在；种植与 Boss 破土后自动槽更新且不暂停游戏；死亡后 `重新开始` 与 `从存档开始` 均按预期工作；Boss 战中手动保存→读取能接着战斗继续。
+- [ ] 失败路径：被怪物/Boss 打至 0 HP → 失败面板 → R/重新开始可重开，从存档开始可恢复；通关面板 ESC 关闭后仍可走动、可回阿豆重开结算。
+- [ ] 暂停菜单、设置（音量/全屏/恢复默认）、操作说明、制作名单（21 条）、存档、退出游戏、返回主菜单在真实运行中行为正确。
+- [ ] 1280×720 与 1920×1080 下主菜单（6 按钮）、暂停菜单（7 按钮）、存档面板、HUD、商店、对话气泡、结算不被截断或重叠；鼠标捕获/释放正确；存档面板关闭后回到正确的下层菜单/面板。
+- [ ] **环境视觉**：实际打开游戏，Level01 不再是白模/灰盒：草地、路径、边缘崖壁/树木、高台、台阶、掩体、田块、Boss 场地与周边装饰均可辨认为 Nature Kit 风格；玩家出生视角、交互物、地块与 Boss 区域清晰；不出现大型物件挡视线/挡路；地面震地红绿标记清楚可见；分别查看 1280×720 与 1920×1080 画面。参考 `docs/reference/kenney_nature_kit_sample.png`、`kenney_nature_kit_preview.png` 与旧版 `docs/reference/*.png`（旧图只作 UI/布局参考）。
+- [ ] 通关、重开、读档多次后无泄漏/重复节点、无残留暂停/鼠标/存档面板状态、无报错。
 
 ## D. 性能与整洁（必需/建议）
 
-- [ ] 1080p 目标 60 FPS；draw calls <800、每模型材质 ≤2、纹理 ≤1024、同时粒子 <300；不因无关改动破坏旧版视觉预算（建议项，报告实测）。
-- [ ] 运行时缺失模型/未知物品仍能安全回退，不产生 SCRIPT ERROR；`Carrot.glb`/`CarrotCharacter.glb`/`spark_04.png` 已在 Assets。
-- [ ] 没有新增 HANDOFF/DECISIONS/审计文档；规格如有更新已直接改 `SPEC.md`/`TEXTS.md`/`ACCEPTANCE.md`；根目录没有日志/构建产物入库。
+- [ ] 1080p 目标 60 FPS；draw calls <800、每模型材质 ≤2、纹理 ≤1024、同时粒子 <300；加入 Nature Kit 装饰后仍满足（建议项，报告实测）。
+- [ ] 运行时缺失模型/未知物品仍能安全回退，不产生 SCRIPT ERROR；`Carrot.glb`/`CarrotCharacter.glb`/`spark_04.png` 与 NatureKit 素材已在 Assets；Kit 装饰无碰撞。
+- [ ] 没有新增 HANDOFF/DECISIONS/审计文档；规格如有更新已直接改 `SPEC.md`/`TEXTS.md`/`ACCEPTANCE.md`；根目录没有日志/构建产物入库；存档文件位于 `user://saves/`，不入库。
 - [ ] `git status` 只包含预期修改；未未经授权 push/tag/Release。
 
 ## E. 完成时汇报格式
 
-1. 已完成内容（按系统）。
+1. 已完成内容（按系统；含存档与环境套件）。
 2. `dev.ps1 check` 与 `test_all.ps1` 结果（测试名、PASS/FAIL、失败摘要）。
 3. 与规格/参考截图的已知差异（没有则写“无”）。
 4. 需要用户决定/下一步事项。

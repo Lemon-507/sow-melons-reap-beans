@@ -1,19 +1,20 @@
 # SPEC — 玩法规则、数值与流程（复刻基线）
 
-> 权威口径：旧仓库当前代码（D-037）+ README。本文与 `PRESENTATION.md`、`TEXTS.md` 一起构成新工程的规格；冲突时以旧仓库当前代码行为为准，再以本文为准。范围是**完整复刻当前游戏**：单机、单关、第一人称 3D、Godot 4.8、Windows x64。无存档、无音乐、无新素材、无新关卡。
+> 权威口径：旧仓库当前代码（D-037）+ README，以及本次新增需求（存档系统、Kenney Nature Kit 环境套件）。本文与 `PRESENTATION.md`、`TEXTS.md` 一起构成新工程的规格；冲突时以旧仓库当前代码行为为准，再以本文为准。范围是**完整复刻 D-037 单关闭环，并新增存档系统与 Nature Kit 环境套件（不再白模）**：单机、单关、第一人称 3D、Godot 4.8、Windows x64。无音乐、无新关卡。
 
 ## 1. 工程结构与硬约束
 
-- Godot `4.8.*` / GDScript / Forward Plus / Jolt；Windows 驱动 D3D12。主场景 `res://Scenes/UI/MainMenu.tscn`。`project.godot` 已提供：autoload 顺序 `DevTools → RunState → Sfx → GameSettings`；输入动作；`window/stretch/mode="canvas_items"`、`aspect="expand"`（基准逻辑画布 1152×648）。
+- Godot `4.8.*` / GDScript / Forward Plus / Jolt；Windows 驱动 D3D12。主场景 `res://Scenes/UI/MainMenu.tscn`。`project.godot` 已提供：autoload 顺序 `DevTools → RunState → Sfx → GameSettings → SaveManager`；输入动作；`window/stretch/mode="canvas_items"`、`aspect="expand"`（基准逻辑画布 1152×648）。
 - **必须保留供工具/测试使用的接口名与节点名**（旧自动化依赖）：
   - 场景：`res://Scenes/World/Level01.tscn`；`Level01` 下 `Player`、`Props/GuideNPC`、`Props/ShopTerminal`、`Props/Plot01..04`、`Props/BossPlot`、`Props/CrashedShip`、`Geometry/*`、`MushroomSpawner`、`HUD`、`ShopPanel`、`ResultPanel`、`SpeechBubble`、`PauseMenu`、`OverviewCamera`、`WorldEnvironment`、`Sun`。
   - `Player`（CharacterBody3D，组 `player`）子节点：`CollisionShape3D`、`Head/Camera3D/ViewModel`、`Interaction`、`PlayerTool`。
-  - 分组：`player`、`plots`、`boss_plots`、`boss`、`guide_npc`、`mushrooms`、`item_pickups`、`cores`、`monsters`、`pests`、`spores`、`interactables`、`hud`、`shop_panel`、`result_panel`、`speech_bubble`、`pause_menu`、`main_menu`、`mushroom_spawner`。
+  - 分组：`player`、`plots`、`boss_plots`、`boss`、`guide_npc`、`mushrooms`、`item_pickups`、`cores`、`monsters`、`pests`、`spores`、`interactables`、`hud`、`shop_panel`、`result_panel`、`speech_bubble`、`save_panel`、`pause_menu`、`main_menu`、`mushroom_spawner`。
   - `RunState` 的公开常量/字段/方法（如 `ITEM_NAMES`、`TOOL_ITEM_IDS`、`SEED_ITEM_IDS`、`INVENTORY_SIZE`、`add_item`、`select_slot`、`find_item_slot` 等）尽量与 `Scripts/autoload/DevTools.gd` 引用的接口保持兼容；DevTools 已随工程提供，不得删除或破坏基础 `--shot` 截图能力。若修改 DevTools，必须保留其基础截图行为。其余历史截图参数只在不会拖累玩法实现时兼容，不是验收阻塞项。
   - 基础截图协议：`MainMenu` 在自己是当前场景且 `DevTools.should_skip_menu()` 为真时隐藏自己并切到 `Level01`（不 `reset_run`）；`GuideNPC` 的自动首显在 headless 下跳过，在 `DevTools.is_tutorial_suppressed()` 时跳过、`DevTools.is_tutorial_forced()` 时强制立即显示。
 - **碰撞层语义**：位值 1 = 世界阻挡（地面/墙/高台/实体）；位值 2 = 可拾取 Area / 害虫（`collision_layer=2, mask=0`）；位值 4 = 地块 AimArea。武器射线 mask 全开、取最近碰撞体；瞄准信息射线 6m、mask=6；地面落点射线 mask=1、仅 body。
 - **逻辑 / 视觉 / 碰撞分层**：Visual 子树不得有碰撞，不得反向推进玩法；模型运行时用 `ResourceLoader.exists` + `load` 安全加载并回退，缺失不产生 SCRIPT ERROR。例外：`Carrot.glb`、`CarrotCharacter.glb` 可静态引用（素材已就位）；缺素材时允许视觉缺失但逻辑必须可玩。
-- 预算（防止重新臃肿）：游戏 GDScript 源码约 ≤ 8500 行；5 个验收测试脚本每个 ≤ 500 行、合计 ≤ 2500 行；不复制旧文档/旧测试/日志；新增设计写进本规格，不建 HANDOFF/DECISIONS。新模型/字体/音乐一律不加。
+- 预算（防止重新臃肿）：游戏 GDScript 源码约 ≤ 10000 行；6 个验收测试脚本每个 ≤ 500 行、合计 ≤ 3000 行；不复制旧文档/旧测试/日志；新增设计写进本规格，不建 HANDOFF/DECISIONS。新美术只允许使用已就位的 Nature Kit，不新增其它模型/字体/音乐。
+- 环境套件（新增）：Kenney Nature Kit 2.1（CC0）的 329 个 GLB 已原样复制到 `Assets/Models/Environment/NatureKit/`，许可文本在 `Assets/Licenses/KenneyNatureKit-License.txt`；游戏内制作名单必须展示 **21 条**（原 20 条 + Nature Kit）。Level01 中所有此前可见的白模表面（Ground、Walls、Platform、Step、Cover、Plot/BossPlot 底图）都必须以 Kit 模型或同风格材质替换/覆盖并可加环境装饰，不能再只见灰盒；规则、碰撞形状、坐标、平台高度、交互距离、AI/生成逻辑均不变。Kit 装饰纯视觉、不加碰撞，不得改变蘑菇刷新避障、瞄准射线、武器射线或 Boss 震地安全判定。可为观感微调天空/环境光/日光，但不加入 HDRI、雾、新后处理或其它外部素材。
 
 ## 2. 玩家、输入与交互
 
@@ -116,7 +117,7 @@
 - 品质：`care = clamp(40 + (water_units>=water_required ? 20 : 0) + (pest_count<=0 ? 20 : 0), 0, 100)`；`quality_multiplier = 0.8 + clamp(care,0,100)/100.0*0.7`；`core_value(base,care)=int(round(base*quality_multiplier(care)))`。正常成熟/变异必为 care=80（水达标+无虫），倍率 1.36。肥料不影响 care。
 - 收获（E，不是左键）：仅 `can_harvest()` 为真时成功——单作胡萝卜 MATURE 与 MUTATING 可收；单作南瓜仅 MATURE；混种恒不可收。先查空槽（满格拒绝且作物保持）；入栏第一个空槽、不自动选中；清空作物/害虫；不直接加金币。胡萝卜 value 固定 45（肥料 75，不乘品质）；南瓜 `int(round(60×倍率))`=82（肥料 112）。核心价值 `round(base×倍率)`：实战基础 136（肥料 166）、强化 408（肥料 438）；理论上限 150/450 只是 care=100 的数学极值，不是正常掉落。
 - 套种：只有单作南瓜处于 GERMINATING/GROWING 且未混种时可用胡萝卜种子套种成功；南瓜 MATURE 后不可；混种后不可再种任何种子/收获；套种消耗 1 个胡萝卜种子。套种混种怪死亡掉强化核心；单作胡萝卜怪掉基础核心。
-- 种植入口左键：种子用 2.5m 内最近普通地块（空地种、南瓜未成熟套种）；霸主种子用 2.5m 内最近霸主地；强化核心投喂用 2.5m 内最近霸主地；普通种子不可用于霸主地、霸主种子不可用于普通地/无霸主地。失败不消耗；成功才消耗种子。E 不推进种植/仪式，只显示当前提示。
+- 种植入口左键：种子用 2.5m 内最近普通地块（空地种、南瓜未成熟套种）；霸主种子用 2.5m 内最近霸主地；强化核心投喂用 2.5m 内最近霸主地；普通种子不可用于霸主地、霸主种子不可用于普通地/无霸主地。失败不消耗；成功才消耗种子。E 不推进种植/仪式，只显示当前提示。**每次成功种植/套种/种下霸主种子后都要立即覆盖自动存档**（成功后状态落盘，见 §10.4）。
 - 怪物死亡掉核心：在**死亡位置的 xz** 用向下射线（mask=1、仅 body、排除玩家/怪物/Boss 等）取地面，落点 y=地面+0.35；无命中则 y=死亡 y+0.35；生成 1 个 CorePickup（不自动入栏、不自动加金币、不吸附）；击杀时按当时 care/施肥计算 value。E 在 2m 内拾取，拾取成功才置 guide 标记。
 - 蘑菇刷新：`MushroomSpawner` 就绪后第 2 个物理帧生成初始 3 朵；之后每 8.0s 若场上 `<6` 尝试生成 1 朵；范围以父节点本地 xz ±13、y=0.05；候选须距 `plots`/`interactables`/`mushrooms` 水平 >2.0m、距玩家 >2.5m、与层 1 障碍无重叠（半径 0.45 球，中心 y+0.45）；最多尝试 40 次，失败本次不刷。蘑菇 value=20，交互 2.0m。
 
@@ -130,7 +131,7 @@
 2. PLANTED + 选中喷壶左键（2.0m 最近地块）：不消耗 → WATERED；结果 `仪式 1/3 完成：已浇水`。
 3. WATERED + 选中肥料左键（2.0m）：消耗 1 肥料 → FERTILIZED；结果 `仪式 2/3 完成：已施肥`。
 4. FERTILIZED + 选中 `elite_core` 左键（2.5m）：只消耗选中的强化核心 → `WAITING`、`_wait_timer=5.0`；结果 `强化核心投喂完成！霸主南瓜将在 5 秒后破土`。基础核心不能顶替。
-5. WAITING 5.0s 后（随场景暂停）生成 Boss 于 BossPlot `global_position+(0,1.6,0)`，toast `霸主南瓜破土！`。
+5. WAITING 5.0s 后（随场景暂停）生成 Boss 于 BossPlot `global_position+(0,1.6,0)`，toast `霸主南瓜破土！`。**Boss 初始化完成后立即覆盖自动存档**（视为“玩家召唤 Boss”；见 §10.4）。
 
 失败/重复步骤都只提示、不消耗、不推进；提示文案见 `TEXTS.md`。仪式浇水/施肥返回的文本不是普通 `浇水成功！`/`施肥成功！`，不触发物品使用动画。Boss 死亡后 BossPlot 复位 EMPTY、清 boss、隐藏种子球，核心只生成一次（守卫）。
 
@@ -174,10 +175,55 @@
 
 - `GameSettings`（autoload，配置不是存档）：文件 `user://settings.cfg`；段 `audio`（`master/music/sfx`，线性 0..1，默认 1.0）与 `display`（`fullscreen` bool，默认 false）。缺失/非法/非有限值回默认并 clamp；`set_volume_linear` 立即应用到 AudioServer（bus 缺失时忽略；0 用线性下限 0.0001 避免 −inf）并立刻保存；`reset_to_defaults` 应用并保存；headless 下全屏只记录偏好、不切窗口模式。音量总线 `Master/Music/SFX`（后者 send 到 Master），无音乐播放器。
 - `Sfx`（autoload）：6 个 `AudioStreamPlayer` 池（全部 bus `SFX`），运行时加载 4 个流：`shot.wav`、`hurt.wav`、`recycle.wav`、`kill_it.ogg`；headless 跳过播放；池满抢 `_players[0]`；音量 `play_shot=-8dB`、`play_hurt=-6dB`、`play_recycle=-6dB`、`kill_it=-3dB`；`play_by_name(name)` 支持上述四名，未知警告；`stop_all()` 退出时自动调用。触发点：成功开火→shot；玩家受伤→hurt；拾取/交付/购买成功→recycle；怪物死亡→kill_it。无音乐、无 UI 音、无草叉/浇水/施肥独立音效。
-- 4 个音频文件、19 个 GLB、8 张 PNG 已在 `Assets/`，不得替换；无字体、无音乐、无更多素材。
+- 原有的 4 个音频文件、19 个 GLB、8 张 PNG 不替换；新增环境素材只来自 Nature Kit（329 个 GLB，原样复制）。无字体、无音乐、无更多素材。当前制作名单共 21 条。
 
-## 10. 范围之外 / 后续扩展注意
+## 10. 存档系统（新增需求，替代旧“无存档”）
 
-- 不实现：局内存档/跨局持久化、正式音乐、NPC 骨骼动画、新关卡、新素材、新的环境/光照/后处理、旧 `LevelArtRoot` 接入（旧工程未使用）、额外操作系统/平台。当前范围就是旧版单关闭环。
-- 后续新增内容时先改本规格与 `ACCEPTANCE.md`，再实现；沿用上述数据驱动/逻辑视觉分层与 5 格物品栏模型，不复制旧仓库的历史文档和巨型测试。
+### 10.1 架构与文件
+
+- 新增全局 `SaveManager` autoload（`res://Scripts/autoload/SaveManager.gd`，已在 `project.godot` 注册，加载顺序在 `GameSettings` 之后）。它负责槽位元数据、JSON 读写与版本检查、原子写入、快照抓取/恢复调度、自动存档触发。设置（`GameSettings` 的 `user://settings.cfg`）独立，不混入存档。
+- 存档目录 `user://saves/`，共 4 个槽：
+  - 自动槽：`auto.json`，唯一；只能由自动触发覆盖，界面不提供手动写入。
+  - 手动槽：`manual_1.json`、`manual_2.json`、`manual_3.json`；**最多 3 个手动存档**。已有手动槽由玩家选择覆盖。
+- 每个存档为 UTF-8 JSON，包含 `version`（当前 1）、槽位类型/编号、保存时间戳、摘要（`run_time`、`gold`）与完整快照。写入采用临时文件再替换的方式；失败时保留旧文件并提示 `保存失败：无法写入存档`，不得崩溃。读取遇到损坏、缺字段或不受支持的版本时提示 `读取失败：存档损坏或版本不兼容`，不得半载入、不得崩溃、不得覆盖已有存档。
+- 读档 = 用快照**替换**当前单局状态（不先自动保存当前未保存进度）。开始新游戏、退出游戏都不删除存档。设置与存档互不影响。
+- 存档界面与摘要：槽名 `自动存档`、`手动存档 1`、`手动存档 2`、`手动存档 3`；空槽显示 `空`；非空摘要 `用时 %s · 金币 %d`（`%s` 为 mm:ss）。文件只需记录足够的摘要字段，不要求额外展示。
+
+### 10.2 入口与界面行为
+
+- 暂停菜单新增按钮 `存档`（位于“继续游戏”之后），打开 `SavePanel`：新建 `res://Scenes/UI/SavePanel.tscn`（CanvasLayer，组 `save_panel`，层级高于 40，`PROCESS_MODE_ALWAYS`，初始隐藏；由主菜单/暂停菜单/结算面板按需实例化）。面板标题 `存档`；列出自动槽+3 个手动槽：每槽显示槽名、空/摘要、`读取` 按钮；手动槽额外有 `保存`（空槽）或 `覆盖`（非空槽）按钮；自动槽没有保存/覆盖按钮。面板底部有 Message 与 `返回`（关闭面板回到来源菜单）。文案见 `TEXTS.md`。
+- 保存成功后留在面板并提示 `已保存到 %s`；读取成功后关闭相关面板/结算、载入 `Level01`、恢复快照、取消暂停、鼠标捕获。从暂停菜单读取会替换当前单局；主菜单读取直接进入 `Level01`；死亡面板的 `从存档开始` 也会替换失败状态。
+- 主菜单新增按钮 `读取存档`（位于“开始游戏”后）：打开 SavePanel 的读取模式，可读自动槽或手动槽。无存档时打开后提示 `暂无存档`；空槽的 `读取` 不可用或提示 `这个存档是空的`。
+- 失败结算面板新增两个按钮 `重新开始`、`从存档开始`：`重新开始` 等价于原 R 重开（`reset_run` + 重载 Level01）；`从存档开始` 打开 SavePanel 读取模式；没有存档时提示 `暂无存档`。R 仍只在面板可见时直接重开；失败面板 ESC 仍无效。成功结算面板维持原行为（R/ESC），不新增读取入口。
+- SavePanel/SaveManager 在暂停时仍能工作（ALWAYS）。保存可在任意能打开暂停菜单的时刻进行（包括 Boss 战期间），保存本身不改变游戏状态、不改变暂停/鼠标/计时。ESC 优先级：SavePanel 可见时先关 SavePanel 并消费 ESC，底层暂停菜单/失败面板保持；之后 ESC 才由底层菜单处理。
+- 手动保存按钮的行为：空手动槽为 `保存`，已有手动槽为 `覆盖`（直接覆盖并提示成功）；自动槽玩家不能覆盖；读取空槽显示 `这个存档是空的`。存档文件读写失败显示 §10.1 的提示，不改变当前运行状态。
+
+### 10.3 快照必须恢复的内容
+
+保存/读取必须是完整单局快照；恢复后继续玩的结果与保存瞬间一致（随机数后续序列不要求一致）：
+
+- `RunState` 全部状态：`gold`、`hp`、5 格物品栏（item_id/name/value/ammo）、选中槽、`run_time`、`run_active`、`guide_group_seen`、`guide_met`、`guide_auto_shown`、`guide_mushroom_delivered`、`guide_base_core_obtained`、`guide_elite_core_obtained`、`boss_defeated`、`boss_result_shown`。
+- 玩家：位置、朝向、俯仰角；恢复后 HUD 与战斗状态同步。
+- 普通地块：`plot_id`、作物/混种状态机（相位、`state_time`、`growth_elapsed`、水/冷却/施肥/虫害/套种伙伴等恢复所需字段）；场上害虫与地块怪物的类型、HP/max_hp、位置/角度、攻击冷却、与地块的绑定。
+- 霸主南瓜地仪式：阶段、等待计时、boss 核心生成守卫；场上的 Boss（存在时）：HP、阶段、状态机状态与计时、招式序号、当前攻击锁定信息、已生成地刺点、场上孢子、召唤的精英及绑定；读取后必须能接着当前战斗状态继续（包括在 Boss 攻击过程中保存的情况），纯视觉预警按恢复后的逻辑重建。
+- 动态实体：蘑菇、ItemPickup（含 value/ammo）、CorePickup（含 value/kind）、霸主核心、怪物、害虫、孢子弹、MushroomSpawner 计时与已生成蘑菇；位置、旋转、HP、归属与掉落权重要保持。
+- 不保存：打开的菜单/面板、暂停标志、鼠标模式、输入状态、音频播放进度、设置。读档后固定为未暂停、鼠标 CAPTURED；读档过程中禁止触发自动保存、结算/失败/商店弹窗、重复生成核心或物品。
+
+### 10.4 自动存档触发
+
+- 以下**成功完成**的事件后立即覆盖自动槽（只有一份，后一次覆盖前一次）：
+  1. 每次成功种植：普通地块空地种下 `carrot_seed` 或 `pumpkin_seed`；南瓜未成熟时成功套种胡萝卜；在霸主南瓜地成功种下 `boss_seed`（仪式第 1 步）。先完成种子消耗和作物/仪式状态变更，再写盘；失败不消耗、不触发。
+  2. 每次 Boss 被召唤：BossPlot 的 WAITING 计时结束并实际生成 Boss、初始化完成时。投喂强化核心本身不算召唤完成；若该时刻之前已有最近一次自动存档（例如种下霸主种子时的），会被本次覆盖。
+- 自动保存静默进行，不暂停、不改鼠标/计时、不弹面板；写盘失败只记录警告，不打断游戏。读档恢复、测试/初始化构造出的场景不得误触发自动保存。
+- 除此之外不新增自动保存点（浇水、施肥、收获、核心入栏、击败 Boss、结算、交付等不会自动保存）。
+
+### 10.5 测试与清理
+
+- 测试使用 dev.ps1 重定向的 `user://`（工程内 `.engine_data`）或独立临时用户目录；测试结束清理自己创建的存档，不能污染真实存档。
+- 必须测试：三个手动槽上限/覆盖/自动槽只读、损坏与版本错误、摘要、完整状态往返（含 Boss 战中途）、所有自动触发、读档不误触发自动保存、死亡面板两条路径、主菜单/暂停菜单读取入口。
+
+## 11. 范围之外 / 后续扩展注意
+
+- 不实现：正式音乐、NPC 骨骼动画、新关卡、除 Nature Kit 之外的新素材、HDRI/新后处理套件、旧 `LevelArtRoot` 接入（旧工程未使用）、额外操作系统/平台。无存档限制已被 §10 取代。
+- 后续新增内容时先改本规格与 `ACCEPTANCE.md`，再实现；沿用数据驱动/逻辑视觉分层、5 格物品栏模型与存档快照机制，不复制旧仓库的历史文档和巨型测试。
 - 技术验收、UI 布局、文案与素材映射分别是 `PRESENTATION.md`、`TEXTS.md`、`ACCEPTANCE.md`。

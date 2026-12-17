@@ -21,6 +21,7 @@ DevTools="*res://Scripts/autoload/DevTools.gd"
 RunState="*res://Scripts/autoload/RunState.gd"
 Sfx="*res://Scripts/autoload/Sfx.gd"
 GameSettings="*res://Scripts/autoload/GameSettings.gd"
+SaveManager="*res://Scripts/autoload/SaveManager.gd"
 
 [display]
 

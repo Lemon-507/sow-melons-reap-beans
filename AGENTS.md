@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本目录是《Sow Melons, Reap Beans!》的**紧凑复刻工程**（Godot 4.8 / GDScript / Windows x64 / 第一人称 3D 单关垂直切片）。游戏的权威规格是 `SPEC.md`、`PRESENTATION.md`、`TEXTS.md`，验收标准是 `ACCEPTANCE.md`。
+本目录是《Sow Melons, Reap Beans!》的**紧凑复刻工程**（Godot 4.8 / GDScript / Windows x64 / 第一人称 3D 单关垂直切片），当前需求 = **完整复刻 D-037 + 新增存档系统 + Kenney Nature Kit 环境套件（不再白模）**。权威规格是 `SPEC.md`、`PRESENTATION.md`、`TEXTS.md`，验收标准是 `ACCEPTANCE.md`。
 
 ## 开始读什么
 
@@ -11,10 +11,10 @@
 
 ## 不可改动 / 固定项
 
-- `Assets/**`（素材二进制、CREDITS、.import、_inbox）必须保持原样；不得替换、重命名、删除或改写模型/音频/贴图。需要视觉变化时用运行时缩放、旋转、材质染色或程序化回退。
-- `Assets/Licenses/CREDITS.md` 是许可依据；游戏内「制作名单」必须显示其全部 20 条署名原文。源码许可为 **All rights reserved**（见根 `LICENSE`）。
+- 旧工程提供的 `Assets/**`（19 个玩法 GLB、8 张 PNG、4 个音频、CREDITS、.import、_inbox）不得替换、重命名、删除或改写模型/音频/贴图。**新增素材只允许来自已就位的 Nature Kit**（`Assets/Models/Environment/NatureKit/` 的 329 个 GLB，原样复制自 `_inbox/kenney_nature-kit`），不得改写其文件；需要视觉变化时只做运行时缩放、旋转、材质染色或程序化回退。原 `_inbox` 保持原样。
+- `Assets/Licenses/CREDITS.md` 是许可依据；游戏内「制作名单」必须显示其全部 **21 条**署名原文（原 20 条 + `Nature Kit by Kenney (www.kenney.nl) — CC0 1.0 — https://kenney.nl/assets/nature-kit（环境套件）`）。源码许可为 **All rights reserved**（见根 `LICENSE`）。
 - 引擎/导出：Godot `4.8.*`，Forward Plus，Windows x64，主场景 `res://Scenes/UI/MainMenu.tscn`；`project.godot` 已配置输入映射、autoload 顺序、D3D12 与 Jolt 物理。不要升级引擎或更换框架。
-- 四个 autoload：`DevTools`、`RunState`、`Sfx`、`GameSettings`。`Scripts/autoload/DevTools.gd` 是复用的 QA 工具，不应删改；至少保留基础 `--shot` 截图与教学钩子所需接口；其余历史截图参数按 DevTools 现有接口尽力兼容，不作为游戏验收阻塞（`SPEC.md` §1）。
+- 五个 autoload：`DevTools`、`RunState`、`Sfx`、`GameSettings`、`SaveManager`。`Scripts/autoload/DevTools.gd` 是复用的 QA 工具，不应删改；至少保留基础 `--shot` 截图与教学钩子所需接口；其余历史截图参数按 DevTools 现有接口尽力兼容，不作为游戏验收阻塞（`SPEC.md` §1）。`SaveManager.gd` 需按 `SPEC.md` §10 实现。
 - `.ps1` 文件 UTF-8 **with BOM**；`.gd` / `.tscn` / `.tres` / `.md` / `.cfg` 为 UTF-8 **无 BOM**。文本换行 LF。
 - 不要复制旧仓库的文档、日志、截图、旧测试或构建产物。构建/导入/测试产物（`build/`、`dist/`、`logs/`、`Tests/_tmp/`、`.engine_data/`、`.godot/`）不入库。
 
@@ -30,7 +30,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 run
 # 只跑某个 headless 测试场景
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check -Scene res://Tests/test_farming.tscn -Frames 600 -NoImport
 
-# 全部验收测试（脚本已提供；需先按 ACCEPTANCE.md 建好 5 个测试场景）
+# 全部验收测试（脚本已提供；需先按 ACCEPTANCE.md 建好 6 个测试场景）
 powershell -ExecutionPolicy Bypass -File tools/test_all.ps1
 
 # 基础截图（DevTools 已提供 --shot；需要窗口渲染）
@@ -44,11 +44,11 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1
 
 ## 测试与验收
 
-- 规格要求 5 个聚焦的 headless 测试场景（见 `ACCEPTANCE.md`）：`test_farming`、`test_economy_shop`、`test_inventory_delivery`、`test_combat_boss`、`test_ui_tutorial`。每个测试打印 `[test_xxx] OK/FAIL ...` 和 `[test_xxx] RESULT: PASS|FAIL`，失败退出码 1，成功退出码 0。
-- 每个测试脚本 ≤ 500 行，测试总计 ≤ 2500 行；不要写 10,000 条断言或复制旧测试。测试要覆盖关键数值、错误文案、边界行为，而不是逐像素复刻旧断言。
-- `tools/test_all.ps1` 已提供：先 import，再逐个 `check -Scene ... -NoImport` 运行 5 个测试，任一缺失或失败退出非零，并给出 PASS/FAIL 汇总；不要绕过它自称验收通过。
+- 规格要求 **6 个**聚焦的 headless 测试场景（见 `ACCEPTANCE.md`）：`test_farming`、`test_economy_shop`、`test_inventory_delivery`、`test_combat_boss`、`test_ui_tutorial`、`test_saves`。每个测试打印 `[test_xxx] OK/FAIL ...` 和 `[test_xxx] RESULT: PASS|FAIL`，失败退出码 1，成功退出码 0。
+- 每个测试脚本 ≤ 500 行，测试总计 ≤ 3000 行；不要写 10,000 条断言或复制旧测试。测试要覆盖关键数值、错误文案、边界行为，而不是逐像素复刻旧断言。
+- `tools/test_all.ps1` 已提供：先 import，再逐个 `check -Scene ... -NoImport` 运行 6 个测试，任一缺失或失败退出非零，并给出 PASS/FAIL 汇总；不要绕过它自称验收通过。
 - 完成任务前至少运行 `tools/test_all.ps1` 和 `tools/dev.ps1 check`，确认 0 FAIL、0 个 Script/Parse/Project Error（允许 dev.ps1 的已知环境噪声白名单）。
-- UI/视觉可对照旧仓库的参考截图，但对照旧仓库必须是只读、按需、明确目的。
+- UI/旧版玩法可对照本工程 `docs/reference/` 的旧截图（仅 UI/布局参考）；环境风格对照 `docs/reference/kenney_nature_kit_sample.png` / `kenney_nature_kit_preview.png`。旧仓库只在明确目的下只读、按需对照。
 
 ## 省 token 的工程纪律
 
@@ -61,5 +61,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1
 ## 边界与交付
 
 - 游戏只依赖本工程内的 `Assets`、`Scenes`、`Scripts`、`Resources`；运行时模型缺失应有安全回退（`Carrot.glb` 与 `CarrotCharacter.glb` 两个视觉场景例外，但素材已就位）。
-- 不加入未登记素材、音乐、字体、存档系统、新关卡或新玩法；这些属于后续需求。
+- 存档系统（`SPEC.md` §10）的要求：所有可持久化实体/状态必须有保存与恢复路径（包括 Boss 战中途、孢子、害虫、地块计时与品质）；恢复过程禁止触发自动存档；存档写入 `user://saves/`，不得写入 `settings.cfg`；测试必须用隔离的 user 目录/清理存档。
+- 环境套件的硬约束（`SPEC.md` §1、`PRESENTATION.md` §2.1）：只换视觉，不改碰撞/坐标/顶面高度/交互与生成逻辑；Kit 装饰不得加碰撞；不要用 Kit 模型替换玩法视觉（作物/敌人/核心/武器/NPC/飞船）；不要用 Kit 蘑菇装饰污染可拾取蘑菇区域。
+- 不加入未登记素材、音乐、字体、新关卡或其它新玩法；存档系统与环境套件已列入当前需求，不得当成“未来功能”删掉。
 - 不移动或覆盖任何旧的 `v1.0.0-demo` / `v1.0.1-demo` Release、标签和旧仓库；本工程是新起点。

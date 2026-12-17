@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 <#
-  运行 5 个 headless 验收测试：先 import 一次，再逐个调用 tools/dev.ps1 check。
+  运行 6 个 headless 验收测试：先 import 一次，再逐个调用 tools/dev.ps1 check。
   用法：powershell -ExecutionPolicy Bypass -File tools/test_all.ps1
   测试脚本由复刻实现按 ACCEPTANCE.md 提供；任一缺失或失败则退出码 1。
 #>
@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dev = Join-Path $PSScriptRoot 'dev.ps1'
 $frames = 1200
-$tests = @('test_farming', 'test_economy_shop', 'test_inventory_delivery', 'test_combat_boss', 'test_ui_tutorial')
+$tests = @('test_farming', 'test_economy_shop', 'test_inventory_delivery', 'test_combat_boss', 'test_ui_tutorial', 'test_saves')
 
 if (-not (Test-Path -LiteralPath $dev)) {
     Write-Host ("FAIL: missing {0}" -f $dev) -ForegroundColor Red
