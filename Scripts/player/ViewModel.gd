@@ -35,10 +35,11 @@ const TOOL_MODELS := {
 	},
 	"pitchfork": {
 		# D-015：草叉 = 初始近战武器（原 Pitchfork 模型转正）
+		# D-037：yaw=180/pitch=0，叉头朝前、玩家正对草叉前进方向；使用动画改为前刺。
 		"path": "res://Assets/Models/Weapons/Pitchfork/Pitchfork.glb",
 		"scale": 0.18,
-		"yaw": -90.0,
-		"pitch": -30.0,
+		"yaw": 180.0,
+		"pitch": 0.0,
 		"center": true,
 		"target_center": Vector3(0.28, -0.30, -0.45),
 		"offset": Vector3.ZERO,
@@ -204,9 +205,9 @@ const TOOL_MODELS := {
 ## 角度为相对静止姿态的 Mount 旋转增量（以物品 AABB 中心为枢轴）；offset 为 Mount 局部空间位移；duration 单位秒。
 const USE_ANIMATIONS := {
 	"pitchfork": {
-		"duration": 0.26,
-		"rotation_degrees": Vector3(-42.0, 16.0, 0.0),
-		"offset": Vector3(-0.035, -0.03, -0.03),
+		"duration": 0.4,
+		"rotation_degrees": Vector3.ZERO,
+		"offset": Vector3(0.0, 0.0, -0.34),
 	},
 	"watering_can": {
 		"duration": 0.28,

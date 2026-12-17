@@ -1693,6 +1693,7 @@ func _check_d037_use_animations() -> void:
 	var vm_script := load("res://Scripts/player/ViewModel.gd") as GDScript
 	var constants: Dictionary = vm_script.get_script_constant_map() if vm_script != null else {}
 	var animations: Dictionary = constants.get("USE_ANIMATIONS", {})
+	var tool_models: Dictionary = constants.get("TOOL_MODELS", {})
 	var animated_ids: Array[String] = ["pitchfork", "watering_can", "fertilizer", "medkit"]
 	var configs_ok := animations.size() == animated_ids.size()
 	for item_id in animated_ids:
@@ -1700,14 +1701,16 @@ func _check_d037_use_animations() -> void:
 		var duration := float(config.get("duration", 0.0))
 		var rotation: Vector3 = config.get("rotation_degrees", Vector3.ZERO)
 		var offset: Vector3 = config.get("offset", Vector3.ZERO)
-		configs_ok = configs_ok and duration > 0.0 and duration <= 0.35 and (rotation.length() > 0.0 or offset.length() > 0.0)
+		configs_ok = configs_ok and duration > 0.0 and duration <= 0.40 and (rotation.length() > 0.0 or offset.length() > 0.0)
 		if item_id == "pitchfork":
-			configs_ok = configs_ok and rotation.x < 0.0 and absf(rotation.y) > 0.0
+			var pitchfork: Dictionary = tool_models.get("pitchfork", {})
+			configs_ok = configs_ok and absf(duration - 0.4) <= 0.001 and rotation.length() < 0.001 and offset.z <= -0.20 and absf(float(pitchfork.get("yaw", 0.0)) - 180.0) < 0.001 and absf(float(pitchfork.get("pitch", 999.0))) < 0.001
 		elif item_id == "medkit":
 			configs_ok = configs_ok and rotation.x > 0.0 and offset.z > 0.0
 		else:
+			configs_ok = configs_ok and duration <= 0.35
 			configs_ok = configs_ok and rotation.x < 0.0 and offset.z < 0.0
-	_expect_bool("D-037 use animation configs cover four tools with quick directional poses", configs_ok, true)
+	_expect_bool("D-037 use animation configs cover four tools with directional poses (pitchfork 0.4s forward thrust)", configs_ok, true)
 
 	var tool_src := FileAccess.get_file_as_string("res://Scripts/player/PlayerTool.gd")
 	var emits_ok := tool_src.contains("tool_used.emit(\"pitchfork\")") and tool_src.contains("tool_used.emit(\"watering_can\")") and tool_src.contains("tool_used.emit(\"fertilizer\")") and tool_src.contains("tool_used.emit(\"medkit\")")
@@ -1718,7 +1721,6 @@ func _check_d037_use_animations() -> void:
 	add_child(player)
 	var vm := player.get_node("Head/Camera3D/ViewModel") as Node3D
 	var mount := vm.get_node("Mount") as Node3D
-	var tool_models: Dictionary = constants.get("TOOL_MODELS", {})
 	var runtime_failures: Array[String] = []
 	for item_id in animated_ids:
 		RunState.reset_run()
@@ -1732,12 +1734,16 @@ func _check_d037_use_animations() -> void:
 		var center_now: Vector3 = mount.transform * pivot
 		var direction_ok := true
 		if item_id == "pitchfork":
-			direction_ok = mount.rotation.x < 0.0
+			direction_ok = mount.rotation.length() < 0.001 and (pivot.z - center_now.z) > 0.20
 		elif item_id == "medkit":
 			direction_ok = mount.rotation.x > 0.0 and center_now.z > pivot.z
 		else:
 			direction_ok = mount.rotation.x < 0.0 and center_now.z < pivot.z
-		var moved_ok := mount.rotation.length() > 0.01 and (center_now - pivot).length() > 0.001
+		var moved_ok := false
+		if item_id == "pitchfork":
+			moved_ok = (center_now - pivot).length() > 0.20
+		else:
+			moved_ok = mount.rotation.length() > 0.01 and (center_now - pivot).length() > 0.001
 		var active_ok := bool(vm.call("is_use_animation_active"))
 		vm.call("_process", duration + 0.1)
 		var settled_ok := not bool(vm.call("is_use_animation_active")) and mount.transform.is_equal_approx(Transform3D.IDENTITY)
