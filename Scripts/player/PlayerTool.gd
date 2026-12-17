@@ -15,12 +15,13 @@ class_name PlayerTool
 ## - 每物理帧：相机射线读取瞄准地块状态（水/肥/虫/怪物 HP）推给 HUD；更新 AmmoInfo。
 ##   AmmoInfo 依当前选中枪械更新，选中非枪械/空槽时隐藏。
 ##
-## 三层拆分（D-008）：本脚本只做逻辑/输入与逻辑→HUD；后坐力等纯视觉由 ViewModel 订阅 tool_used。
+## 三层拆分（D-008）：本脚本只做逻辑/输入与逻辑→HUD；后坐力与物品使用动画等纯视觉由 ViewModel 订阅 tool_used。
 
 @export var player: CharacterBody3D
 @export var camera: Camera3D
 
-## 逻辑 → 视觉层事件（D-008）：武器成功开火后广播，ViewModel 订阅做后坐力（纯视觉）
+## 逻辑 → 视觉层事件（D-008）：武器成功开火 / 草叉挥舞 / 成功浇水、施肥、使用医疗包后广播；
+## ViewModel 订阅做后坐力与物品使用动画（D-037，纯视觉）
 signal tool_used(tool_id: String)
 
 ## 浇水/施肥的靠近判定距离（MVP_SPEC §6.2：2m 内）
@@ -209,13 +210,13 @@ func _melee() -> void:
 	if _melee_timer > 0.0 or camera == null:
 		return
 	_melee_timer = MELEE_COOLDOWN
+	tool_used.emit("pitchfork")
 	var hit := _raycast_dir(-camera.global_basis.z, MELEE_RANGE, false, 0xFFFFFFFF)
 	if hit.is_empty():
 		return
 	var collider: Object = hit.get("collider")
 	if collider != null and collider.has_method("take_damage"):
 		collider.call("take_damage", MELEE_DAMAGE)
-		tool_used.emit("pitchfork")
 
 
 ## 开火：仅在当前选中槽就是该武器、且弹药在槽位 item.ammo 中时生效。
@@ -291,7 +292,10 @@ func _water() -> void:
 	if plot == null:
 		_toast("靠近地块 2m 内才能浇水")
 		return
-	_toast(str(plot.call("water_crop")))
+	var result := str(plot.call("water_crop"))
+	_toast(result)
+	if result == "浇水成功！":
+		tool_used.emit("watering_can")
 
 
 func _fertilize() -> void:
@@ -299,7 +303,10 @@ func _fertilize() -> void:
 	if plot == null:
 		_toast("靠近作物 2m 内才能施肥")
 		return
-	_toast(str(plot.call("fertilize_crop")))
+	var result := str(plot.call("fertilize_crop"))
+	_toast(result)
+	if result == "施肥成功！":
+		tool_used.emit("fertilizer")
 
 
 ## 普通种子（胡萝卜/南瓜）左键：2.5m 内最近地块（含霸主地）；霸主地拒绝，普通地交给 Plot.use_seed。
@@ -350,6 +357,7 @@ func _use_medkit() -> void:
 		return
 	RunState.heal(RunState.MEDKIT_HEAL)
 	_toast("使用 医疗包：回复 50 HP（HP %d/%d）" % [RunState.hp, RunState.MAX_HP])
+	tool_used.emit("medkit")
 
 
 func _update_ammo_hud() -> void:

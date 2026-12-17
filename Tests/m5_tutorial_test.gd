@@ -209,8 +209,8 @@ const CURRENT_DOC_PATHS: Array = [
 	"res://Assets/Licenses/CREDITS.md",
 ]
 ## 现行文档中允许出现旧称的行：必须显式带以下标记之一（D-025~D-036 取代/历史标注）；表格行同样按整行判定
-const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "D-031", "D-032", "D-033", "D-034", "D-035", "D-036", "历史标注", "历史说明", "旧称对照"]
-const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / D-033 / D-034 / D-035 / D-036 / 历史标注 / 历史说明 / 旧称对照 之一"
+const HISTORY_MARKERS: Array = ["D-025", "D-026", "D-027", "D-028", "D-029", "D-030", "D-031", "D-032", "D-033", "D-034", "D-035", "D-036", "D-037", "历史标注", "历史说明", "旧称对照"]
+const HISTORY_MARKER_DOC := "该行须含 D-025 / D-026 / D-027 / D-028 / D-029 / D-030 / D-031 / D-032 / D-033 / D-034 / D-035 / D-036 / D-037 / 历史标注 / 历史说明 / 旧称对照 之一"
 
 ## 5 组组名（与 D-023/D-025 一致）
 const EXPECTED_GROUP_NAMES: Array = [

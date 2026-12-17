@@ -1,8 +1,8 @@
 extends Node3D
 ## 玩家第一人称物品 viewmodel 框架（M3；D-008/D-026 视觉层）。
 ##
-## 只读逻辑状态（RunState.get_selected_item_id() / 玩家速度）+ 订阅 PlayerTool.tool_used 做后坐力；
-## **不参与任何玩法判定/计时**（纯视觉，无碰撞）。不做手臂骨骼动画、不做物品使用动画。
+## 只读逻辑状态（RunState.get_selected_item_id() / 玩家速度）+ 订阅 PlayerTool.tool_used 做后坐力与物品使用动画；
+## **不参与任何玩法判定/计时**（纯视觉，无碰撞）。不做手臂骨骼动画；D-037 新增四件物品的一次性使用动画（Mount 局部变换，根节点 bob/后坐力不变）。
 ##
 ## D-026：TOOL_MODELS 扩展为全部 15 个 item_id 的第一人称模型映射（沿用常量名）：
 ## 4 个工具/武器保持 D-020 原配置；11 个非工具物品（种子/作物/蘑菇/基础核心/强化核心/霸主核心/
@@ -200,6 +200,31 @@ const TOOL_MODELS := {
 	},
 }
 
+## D-037：四件物品的一次性使用动画（只改 Mount 的视觉变换；0 → 峰值 → 0，播放期间延迟切换模型）。
+## 角度为相对静止姿态的 Mount 旋转增量（以物品 AABB 中心为枢轴）；offset 为 Mount 局部空间位移；duration 单位秒。
+const USE_ANIMATIONS := {
+	"pitchfork": {
+		"duration": 0.26,
+		"rotation_degrees": Vector3(-42.0, 16.0, 0.0),
+		"offset": Vector3(-0.035, -0.03, -0.03),
+	},
+	"watering_can": {
+		"duration": 0.28,
+		"rotation_degrees": Vector3(-30.0, 0.0, 0.0),
+		"offset": Vector3(0.0, -0.015, -0.01),
+	},
+	"fertilizer": {
+		"duration": 0.28,
+		"rotation_degrees": Vector3(-30.0, 0.0, 0.0),
+		"offset": Vector3(0.0, -0.015, -0.01),
+	},
+	"medkit": {
+		"duration": 0.26,
+		"rotation_degrees": Vector3(28.0, 0.0, 0.0),
+		"offset": Vector3(0.0, 0.0, 0.04),
+	},
+}
+
 @export var base_position := Vector3(0.17, -0.14, -0.31)
 @export var bob_amplitude := 0.008
 @export var bob_speed := 7.0
@@ -220,6 +245,13 @@ var _recoil_enabled := false
 var _phase := 0.0
 var _recoil_offset := 0.0
 var _recoil_velocity := 0.0
+## D-037 一次性使用动画状态（duration <= 0 表示未播放）
+var _use_animation_duration := 0.0
+var _use_animation_elapsed := 0.0
+var _use_animation_pose := 0.0
+var _use_animation_rotation := Vector3.ZERO
+var _use_animation_offset := Vector3.ZERO
+var _use_animation_pivot := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -230,11 +262,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_ensure_refs()
+	_update_recoil(delta)
+	_update_use_animation(delta)
 	var selected_id := RunState.get_selected_item_id()
-	if selected_id != _current_item_id:
+	if selected_id != _current_item_id and not is_use_animation_active():
 		_switch_tool(selected_id)
 	_update_bob(delta)
-	_update_recoil(delta)
 
 
 ## 按选中的 item_id 切换第一人称模型；空槽/未知/资源缺失隐藏模型（纯视觉，不反向影响逻辑）。
@@ -244,6 +277,13 @@ func _switch_tool(item_id: String) -> void:
 	# 切换时重置后坐力，避免残留偏移；同时立刻摘除旧模型，保证 Mount 下同时最多 1 个物品模型
 	_recoil_offset = 0.0
 	_recoil_velocity = 0.0
+	_use_animation_duration = 0.0
+	_use_animation_elapsed = 0.0
+	_use_animation_pose = 0.0
+	_use_animation_rotation = Vector3.ZERO
+	_use_animation_offset = Vector3.ZERO
+	if _mount != null:
+		_mount.transform = Transform3D.IDENTITY
 	if _model != null:
 		if _model.get_parent() == _mount:
 			_mount.remove_child(_model)
@@ -306,6 +346,14 @@ func is_recoil_enabled() -> bool:
 	return _recoil_enabled
 
 
+func is_use_animation_active() -> bool:
+	return _use_animation_duration > 0.0
+
+
+func get_use_animation_config(item_id: String) -> Dictionary:
+	return USE_ANIMATIONS.get(item_id, {})
+
+
 func has_config(item_id: String) -> bool:
 	return TOOL_MODELS.has(item_id)
 
@@ -333,13 +381,39 @@ func _update_bob(delta: float) -> void:
 			0.0
 		)
 	position = base_position + bob + Vector3(0.0, _recoil_offset * 0.15, _recoil_offset)
-	rotation.x = _recoil_offset * 0.9
+	rotation = Vector3(_recoil_offset * 0.9, 0.0, 0.0)
 
 
 func _update_recoil(delta: float) -> void:
 	var acceleration := -recoil_stiffness * _recoil_offset - recoil_damping * _recoil_velocity
 	_recoil_velocity += acceleration * delta
 	_recoil_offset = clampf(_recoil_offset + _recoil_velocity * delta, 0.0, recoil_max_offset)
+
+
+func _update_use_animation(delta: float) -> void:
+	if _use_animation_duration <= 0.0:
+		_use_animation_pose = 0.0
+		if _mount != null:
+			_mount.transform = Transform3D.IDENTITY
+		return
+	_use_animation_elapsed += delta
+	if _use_animation_elapsed >= _use_animation_duration:
+		_use_animation_duration = 0.0
+		_use_animation_elapsed = 0.0
+		_use_animation_pose = 0.0
+		_use_animation_rotation = Vector3.ZERO
+		_use_animation_offset = Vector3.ZERO
+		if _mount != null:
+			_mount.transform = Transform3D.IDENTITY
+		return
+	var t := _use_animation_elapsed / _use_animation_duration
+	_use_animation_pose = sin(t * PI)
+	if _mount != null:
+		# D-037：以物品 AABB 中心为枢轴旋转，避免整件物品被甩出视野；再叠加小位移。
+		var use_rotation := _use_animation_rotation * _use_animation_pose
+		var use_offset := _use_animation_offset * _use_animation_pose
+		var use_basis := Basis.from_euler(use_rotation)
+		_mount.transform = Transform3D(use_basis, use_offset + _use_animation_pivot - use_basis * _use_animation_pivot)
 
 
 func _ensure_refs() -> void:
@@ -353,10 +427,20 @@ func _ensure_refs() -> void:
 		_tool.connect("tool_used", _on_tool_used)
 
 
-func _on_tool_used(_tool_id: String) -> void:
-	if not _recoil_enabled:
+func _on_tool_used(tool_id: String) -> void:
+	if _recoil_enabled:
+		_recoil_velocity = minf(_recoil_velocity + recoil_kick_velocity, 3.0)
+	if not USE_ANIMATIONS.has(tool_id) or tool_id != _current_item_id:
 		return
-	_recoil_velocity = minf(_recoil_velocity + recoil_kick_velocity, 3.0)
+	var config: Dictionary = USE_ANIMATIONS[tool_id]
+	var degrees: Vector3 = config.get("rotation_degrees", Vector3.ZERO)
+	_use_animation_duration = maxf(float(config.get("duration", 0.25)), 0.01)
+	_use_animation_elapsed = 0.0
+	_use_animation_pose = 0.0
+	_use_animation_rotation = Vector3(deg_to_rad(degrees.x), deg_to_rad(degrees.y), deg_to_rad(degrees.z))
+	_use_animation_offset = config.get("offset", Vector3.ZERO)
+	_use_animation_pivot = (TOOL_MODELS.get(tool_id, {}) as Dictionary).get("target_center", Vector3.ZERO)
+
 
 ## 计算模型在 Mount 空间下的合并包围盒（用于长柄工具按中心摆放）
 func _model_aabb(root: Node3D) -> AABB:

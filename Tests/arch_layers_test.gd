@@ -17,6 +17,7 @@ extends Node
 ## D-032：成长硬暂停（CropGrowth 门槛/标签/查询）、PestVisual（Ladybug 归一 0.30m + 旧红球 fallback + Pest 契约）、
 ## Credits 19→20（第 20 条 Ladybug）/许可/ASSET_LIST 登记。
 ## D-033：商店草叉/手枪描述、水肥成功文案、肥料一次性 +30（care 仍 80）、核心死亡位置落点。
+## D-037：ViewModel 四件物品（草叉挥舞 / 喷壶前倾 / 肥料袋前倾 / 医疗包向后）的一次性使用动画。
 
 const PLOT_SCENE := preload("res://Scenes/Props/Plot.tscn")
 const MONSTER_SCENE := preload("res://Scenes/Props/Monster.tscn")
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_check_d030_boss_contract()
 	_check_d032_contract()
 	_check_d033_contract()
+	_check_d037_use_animations()
 	print("[arch_layers_test] RESULT: " + ("FAIL" if _failed else "PASS"))
 	get_tree().quit(1 if _failed else 0)
 
@@ -1684,3 +1686,77 @@ func _check_d033_contract() -> void:
 	boss_plot_probe.free()
 	var tutorial_src := FileAccess.get_file_as_string("res://Scripts/systems/TutorialDialogue.gd")
 	_expect_bool("D-033 TutorialDialogue old line removed", not tutorial_src.contains("提高它的品质，这样能卖更多钱"), true)
+
+
+## D-037：ViewModel 四件物品的一次性使用动画（纯视觉；不改玩法状态）。
+func _check_d037_use_animations() -> void:
+	var vm_script := load("res://Scripts/player/ViewModel.gd") as GDScript
+	var constants: Dictionary = vm_script.get_script_constant_map() if vm_script != null else {}
+	var animations: Dictionary = constants.get("USE_ANIMATIONS", {})
+	var animated_ids: Array[String] = ["pitchfork", "watering_can", "fertilizer", "medkit"]
+	var configs_ok := animations.size() == animated_ids.size()
+	for item_id in animated_ids:
+		var config: Dictionary = animations.get(item_id, {})
+		var duration := float(config.get("duration", 0.0))
+		var rotation: Vector3 = config.get("rotation_degrees", Vector3.ZERO)
+		var offset: Vector3 = config.get("offset", Vector3.ZERO)
+		configs_ok = configs_ok and duration > 0.0 and duration <= 0.35 and (rotation.length() > 0.0 or offset.length() > 0.0)
+		if item_id == "pitchfork":
+			configs_ok = configs_ok and rotation.x < 0.0 and absf(rotation.y) > 0.0
+		elif item_id == "medkit":
+			configs_ok = configs_ok and rotation.x > 0.0 and offset.z > 0.0
+		else:
+			configs_ok = configs_ok and rotation.x < 0.0 and offset.z < 0.0
+	_expect_bool("D-037 use animation configs cover four tools with quick directional poses", configs_ok, true)
+
+	var tool_src := FileAccess.get_file_as_string("res://Scripts/player/PlayerTool.gd")
+	var emits_ok := tool_src.contains("tool_used.emit(\"pitchfork\")") and tool_src.contains("tool_used.emit(\"watering_can\")") and tool_src.contains("tool_used.emit(\"fertilizer\")") and tool_src.contains("tool_used.emit(\"medkit\")")
+	_expect_bool("D-037 PlayerTool emits tool_used for pitchfork/watering_can/fertilizer/medkit", emits_ok, true)
+
+	RunState.reset_run()
+	var player := PLAYER_SCENE.instantiate() as Node3D
+	add_child(player)
+	var vm := player.get_node("Head/Camera3D/ViewModel") as Node3D
+	var mount := vm.get_node("Mount") as Node3D
+	var tool_models: Dictionary = constants.get("TOOL_MODELS", {})
+	var runtime_failures: Array[String] = []
+	for item_id in animated_ids:
+		RunState.reset_run()
+		RunState.add_item(item_id)
+		RunState.select_slot(0)
+		vm.call("_process", 0.0)
+		var pivot: Vector3 = (tool_models.get(item_id, {}) as Dictionary).get("target_center", Vector3.ZERO)
+		var duration := float((animations.get(item_id, {}) as Dictionary).get("duration", 0.25))
+		vm.call("_on_tool_used", item_id)
+		vm.call("_process", duration * 0.5)
+		var center_now: Vector3 = mount.transform * pivot
+		var direction_ok := true
+		if item_id == "pitchfork":
+			direction_ok = mount.rotation.x < 0.0
+		elif item_id == "medkit":
+			direction_ok = mount.rotation.x > 0.0 and center_now.z > pivot.z
+		else:
+			direction_ok = mount.rotation.x < 0.0 and center_now.z < pivot.z
+		var moved_ok := mount.rotation.length() > 0.01 and (center_now - pivot).length() > 0.001
+		var active_ok := bool(vm.call("is_use_animation_active"))
+		vm.call("_process", duration + 0.1)
+		var settled_ok := not bool(vm.call("is_use_animation_active")) and mount.transform.is_equal_approx(Transform3D.IDENTITY)
+		if not (direction_ok and moved_ok and active_ok and settled_ok):
+			runtime_failures.append("%s(dir=%s moved=%s active=%s settled=%s)" % [item_id, str(direction_ok), str(moved_ok), str(active_ok), str(settled_ok)])
+	_expect_bool("D-037 all four tools animate visibly and settle back (failed: %s)" % str(runtime_failures), runtime_failures.is_empty(), true)
+
+	RunState.reset_run()
+	RunState.add_item("medkit")
+	RunState.add_item("pitchfork")
+	RunState.select_slot(0)
+	vm.call("_process", 0.0)
+	vm.call("_on_tool_used", "medkit")
+	RunState.remove_item_at(0)
+	vm.call("_process", 0.05)
+	var deferred_ok := str(vm.call("get_current_item_id")) == "medkit" and bool(vm.call("is_use_animation_active")) and RunState.get_selected_item_id() == "pitchfork"
+	vm.call("_process", 0.5)
+	var switched_ok := str(vm.call("get_current_item_id")) == "pitchfork" and not bool(vm.call("is_use_animation_active"))
+	_expect_bool("D-037 consumed-item animation plays before switching to auto-selected item", deferred_ok and switched_ok, true)
+
+	player.queue_free()
+	RunState.reset_run()
