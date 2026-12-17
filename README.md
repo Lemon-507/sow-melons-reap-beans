@@ -1,62 +1,111 @@
 # Sow Melons, Reap Beans!
 
-> 第一人称 3D「种瓜得豆」单关垂直切片：飞船坠毁在陌生星球，和 NPC 阿豆一起种地、打怪、收集能源，最后带着能源回家。  
-> Godot 4.8 · GDScript · Windows x64 · 单机单关 · 有存档（3 手动 + 1 自动）· 无音乐
+> 第一人称 3D「种瓜得豆」单关垂直切片：飞船坠毁在陌生星球，你和 NPC 阿豆一起种地、打怪、收集能源，最后带着能源回家。  
+> Godot 4.8 · GDScript · Windows x64 · 单机单关 · 有存档（3 个手动档 + 1 个自动档）
 
-本目录是**紧凑复刻工程**（与旧仓库 `D:\GameDev\sow-melons-reap-beans` 分离，旧仓库只读封存）。在完整复刻 D-037 的基础上，加入**存档系统**与 **Kenney Nature Kit 环境套件**（新游戏不再白模）。设计规格被压缩成少量可执行文档，复用旧工程本地的全部 `Assets` 与已就位的 Nature Kit，不复制旧文档、旧测试和日志。
+[**下载 v1.1.0-demo（Windows x64）**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.1.0-demo)
 
-## 从这里开始
+## 怎么玩
 
-- **一键生成游戏的提示词**：[PROMPT.md](PROMPT.md)
-- **玩法规则与数值**：[SPEC.md](SPEC.md)
-- **界面/关卡/视觉/素材映射**：[PRESENTATION.md](PRESENTATION.md)
-- **逐字文案**：[TEXTS.md](TEXTS.md)
-- **验收清单与测试要求**：[ACCEPTANCE.md](ACCEPTANCE.md)
-- **给 AI 协作者/后续会话的规则**：[AGENTS.md](AGENTS.md)
-- **参考画面**：`docs/reference/*.png`（旧版 UI/玩法界面，环境已改为 Nature Kit）与 `docs/reference/kenney_nature_kit_sample.png`、`kenney_nature_kit_preview.png`（环境风格）
+采蘑菇 → 在阿豆旁按 `F` 卖掉换金币 → 到自动售货机买工具、种子与武器 → 在田里种植、浇水、施肥、套种 → 处理害虫，等作物变异后击败怪物拿核心 → 用核心解锁新种子 → 在霸主南瓜地种下霸主种子，再按顺序浇水、施肥、投喂强化核心 → 击败两阶段的霸主南瓜 → 把霸主核心带回阿豆通关。
 
-## 玩法闭环
+一局包含完整的成长闭环，失败或通关后按 `R` 重开整局。
 
-采蘑菇 → 在阿豆旁按 F 出售换金 → 到自动售货机买草叉、喷壶、种子、武器 → 种植/浇水/施肥/套种 → 打变异怪拿核心 → 基础核心解锁南瓜种子、强化核心解锁霸主种子 → 完成霸主南瓜养育仪式 → 击败两阶段霸主南瓜 → 拾取霸主核心并交回阿豆通关。失败或通关后按 R 重开整局。
+## 玩法特色
 
-- **5 格物品栏**：没有背包，每格 1 件，不堆叠；`E` 交互/拾取/收获，鼠标左键使用选中物品，`Q` 丢弃，`F` 在阿豆旁交付。
-- **种植**：胡萝卜成熟后不收割会异变；南瓜未成熟时可套种胡萝卜，长出强化萝卜怪；缺水或有虫害时成长暂停；每株作物只能施肥 1 次，最终售价或核心价值 +30。
-- **战斗**：草叉近战、手枪点射、步枪连发；对手包括害虫、萝卜怪、强化萝卜怪和两阶段霸主南瓜。
-- **自动售货机**：9 件商品，可重复购买；核心解锁南瓜/霸主种子，步枪消耗 1 个基础核心。
-- **音效（新增）**：脚步声（冲刺时节奏 ×1.25）、种植作物、草叉攻击、浇水/施肥、与阿豆对话、开启自动售货机，以及 Boss 出现/地刺/冲撞/孢子/震地音效；全部走 SFX 总线，受设置里的音效音量控制。
-- **存档系统（新增）**：ESC 暂停菜单点“存档”可随时保存完整游玩进度；共 **3 个手动存档槽 + 1 个自动存档槽**。每次成功种植/套种/种下霸主种子、以及霸主被实际召唤时自动覆盖自动槽；主菜单与死亡面板都可读取现有存档；死亡后可选择“重新开始”或“从存档开始”。
-- **环境套件（新增）**：Level01 使用 **Kenney Nature Kit 2.1**（CC0，329 个 GLB 已复制到 `Assets/Models/Environment/NatureKit/`）替换白模；保持原碰撞/布局/平台高度/交互与 Boss 震地判定不变，Kit 装饰不加碰撞。
-- **游戏外壳**：主菜单（新增“读取存档”）、暂停（新增“存档”）、三档音量与全屏设置、操作说明、制作名单（22 条署名）、失败面板的重新开始/从存档开始。
+### 五格物品栏
+
+没有背包，只有屏幕下方的 5 个实体物品格，每格 1 件、不叠加。拾取、购买、收获、种植、使用和丢弃都要在这 5 格之间做取舍；种子用完后格位才会空出来。
+
+### 种植与变异
+
+- 胡萝卜 10 秒成熟；成熟后不收，会进入异变预警，最终变成**萝卜怪**。成熟/预警期间可以提前按 `E` 收割换钱，也可以赌一把击杀怪物拿核心。
+- 南瓜本身不会变异；在南瓜未成熟时，可以把胡萝卜种子套种到同一块地里，最终长出更危险的**强化萝卜怪**。
+- 作物成长需要浇水（缺水会暂停）、不能有害虫（有害虫也会暂停）；每株作物最多施肥 1 次，最终收获价或掉落核心价值 `+30`。
+- 普通地块的怪物被击败后会掉落核心；核心要自己按 `E` 拾取，不会自动入包。
+
+### 战斗
+
+- **草叉**：近战，距离短但不需要弹药。
+- **手枪**：单发点射，每次 1 颗子弹。
+- **步枪**：按住左键连发；在自动售货机购买时需要消耗 1 个基础核心。 
+- 对手包括害虫、萝卜怪、强化萝卜怪和霸主南瓜。霸主南瓜有两个阶段：一阶段会冲撞和放地刺，二阶段会召唤强化萝卜怪、喷孢子弹幕，还会高高跃起砸地——震地时只有站上高台才安全。
+
+### 自动售货机与成长
+
+自动售货机共有 9 件商品，可重复购买：
+
+- 草叉、喷壶、肥料：20 / 20 / 10 金，开局就能买。
+- 胡萝卜种子 20 金；南瓜种子 30 金，拿到过基础核心后解锁。
+- 手枪 150 金；步枪 300 金，购买时额外消耗 1 个基础核心。
+- 医疗包 30 金，回复 50 点生命。
+- 霸主种子 250 金，拿到过强化核心后解锁。
+
+金币只来自把作物、蘑菇和核心交给阿豆；卖出核心不会撤销已经解锁的种子。草叉、喷壶、枪械、种子与肥料都是占用物品栏格子的独立物品。
+
+### 阿豆与引导
+
+阿豆会随着你的进度分阶段给出提示：落地求生、变异与套种、霸主计划、通关后。按 `E` 对话翻页，头顶的 `!` 会提示还有新内容；靠近后按 `F` 把选中的物品交给阿豆换金币。
+
+### 存档
+
+暂停菜单可以直接保存当前进度：
+
+- **3 个手动存档槽 + 1 个自动存档槽**；手动槽可保存、读取或覆盖。
+- 每次成功种植（含套种、种下霸主种子）和霸主南瓜真正出现时，自动槽会自动更新。
+- 主菜单可以读取存档；死亡后可以选择“重新开始”或“从存档开始”。
+- 存档包含完整单局状态：物品栏、作物与生长进度、怪物、掉落物、Boss 战状态等，读档后继续当前进度。
+
+### 画面与声音
+
+- 关卡使用 Kenney Nature Kit 的低模草地、树林、岩石、岩壁、路径与营地布置，不再是白盒场景。
+- 有脚步、种植、草叉、浇水/施肥、阿豆对话、售货机以及 Boss 出现、冲撞、地刺、孢子、震地等音效；无音乐。
 
 ## 操作
 
 | 按键 | 动作 |
 | --- | --- |
-| `WASD` / `Shift` / `Space` | 移动 / 冲刺 / 跳跃 |
+| `W` `A` `S` `D` | 移动 |
 | 鼠标 | 视角 |
-| `E` | 与阿豆对话、打开自动售货机、拾取、收获 |
+| `Shift` | 冲刺 |
+| `Space` | 跳跃 |
+| `E` | 交互、对话、拾取、收获 |
 | 鼠标左键 | 使用当前选中的物品 |
-| `1`–`5` / `Q` | 选择物品栏槽位 / 丢弃当前物品 |
-| `F` | 在阿豆身旁交付当前物品 |
+| `1`–`5` | 选择物品栏槽位 |
+| `Q` | 丢弃选中物品 |
+| `F` | 在阿豆身旁交付选中物品 |
 | `ESC` | 暂停 / 关闭面板 |
-| `R` | 失败或通关后重开 |
+| `R` | 失败或通关后重开整局 |
 | `F3` | 显示调试信息 |
+
+## 下载与运行
+
+- [v1.1.0-demo Release](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.1.0-demo)
+- [直接下载 `SowMelons-win64-v1.1.0-demo.zip`](https://github.com/Lemon-507/sow-melons-reap-beans/releases/download/v1.1.0-demo/SowMelons-win64-v1.1.0-demo.zip)
+
+解压后双击 `SowMelons.exe` 即可游玩。需要 Windows 10/11 64 位，以及支持 Direct3D 12 的显卡驱动。首次启动如遇到 SmartScreen 提示，可选择“更多信息 → 仍要运行”。
+
+仓库只保存代码、文档与许可文件；模型、音频、引擎与完整发布包不放进 Git，请直接使用上面的 Release。
 
 ## 开发
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check    # headless 导入 + 主场景自检
-powershell -ExecutionPolicy Bypass -File tools/dev.ps1 run      # 开窗口试玩
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 run      # 打开游戏窗口试玩
 powershell -ExecutionPolicy Bypass -File tools/test_all.ps1     # 6 个验收测试
-powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1    # 导出 Windows zip 到 dist/
+powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1 -Version 1.1.0-demo
 ```
 
-- 需要 Godot **4.8**；本机引擎位于 `tools/engine/godot.exe`（与旧工程相同，gitignore）。
-- **文档极简规则**：规格改 `SPEC.md` / `TEXTS.md` / `ACCEPTANCE.md`；历史交给 `git log`；不要新增 HANDOFF / DECISIONS / 审计或日志入库。详见 [AGENTS.md](AGENTS.md)。
+详细规则见 [SPEC.md](SPEC.md)、[PRESENTATION.md](PRESENTATION.md)、[TEXTS.md](TEXTS.md)，测试验收见 [ACCEPTANCE.md](ACCEPTANCE.md)。需要 Godot 4.8。
 
-## 素材、许可与致谢
+## 许可与致谢
 
-- **项目源码**：Copyright © 2026 Lemon-507，**All rights reserved**（非开源，作品集展示用；详见 [LICENSE](LICENSE)）。
-- **第三方素材**：CC0 / CC-BY 3.0。逐文件来源与许可见 [Assets/Licenses/CREDITS.md](Assets/Licenses/CREDITS.md)；游戏内「制作名单」必须展示全部 **22 条**署名。CC-BY 必须署名素材：Carrot、Pitchfork、Gem、Antler、Ladybug（Poly by Google）；Water Can（Zoe XR）；Assault Rifle、Jewel（Zsky）；Mushrooms（Danni Bittman）；Vending Machine（J-Toastie）。环境套件：**Nature Kit by Kenney (www.kenney.nl) — CC0 1.0 — https://kenney.nl/assets/nature-kit**；新增音效：**Impact Sounds (1.0) & Sci-Fi Sounds (1.0) by Kenney (www.kenney.nl) — CC0 1.0**（许可文本分别在 `Assets/Licenses/KenneyNatureKit-License.txt`、`KenneyImpactSounds-License.txt`、`KenneySciFiSounds-License.txt`）。
+- **项目源码**：Copyright © 2026 Lemon-507，**All rights reserved**。仓库公开仅用于作品集展示，未经授权不得复制、修改或再分发；详见 [LICENSE](LICENSE)。
+- **第三方素材**：完整来源、逐项许可与 22 条素材署名见 [Assets/Licenses/CREDITS.md](Assets/Licenses/CREDITS.md) 以及游戏内「制作名单」。CC-BY 3.0 署名：Carrot、Pitchfork、Gem、Antler、Ladybug（Poly by Google）；Water Can（Zoe XR）；Assault Rifle、Jewel（Zsky）；Mushrooms（Danni Bittman）；Vending Machine（J-Toastie）。环境与音效：Nature Kit、Impact Sounds、Sci-Fi Sounds by Kenney（CC0 1.0）。
 - **Godot Engine**：MIT，见 [GODOT_LICENSE.txt](GODOT_LICENSE.txt)。
-- 与旧工程一致，`Assets` 二进制、引擎和构建产物不入 git（只保留本地文件与 CREDITS）；`tools/gen_placeholder_audio.py` 可重建 3 个自有占位音效。
+
+## 版本历史
+
+- **v1.1.0-demo**（当前）：完整复刻并加入存档、Nature Kit 场景与交互音效，修复模型朝向、受击反馈和霸主核心落地。
+- [**v1.0.1-demo**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.1-demo)：提示价与源码许可修复。
+- [**v1.0.0-demo**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.0-demo)：首个公开演示版。

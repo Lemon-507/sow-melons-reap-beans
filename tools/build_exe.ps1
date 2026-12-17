@@ -32,7 +32,7 @@
 param(
     [string]$Preset = 'Windows Desktop',
     [string]$ExeName = 'SowMelons',
-    [string]$Version = '1.0.1-demo',
+    [string]$Version = '1.1.0-demo',
     [string]$Godot = '',
     [string]$OutDir = 'build',
     [string]$DistDir = 'dist',
