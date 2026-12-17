@@ -6,7 +6,7 @@
 > 更新：2026-12-17（D-037 后）。**D-033 = 商店草叉/手枪描述修正（`可以用来对付害虫，也可以用来对付作物` / `七步之内，枪又准又快`）+ 普通地块水/肥成功文本（`浇水成功！` / `施肥成功！`；BossPlot 仪式文案不变）+ 肥料一次性 +30（每株 1 次，care 仍 80，不再加品质；直接收获 45/75、82/112；变异掉核 136/166、408/438；混种 +30 到强化核心；霸主核心 -1 不 +30；阿豆组 1 第 3 句与肥料提示更新）+ 核心改为死亡位置 xz 地面 +0.35 落点（Boss 传入死亡位置；旧田地中心/玩家侧落点删除；二阶段召唤精英仍无掉落）**；D-032 = 作物成长硬暂停（缺水 / 害虫未清除 → GROWING 冻结；发芽照常；删除 D-019 的 ×1.5 与 `water_penalty_applied`；标签 缺水暂停/虫害暂停/缺水+虫害暂停/成长中；从冻结进度恢复）+ 害虫 Ladybug 视觉（`PestVisual.gd` 运行时加载 `Ladybug.glb`，AABB 0.30m 三轴居中，旧红球 `Visual/Body` fallback；Pest 逻辑/HP 5/碰撞/绕圈/受击回调不变）+ Credits 19→20（第 20 条 Ladybug；D-028 新美术永久取消的单项例外）**；D-031 = 自动售货机 9 项描述改版（S01–S06、S08、S09 只改描述；S07 步枪新增价格展示 `300金且物品栏内至少有一个基础核心` 并改描述；名称/实际价格/解锁提示/顺序/购买规则不变）+ 阿豆 `GROUP_LINES` 5 组 16 句（4/5/3/3/1；组 0 扩为 4 句、组 1 扩为 5 句；组名/触发/API/气泡与阶段逻辑不变；不改玩法/机制/数值/素材/许可）；D-030 = Boss 招式中度重做（一阶段 冲撞↔地刺（删除拍地）、二阶段 固定循环 地刺→孢子弹幕→震地 + 转阶段 SHIFT 1.0s/强化萝卜怪 ×2、震地 3.0s 仅两座高台安全 + HUD 屏幕中间字幕、地刺按表面判定/跳跃不免疫/可上高台 + Antler 地刺美术（CC-BY 3.0）、孢子弹幕 7.5 m/s + 0.8s 扇形前摇、HUD `Root/BossWarning`、Monster 近战垂直容差、Credits 19 条；D-032 起回归探针 240×2、D-033 后 242×2）；D-029 = M5 游戏外壳（MainMenu 主场景、ESC PauseMenu、设置/操作说明/制作名单、Master/Music/SFX 音频总线与 GameSettings）+ M4 缩减关闭（光照/雾/后处理跳过）；D-028 = 用户亲手定稿 Level01 最终布局（删 CoverA–F、只留 CoverG、BossPlot/ShopTerminal 移位、补 plot_id、售货机朝向 180°）+ 永久取消环境套件/HDRI/新美术素材导入（D-032 Ladybug 为单项例外）；D-027 = 自动售货机 `ShopTerminal` 接入 Vending Machine 美术资源（J-Toastie，CC-BY 3.0，现已提交 `e00f16e`/`b34868e`/`7bd12f8`；D-027 的 `(2,0,12)` / `-63.4°` / 2 张 `m3_d027_*` 仅历史）；当前权威口径以本文件 + `DECISIONS.md` D-037 + `README.md` 为准。D-025~D-035 的历史提交已随 D-034/D-036 推送；D-036 已完成 main、标签与 Release 发布。
 > **D-035（2026-12-16，已随 `v1.0.1-demo` 发布）**：用户选择源码许可 **All rights reserved**（非开源，新增根 `LICENSE`，Copyright © 2026 Lemon-507）；修复已施肥胡萝卜 MATURE/MUTATING 提示仍显示基础价 45 的问题，现与 E 收获结算一致显示 75（未施肥仍 45）。`m2_plot_test` 303→309（新增 6 断言），全量 15/15 PASS、10011 断言；D-035 由 D-036 随 `v1.0.1-demo` 正式发布，`v1.0.0-demo` 发布包仍保留当时的旧源码许可说明与旧提示。
 > **D-036（2026-12-16，当前发布）**：用户授权推送并发布 `v1.0.1-demo`；补丁只包含 D-035 的源码许可与提示价修复，不改玩法/数值/关卡/HUD/素材/Credits。zip 含 `LICENSE`，exe 版本信息 1.0.1.0；`check` PASS、15/15 测试 PASS、10011 断言；构建、隔离启动与 SHA256 见下文 D-036 记录。`v1.0.0-demo` 标签/Release 资产保持不动。
-> **D-037（2026-12-17，当前 main，未发布）**：ViewModel 四件物品一次性使用动画——草叉挥舞、喷壶/肥料袋前倾、医疗包向后；仅改 ViewModel/PlayerTool/测试与文档，不改玩法/数值/关卡/HUD/素材/许可；`arch_layers_test` 993→997，全量 15/15 PASS、10015 断言。未 push、未发布新 Release。
+> **D-037（2026-12-17，当前 main，未发布）**：ViewModel 四件物品一次性使用动画——草叉正前方 0.4s 前刺（yaw=180°/pitch=0°，位移 0.34m）、喷壶/肥料袋前倾、医疗包向后；仅改 ViewModel/PlayerTool/测试与文档，不改玩法/数值/关卡/HUD/素材/许可；`arch_layers_test` 993→997，全量 15/15 PASS、10015 断言。未 push、未发布新 Release。
 > **D-034（2026-12-16，历史发布记录）**：M5 按缩减范围收口 + M6 作品集打包/发布。4 个占位 SFX（无音乐）定稿、不补喷壶购买提示、跳过 NPC 动画；版本/标签 `v1.0.0-demo`；发布包 `dist/SowMelons-win64-v1.0.0-demo.zip` 含 exe、PLAY.txt、README、Release Notes、CREDITS 与 GODOT_LICENSE；README 顶部加入 GIF 与 6 张展示截图；导出预设排除开发目录；`main`、标签与 GitHub Release 已由用户授权推送/创建。源码许可仍待定。D-034 取代本文件中“未推送/推送待用户处理/M6 未开始”等旧状态；历史条目原文不改。
 
 ## 里程碑状态
@@ -23,10 +23,10 @@
 
 ## D-037 ViewModel 物品使用动画（2026-12-17，当前本地，未发布）
 
-- **D-037 范围**：用户请求草叉挥舞、喷壶/肥料袋前倾、医疗包向后四类动画，强调尽量小幅度、迅速完成；只改 ViewModel/PlayerTool/测试与文档，不改玩法数值/判定/冷却/命中时机/HUD/关卡/素材/许可，不增删测试文件，未 push、未发布。
-- **D-037 实现**：`ViewModel.USE_ANIMATIONS` 四配置；`sin(πt)` 一次性 Mount 动画，绕物品 AABB 中心旋转并叠加小位移；根节点 bob/后坐力不变；动画期间延迟模型切换，消耗类物品仍能完成原物品动画；新增只读查询 `is_use_animation_active()` / `get_use_animation_config()`。
-- **D-037 触发**：`PlayerTool.tool_used` 在草叉每次有效挥舞（未命中也有、冷却中无）、`water_crop()=="浇水成功！"`、`fertilize_crop()=="施肥成功！"`、医疗包成功使用后 emit；失败/无目标/满血无动画。
-- **D-037 验证**：`arch_layers_test` 993→997（+4），全量 **15/15 PASS、10015 断言、0 FAIL**（2026-12-17）；临时真实窗口探针 `Tests/_tmp/d037_vm_probe` 的 rest/peak 截图已人工查看（不入 git）；`check` PASS。
+- **D-037 范围**：用户请求四类动画并随后复核草叉：指向玩家正前方、改为前刺、幅度更大、时长 0.4s；喷壶/肥料袋前倾、医疗包向后保持；只改 ViewModel/PlayerTool/测试与文档，不改玩法数值/判定/冷却/命中时机/HUD/关卡/素材/许可，不增删测试文件，未 push、未发布。
+- **D-037 实现**：`ViewModel.USE_ANIMATIONS` 四配置；草叉为 0.4s 无旋转前刺（位移 0.34m，`TOOL_MODELS.pitchfork` yaw=180°/pitch=0°）；其余三件为 `sin(πt)` 一次性 Mount 动画（绕物品中心旋转/小位移）；根节点 bob/后坐力不变；动画期间延迟模型切换，消耗类物品仍能完成原物品动画；新增只读查询 `is_use_animation_active()` / `get_use_animation_config()`。
+- **D-037 触发**：`PlayerTool.tool_used` 在草叉每次有效近战出手（未命中也有、冷却中无）、`water_crop()=="浇水成功！"`、`fertilize_crop()=="施肥成功！"`、医疗包成功使用后 emit；失败/无目标/满血无动画。
+- **D-037 验证**：`arch_layers_test` 993→997（+4），全量 **15/15 PASS、10015 断言、0 FAIL**（2026-12-17）；草叉修订后已重跑 `arch_layers_test` 并重新查看临时真实窗口探针 rest/peak 截图（不入 git）；`check` PASS。
 - **D-037 后续**：最新 Release 仍为 `v1.0.1-demo`；本轮未 push、未发布；下一步编号 D-038。
 
 ## D-036 v1.0.1-demo 发布记录（2026-12-16）
@@ -380,7 +380,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d026_boss_s
 7. **可选 NPC 动画**：待定；默认静态 Idle；Idle 循环/靠近 Wave 由逻辑信号 + VisualController 驱动（D-008）。
 8. **M4 已关闭（缩减范围，D-029）**：D-028 布局不可重摆；光照/雾/后处理跳过、不做；环境套件/HDRI/新美术素材导入永久取消（D-028），不再列出待下载；`LevelArtRoot.tscn` 保留为未使用历史文件、不实例化。
 9. **D-036 已完成（已发布）**：源码许可 All rights reserved（`LICENSE`）与已施肥胡萝卜提示价修复（75）已随 `v1.0.1-demo` 发布；zip 含 `LICENSE`，exe 版本信息 `1.0.1.0`；`v1.0.0-demo` 标签/Release 资产保持不动。下一步编号 **D-038**；后续任何 push/Release 仍需用户明确授权，不要擅自重开 D-028 的素材导入限制或改玩法/数值。
-10. **D-037 已完成（本轮，本地/未发布）**：ViewModel 四件物品使用动画（草叉挥舞、喷壶/肥料袋前倾、医疗包向后）；`arch_layers_test` 993→997，全量 15/15 PASS、10015 断言，`check` PASS。未 push、未发布；最新 Release 仍 `v1.0.1-demo`；D-038 待用户任务。
+10. **D-037 已完成（本轮，本地/未发布）**：ViewModel 四件物品使用动画（草叉正前方 0.4s 前刺、喷壶/肥料袋前倾、医疗包向后）；`arch_layers_test` 993→997，全量 15/15 PASS、10015 断言，`check` PASS。未 push、未发布；最新 Release 仍 `v1.0.1-demo`；D-038 待用户任务。
 
 ## 红线
 
@@ -397,7 +397,7 @@ powershell -ExecutionPolicy Bypass -File tools/dev.ps1 shot -Name m3_d026_boss_s
 
 ## 最近提交
 
-D-037（本轮，本地/未推送）：`10ffa47`（feat(m5)：D-037 ViewModel 物品使用动画——草叉挥舞、喷壶/肥料袋前倾、医疗包向后）· docs 收尾（本文件所在提交，含 D-037 决策/交接/文档与测试计数同步）。
+D-037（本轮，本地/未推送）：`10ffa47`（feat(m5)：D-037 ViewModel 物品使用动画——草叉挥舞、喷壶/肥料袋前倾、医疗包向后）· `47cfca5`（fix(m5)：D-037 草叉朝向正前方并改为 0.4s 前刺）· docs 收尾（本文件所在提交，含 D-037 决策/交接/文档与测试计数同步）。
 D-036（已发布）：`f5affe7`（feat(m6)：D-036 v1.0.1-demo 补丁发布——LICENSE 入包、版本信息 1.0.1.0 与发布说明）· docs 收尾（本文件所在提交，含 D-036 决策/交接/文档同步与 `v1.0.1-demo` 发布记录）· tag `v1.0.1-demo`；`v1.0.0-demo` 标签与 Release 不动。
 D-035（D-036 前本地，已随 v1.0.1-demo 发布）：`95c0eb7`（fix(m5)：D-035 源码许可 All rights reserved 与已施肥胡萝卜提示价修复）· docs 收尾（`5f92fce`；含 README/交接/决策/测试计数与 D-035 块）；`v1.0.0-demo` 标签与 Release 不动。
 D-034（本轮，已发布）：`2f9272a`（feat(m6)：D-034 打包与发布——发布包/许可/GIF/README/导出过滤/测试标记）· docs 收尾（本文件所在提交，含 D-034 决策/交接/最终验证与发布记录）· tag `v1.0.0-demo`。

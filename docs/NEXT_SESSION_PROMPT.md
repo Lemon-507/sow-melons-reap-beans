@@ -2,12 +2,12 @@
 
 > 项目：**Sow Melons, Reap Beans!** — 作品集/求职展示用 1 关垂直切片（Godot 4.8，Windows，单关）。
 > 工作区（唯一可写根）：`D:\GameDev\sow-melons-reap-beans`；旧仓只读：`D:\GameDev\sow-melons`。
-> 更新：2026-12-17（D-037 后）。**最新公开 Release 仍为 `v1.0.1-demo`（D-036）**；当前 `main` 已包含 D-037（ViewModel 草叉挥舞 / 喷壶与肥料袋前倾 / 医疗包向后），本地提交 `10ffa47`，尚未 push、尚未发布。下一条决策编号是 **D-038**；后续新的 push/发布仍需用户明确授权。
+> 更新：2026-12-17（D-037 后）。**最新公开 Release 仍为 `v1.0.1-demo`（D-036）**；当前 `main` 已包含 D-037（ViewModel 草叉正前方 0.4s 前刺 / 喷壶与肥料袋前倾 / 医疗包向后），本地提交 `10ffa47`、`47cfca5`，尚未 push、尚未发布。下一条决策编号是 **D-038**；后续新的 push/发布仍需用户明确授权。
 > 工作方式：全部走 CLI，**不打开 GUI 编辑器**；`docs/audits/*` 与 `docs/DECISIONS.md` 旧条目原文不改；历史截图不重拍。
 
 ## 当前结论（先读）
 
-- **D-037（当前 main，未发布）**：ViewModel 四件物品一次性使用动画（草叉挥舞、喷壶/肥料袋前倾、医疗包向后）；`sin(πt)` Mount 动画、绕物品中心旋转、动画期间延迟模型切换；触发来自 `PlayerTool.tool_used`（草叉每次有效挥舞，浇水/施肥成功，医疗包成功使用）。只改视觉与测试；`arch_layers_test` 993→997，全量 15/15 PASS、**10015** 断言；最新 Release 仍 `v1.0.1-demo`，未 push、未发布。
+- **D-037（当前 main，未发布）**：ViewModel 四件物品一次性使用动画（草叉正前方 0.4s 前刺、喷壶/肥料袋前倾、医疗包向后）；`sin(πt)` Mount 动画（草叉为 0.4s 无旋转前刺 0.34m、yaw=180°/pitch=0°；其余绕物品中心旋转），动画期间延迟模型切换；触发来自 `PlayerTool.tool_used`（草叉每次有效近战出手，浇水/施肥成功，医疗包成功使用）。只改视觉与测试；`arch_layers_test` 993→997，全量 15/15 PASS、**10015** 断言；最新 Release 仍 `v1.0.1-demo`，未 push、未发布。
 - **D-036（最近发布，已发布）**：用户授权后推送并发布 `v1.0.1-demo`；补丁只包含 D-035 的源码许可与提示价修复，不改玩法/数值/关卡/UI/素材/Credits。`build_exe.ps1` 默认版本改为 `1.0.1-demo` 并把根 `LICENSE` 纳入 zip；exe 文件/产品版本 `1.0.1.0`；新增 `docs/RELEASE_NOTES_v1.0.1-demo.md`。发布 URL：[v1.0.1-demo](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.1-demo)；zip `SowMelons-win64-v1.0.1-demo.zip`，SHA256 `FFFA38D111A9CB0F592085538C9960CBD3320076FA71F4FB79A47ED226672751`。
 - **D-035（随 D-036 发布）**：用户选择源码许可 **All rights reserved**（根 `LICENSE`，非开源）；修复 `Plot._carrot_prompt()` 的 MATURE/MUTATING 提示显示基础价 45 的 bug——已施肥显示最终收获价 75（未施肥仍 45）。不改玩法/数值/结算/关卡/HUD 布局/美术/Credits；该修复已包含在 `v1.0.1-demo`。
 - **D-034（已发布，历史版本）**：M5 缩减范围收口与 M6 打包/发布；发布 URL：[v1.0.0-demo](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.0-demo)；zip `SowMelons-win64-v1.0.0-demo.zip`。该发布包内仍是当时的旧源码许可说明与旧提示，保留不动。
