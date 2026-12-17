@@ -8,8 +8,8 @@
 - [ ] `powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check` 返回 0；日志中无 `SCRIPT ERROR` / `Parse Error` / `PROJECT ERROR` 等工程错误（仅允许 dev.ps1 已列出的 6 条环境噪声白名单）。
 - [ ] `tools/dev.ps1 run` 能启动到主菜单并进入 Level01；鼠标捕获、ESC 暂停、存档/读档、返回主菜单、退出正常。
 - [ ] 场景/节点/分组/接口名满足 `SPEC.md` §1 与 `PRESENTATION.md` §2；DevTools 基础 `--shot` 截图可用；`MainMenu` 的截图旁路与 `GuideNPC` 的教学抑制钩子存在。
-- [ ] 原有素材保持不变：`Assets/**` 中旧工程的 31 个玩法素材、CREDITS、图标、许可与配置不得改动/删除；**新增素材仅允许来自 Nature Kit**：`Assets/Models/Environment/NatureKit/` 的 329 个 GLB 与 `_inbox` 原包逐字节一致、不得改写；`Assets/Licenses/KenneyNatureKit-License.txt` 存在。
-- [ ] `Assets/Licenses/CREDITS.md` 与游戏内制作名单完整展示 **21 条**（原 20 条 + Nature Kit）；README 同步；无其它未登记素材。
+- [ ] 原有素材保持不变：`Assets/**` 中旧工程的 31 个玩法素材、CREDITS、图标、许可与配置不得改动/删除；**新增素材仅允许来自 Nature Kit 与已登记的 Kenney 音效**：`Assets/Models/Environment/NatureKit/` 的 329 个 GLB、`Assets/Audio/SFX/` 的 11 个新 OGG 与 `_inbox` 原包逐字节一致、不得改写；`Assets/Licenses/KenneyNatureKit-License.txt`、`KenneyImpactSounds-License.txt`、`KenneySciFiSounds-License.txt` 存在。
+- [ ] `Assets/Licenses/CREDITS.md` 与游戏内制作名单完整展示 **22 条**（原 20 条 + Nature Kit + Kenney 音效组）；README 同步；无其它未登记素材。
 - [ ] 代码/测试预算：**6 个**验收测试脚本每个 ≤ 500 行、合计 ≤ 3000 行；不复制旧仓库的巨型测试/docs/日志/HANDOFF/DECISIONS；没有把 `logs/`、`build/`、`dist/`、`Tests/_tmp/`、`.engine_data/` 提交进版本库。
 
 ## B. 6 个 headless 验收测试（必需）
@@ -31,13 +31,13 @@
    - F 通用交付 5 类物品、空槽/不可交付错误原文、蘑菇触发 `mushroom_delivered`；boss_core 只能经阿豆特殊分支：缺 ResultPanel 不消耗、成功移除后打开结算且不折金币；2.8m 距离限制。
 4. **`Tests/test_combat_boss.tscn`** — 移动/战斗/Boss/仪式/结算与环境：
    - 走 4.5/冲刺 7.2/跳高约 1.2/滞空约 0.64/Coyote/缓冲、相机与无敌帧；三种武器伤害/冷却/射程/弹匣/换弹/自动与半自动差异；草叉空挥；枪械射线只命中最近且需 `take_damage`。
-   - 害虫/萝卜怪/强化萝卜怪/孢子弹 HP、速度、伤害、攻击距离/冷却；核心只从地块怪物掉落且落在死亡 xz 地面 +0.35；Boss 召唤的强化怪无掉落；Boss 二阶段只召唤一次。
+   - 害虫/萝卜怪/强化萝卜怪/孢子弹 HP、速度、伤害、攻击距离/冷却；核心只从地块怪物掉落且落在死亡 xz 地面 +0.35；**霸主核心同样落在地面 +0.35，即使 Boss 死亡时在跳跃/其碰撞体仍存在，也不能落在自身碰撞体顶部或空中**；Boss 召唤的强化怪无掉落；Boss 二阶段只召唤一次。
    - Boss 仪式四步、E 不推进、失败不消耗、5s 破土；Boss HP 3000、≤1500 转阶段、SHIFT 1.0s、一阶段 `charge→spikes`、二阶段 `spikes→spores→quake`、暴露时长 3.0/1.8、伤害 ×3；charge/spikes/spores/quake 的预警时长、伤害、判定与安全条件（跳跃不免疫地刺、震地需着地且脚下 ≥1.45）。
    - 击败 Boss：不自动结算、停表、玩家免伤、恰好 1 个 boss_core（重复回调不重复生成）、BossPlot 复位；F 交付 boss_core → `ResultPanel` 通关/失败/R 重开/评级阈值全链路。
    - **环境结构检查**：Level01 中 Ground/Walls/PlatformA/B/StepA/B/CoverG/Plot01..04/BossPlot 的可见表面有 Nature Kit 视觉实例（不是可见灰盒）；四组碰撞 AABB、坐标、顶面高度（Ground 0、Platform 1.5、Step 0.5、CoverG 0.6、Plot/BossPlot 不变）未改变；Kit 装饰节点不携带 CollisionShape/StaticBody/Area；不影响蘑菇刷新避障、瞄准/武器射线、Boss 震地安全判定。
 5. **`Tests/test_ui_tutorial.tscn`** — 界面与教学：
    - 主菜单 **6** 按钮（含 `读取存档`）/暂停 **7** 按钮（含 `存档`）文案与信号、子面板（设置/操作/名单/存档）打开隐藏标题按钮、Esc 优先级（存档面板优先）、暂停/商店/结算互斥与拒绝打开规则、主菜单开始/返回主菜单的 reset/暂停/鼠标/切场景行为、失败面板按钮（`重新开始`/`从存档开始`）、失败 ESC 无效、通关 ESC 可关闭与重开结算路径。
-   - 设置三路音量默认/范围/持久化（测试用独立临时 user 路径或还原设置）、全屏 headless 仅记偏好、恢复默认；操作说明 12 行、制作名单含全部 **21 条**（含 Nature Kit）；商店 UI 9 项文本/锁定态/Message；HUD 5 槽布局、ItemInfo 15 类、种子角标、弹药/金币/Boss 条/Toast/BossWarning/受击红闪/计时。
+   - 设置三路音量默认/范围/持久化（测试用独立临时 user 路径或还原设置）、全屏 headless 仅记偏好、恢复默认；操作说明 12 行、制作名单含全部 **22 条**（含 Nature Kit 与 Kenney 音效组）；商店 UI 9 项文本/锁定态/Message；HUD 5 槽布局、ItemInfo 15 类、种子角标、弹药/金币/Boss 条/Toast/BossWarning/受击红闪/计时。
    - 阿豆 5 组 16 句原文、组判定顺序、E 在气泡可见时前进/否则只显示当前句、离开/暂停/面板/切组隐藏且不自动恢复、`!` 规则、首次自动显示（0.75s/重试/只一次/headless 与截图跳过/`--tutorial` 强制）、组 0→1 唯一自动显示、组 4 交付前 E 只轮播、结算后 E 重开结算。
    - `RunState.reset_run` 全字段语义（保留 `guide_met`/`guide_auto_shown`）；计时仅 `run_active` 且未暂停；评级 ≤360 S/≤480 A/≤720 B/其余 C。
 6. **`Tests/test_saves.tscn`** — 存档系统（新增）：
@@ -55,7 +55,8 @@
 - [ ] 从主菜单开始，能以正常操作走通：采蘑菇 → F 交付换金 → 自动售货机购买工具/种子/武器 → 种胡萝卜并浇水（体验缺水暂停与害虫）→ 胡萝卜成熟/变异 → 击杀萝卜怪获得基础核心 → 解锁南瓜种子 → 种南瓜并套种胡萝卜获得强化核心 → 解锁霸主种子 → 完成霸主仪式 → 击败霸主南瓜 → 拾取霸主核心 → 到阿豆旁 F 交付 → 通关结算 → R 重开。
 - [ ] **存档流程**：暂停菜单 `存档` 保存到空手动槽；已占用槽显示 `覆盖` 并可覆盖；最多 3 个手动槽；自动槽不可手动写入；暂停中/主菜单 `读取存档` 能恢复进度；退出并重新启动后存档仍在；种植与 Boss 破土后自动槽更新且不暂停游戏；死亡后 `重新开始` 与 `从存档开始` 均按预期工作；Boss 战中手动保存→读取能接着战斗继续。
 - [ ] 失败路径：被怪物/Boss 打至 0 HP → 失败面板 → R/重新开始可重开，从存档开始可恢复；通关面板 ESC 关闭后仍可走动、可回阿豆重开结算。
-- [ ] 暂停菜单、设置（音量/全屏/恢复默认）、操作说明、制作名单（21 条）、存档、退出游戏、返回主菜单在真实运行中行为正确。
+- [ ] 暂停菜单、设置（音量/全屏/恢复默认）、操作说明、制作名单（22 条）、存档、退出游戏、返回主菜单在真实运行中行为正确。
+- [ ] **音效**：脚步（走路/冲刺节奏 ×1.25）、种植作物、草叉攻击、浇水/施肥成功、与阿豆对话、开启自动售货机、Boss 出现/地刺/冲撞/孢子/震地音效在真实运行中可听到，SFX 音量滑条生效；读档恢复不触发 Boss 出现音。
 - [ ] 1280×720 与 1920×1080 下主菜单（6 按钮）、暂停菜单（7 按钮）、存档面板、HUD、商店、对话气泡、结算不被截断或重叠；鼠标捕获/释放正确；存档面板关闭后回到正确的下层菜单/面板。
 - [ ] **环境视觉**：实际打开游戏，Level01 不再是白模/灰盒：草地、路径、边缘崖壁/树木、高台、台阶、掩体、田块、Boss 场地与周边装饰均可辨认为 Nature Kit 风格；玩家出生视角、交互物、地块与 Boss 区域清晰；不出现大型物件挡视线/挡路；地面震地红绿标记清楚可见；分别查看 1280×720 与 1920×1080 画面。参考 `docs/reference/kenney_nature_kit_sample.png`、`kenney_nature_kit_preview.png` 与旧版 `docs/reference/*.png`（旧图只作 UI/布局参考）。
 - [ ] 通关、重开、读档多次后无泄漏/重复节点、无残留暂停/鼠标/存档面板状态、无报错。

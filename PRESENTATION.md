@@ -117,7 +117,7 @@ PlotVisual 每帧只读逻辑状态，不写逻辑；EMPTY/MONSTER 隐藏，GERM
 - **PauseMenu**（CanvasLayer 40，组 `pause_menu`，ALWAYS，Level01 根下）：全屏 Dim `(0.01,0.02,0.035,0.76)`；标题 “已暂停”（56px 金），下方 “按 ESC 继续”（18px）；VBox **7 个按钮**（最小高 52、字号 22、间隔 12，必要时略缩间距确保 648 内不溢出）：继续游戏/存档/设置/操作说明/制作名单/返回主菜单/退出游戏；三个共享 Control 子面板（Settings/Controls/Credits）+ SavePanel（存档/读取模式，层 50）。`open()` 若已可见、树已暂停或存在可见 shop/result 则拒绝；打开即暂停+鼠标可见；关闭恢复捕获/继续。Esc 优先级：SavePanel 可见→先关它；否则本菜单可见→有子面板先关子面板，否则 close；否则若树暂停或有 shop/result 可见→不管；否则 open。返回主菜单时 reset_run 并切回主菜单。Settings/Controls/Credits 不会自动改鼠标/暂停。
 - **SettingsPanel**（全屏 Control，隐藏）：Dim α0.72；卡片最小宽 760、内边距 32/28；标题“设置”；三行 HSlider（0..100，step 1，默认 100）与右对齐 Label（最小宽 170、字号 18）：“主音量：%d%%”“音乐音量：%d%%”“音效音量：%d%%”；全屏 CheckButton（画面 Text 全屏）；按钮“恢复默认”“返回”。滑块即时写 `GameSettings` 并刷新标签；恢复默认后 refresh；Back 关闭并 emit closed。头注释/标题字号 36 金色。
 - **ControlsPanel**：卡片最小宽 700；标题“操作说明”（36px 金）；正文 12 行（18px、行距 6，逐字见 TEXTS）；按钮“返回”；可滚动?（不需要，能完整显示）；Back=close。
-- **CreditsPanel**：卡片最小宽 1000；标题“制作名单”；ScrollContainer 最小高 420，自动换行 14px 文本框，生成文本 = 头部 `素材与致谢（Assets/Licenses/CREDITS.md · 全部 21 条必须展示署名）` + 空行 + 21 条（每条之间空行，逐条见 TEXTS）；按钮“返回”。只读滚动，不创建超链接。
+- **CreditsPanel**：卡片最小宽 1000；标题“制作名单”；ScrollContainer 最小高 420，自动换行 14px 文本框，生成文本 = 头部 `素材与致谢（Assets/Licenses/CREDITS.md · 全部 22 条必须展示署名）` + 空行 + 22 条（每条之间空行，逐条见 TEXTS）；按钮“返回”。只读滚动，不创建超链接。
 - 以上子面板统一 `open()/close()/is_open()`，已可见时不重复 emit opened；Back=close；不处理 Esc（由父菜单处理）、不暂停、不改鼠标。
 
 ### 5.2 商店 ShopPanel
@@ -168,7 +168,7 @@ CanvasLayer 9，组 `speech_bubble`，ALWAYS，初始隐藏，纯展示（无按
 
 ## 6. 音频与性能
 
-- 音频文件与音量/总线/触发规则见 `SPEC.md` §9。无音乐文件、无字体文件、无 UI 音效；`Music` 总线留空。原有 19 GLB + 8 PNG + 4 音频 = 31 个玩法素材，另有 CREDITS；新增环境素材仅来自 Nature Kit（329 个 GLB，位于 `Assets/Models/Environment/NatureKit/`）。
+- 音频文件与音量/总线/触发规则见 `SPEC.md` §9。无音乐文件、无字体文件；`Music` 总线留空。原有 19 GLB + 8 PNG + 4 音频，新增 11 个 OGG 音效（共 15 个音频）与 329 个 Nature Kit GLB，另有 CREDITS；新音效原样复制自 Kenney Impact Sounds / Sci-Fi Sounds。
 - 目标：1080p 60 FPS；draw calls <800；每模型材质 ≤2；纹理 ≤1024；同时粒子 <300。不要通过删视觉/改逻辑来“优化”掉已有表现。
-- 新素材边界：只允许使用原有玩法素材与已就位的 Kenney Nature Kit；不引入其它环境套件/HDRI/新后处理/新模型。`LevelArtRoot.tscn` 历史文件不接入（新工程若生成，也可省略）。原 31 个玩法素材不得替换。
+- 新素材边界：只允许使用原有玩法素材、已就位的 Kenney Nature Kit 与 `Assets/Audio/SFX/` 中已登记的 11 个 Kenney 音效；不引入其它环境套件/HDRI/新后处理/新模型。`LevelArtRoot.tscn` 历史文件不接入（新工程若生成，也可省略）。原 31 个玩法素材不得替换，11 个新音效不得改写。
 - 参考截图说明：`main_menu.png`、`hud.png`、`farming.png`、`dialogue.png`、`shop.png`、`boss_quake_warning.png`、`result.png` 是旧版本的真实画面，只用于还原 UI/玩法布局与旧观感（环境为新 Kit 重做，不再照搬白模）；`kenney_nature_kit_sample.png`、`kenney_nature_kit_preview.png` 是环境风格参考。它们都不参与游戏资源导入（目录含 `.gdignore`）。

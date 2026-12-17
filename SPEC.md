@@ -1,6 +1,6 @@
 # SPEC — 玩法规则、数值与流程（复刻基线）
 
-> 权威口径：旧仓库当前代码（D-037）+ README，以及本次新增需求（存档系统、Kenney Nature Kit 环境套件）。本文与 `PRESENTATION.md`、`TEXTS.md` 一起构成新工程的规格；冲突时以旧仓库当前代码行为为准，再以本文为准。范围是**完整复刻 D-037 单关闭环，并新增存档系统与 Nature Kit 环境套件（不再白模）**：单机、单关、第一人称 3D、Godot 4.8、Windows x64。无音乐、无新关卡。
+> 权威口径：旧仓库当前代码（D-037）+ README，以及本次新增需求（存档系统、Kenney Nature Kit 环境套件、交互音效）。本文与 `PRESENTATION.md`、`TEXTS.md` 一起构成新工程的规格；冲突时以旧仓库当前代码行为为准，再以本文为准。范围是**完整复刻 D-037 单关闭环，并新增存档系统、Nature Kit 环境套件（不再白模）与交互音效**：单机、单关、第一人称 3D、Godot 4.8、Windows x64。无音乐、无新关卡。
 
 ## 1. 工程结构与硬约束
 
@@ -14,7 +14,7 @@
 - **碰撞层语义**：位值 1 = 世界阻挡（地面/墙/高台/实体）；位值 2 = 可拾取 Area / 害虫（`collision_layer=2, mask=0`）；位值 4 = 地块 AimArea。武器射线 mask 全开、取最近碰撞体；瞄准信息射线 6m、mask=6；地面落点射线 mask=1、仅 body。
 - **逻辑 / 视觉 / 碰撞分层**：Visual 子树不得有碰撞，不得反向推进玩法；模型运行时用 `ResourceLoader.exists` + `load` 安全加载并回退，缺失不产生 SCRIPT ERROR。例外：`Carrot.glb`、`CarrotCharacter.glb` 可静态引用（素材已就位）；缺素材时允许视觉缺失但逻辑必须可玩。
 - 预算（防止重新臃肿）：游戏 GDScript 源码约 ≤ 10000 行；6 个验收测试脚本每个 ≤ 500 行、合计 ≤ 3000 行；不复制旧文档/旧测试/日志；新增设计写进本规格，不建 HANDOFF/DECISIONS。新美术只允许使用已就位的 Nature Kit，不新增其它模型/字体/音乐。
-- 环境套件（新增）：Kenney Nature Kit 2.1（CC0）的 329 个 GLB 已原样复制到 `Assets/Models/Environment/NatureKit/`，许可文本在 `Assets/Licenses/KenneyNatureKit-License.txt`；游戏内制作名单必须展示 **21 条**（原 20 条 + Nature Kit）。Level01 中所有此前可见的白模表面（Ground、Walls、Platform、Step、Cover、Plot/BossPlot 底图）都必须以 Kit 模型或同风格材质替换/覆盖并可加环境装饰，不能再只见灰盒；规则、碰撞形状、坐标、平台高度、交互距离、AI/生成逻辑均不变。Kit 装饰纯视觉、不加碰撞，不得改变蘑菇刷新避障、瞄准射线、武器射线或 Boss 震地安全判定。可为观感微调天空/环境光/日光，但不加入 HDRI、雾、新后处理或其它外部素材。
+- 环境套件（新增）：Kenney Nature Kit 2.1（CC0）的 329 个 GLB 已原样复制到 `Assets/Models/Environment/NatureKit/`，许可文本在 `Assets/Licenses/KenneyNatureKit-License.txt`；游戏内制作名单必须展示 **22 条**（原 20 条 + Nature Kit + Kenney 音效组）。Level01 中所有此前可见的白模表面（Ground、Walls、Platform、Step、Cover、Plot/BossPlot 底图）都必须以 Kit 模型或同风格材质替换/覆盖并可加环境装饰，不能再只见灰盒；规则、碰撞形状、坐标、平台高度、交互距离、AI/生成逻辑均不变。Kit 装饰纯视觉、不加碰撞，不得改变蘑菇刷新避障、瞄准射线、武器射线或 Boss 震地安全判定。可为观感微调天空/环境光/日光，但不加入 HDRI、雾、新后处理或其它外部素材。
 
 ## 2. 玩家、输入与交互
 
@@ -118,7 +118,7 @@
 - 收获（E，不是左键）：仅 `can_harvest()` 为真时成功——单作胡萝卜 MATURE 与 MUTATING 可收；单作南瓜仅 MATURE；混种恒不可收。先查空槽（满格拒绝且作物保持）；入栏第一个空槽、不自动选中；清空作物/害虫；不直接加金币。胡萝卜 value 固定 45（肥料 75，不乘品质）；南瓜 `int(round(60×倍率))`=82（肥料 112）。核心价值 `round(base×倍率)`：实战基础 136（肥料 166）、强化 408（肥料 438）；理论上限 150/450 只是 care=100 的数学极值，不是正常掉落。
 - 套种：只有单作南瓜处于 GERMINATING/GROWING 且未混种时可用胡萝卜种子套种成功；南瓜 MATURE 后不可；混种后不可再种任何种子/收获；套种消耗 1 个胡萝卜种子。套种混种怪死亡掉强化核心；单作胡萝卜怪掉基础核心。
 - 种植入口左键：种子用 2.5m 内最近普通地块（空地种、南瓜未成熟套种）；霸主种子用 2.5m 内最近霸主地；强化核心投喂用 2.5m 内最近霸主地；普通种子不可用于霸主地、霸主种子不可用于普通地/无霸主地。失败不消耗；成功才消耗种子。E 不推进种植/仪式，只显示当前提示。**每次成功种植/套种/种下霸主种子后都要立即覆盖自动存档**（成功后状态落盘，见 §10.4）。
-- 怪物死亡掉核心：在**死亡位置的 xz** 用向下射线（mask=1、仅 body、排除玩家/怪物/Boss 等）取地面，落点 y=地面+0.35；无命中则 y=死亡 y+0.35；生成 1 个 CorePickup（不自动入栏、不自动加金币、不吸附）；击杀时按当时 care/施肥计算 value。E 在 2m 内拾取，拾取成功才置 guide 标记。
+- 怪物死亡掉核心：在**死亡位置的 xz** 用向下射线（mask=1、仅 body、排除玩家/怪物/当前 Boss 等动态碰撞体）取地面，落点 y=地面+0.35；无命中时固定回退到关卡地面 y=0.35，**不得使用死亡高度兜底**；生成 1 个 CorePickup（不自动入栏、不自动加金币、不吸附）；击杀时按当时 care/施肥计算 value。E 在 2m 内拾取，拾取成功才置 guide 标记。任何核心（基础/强化/霸主）都必须落在地面或平台顶面，不允许悬空。
 - 蘑菇刷新：`MushroomSpawner` 就绪后第 2 个物理帧生成初始 3 朵；之后每 8.0s 若场上 `<6` 尝试生成 1 朵；范围以父节点本地 xz ±13、y=0.05；候选须距 `plots`/`interactables`/`mushrooms` 水平 >2.0m、距玩家 >2.5m、与层 1 障碍无重叠（半径 0.45 球，中心 y+0.45）；最多尝试 40 次，失败本次不刷。蘑菇 value=20，交互 2.0m。
 
 ## 6. 霸主南瓜地仪式与 Boss
@@ -145,7 +145,7 @@
   - `quake`：预警 3.0s；Boss 升降动画 0–1.0s 升到 +4m、1.0–2.5s 悬停、2.5–3.0s 砸回；HUD 字幕 `霸主南瓜高高跃起 —— 登上高台躲避震地！` 3.0s；ACTIVE 开始判定一次：玩家 `is_on_floor()` 且当前 xz 地面射线高度 ≥1.45m 才安全，否则 50 伤害；跳跃/离地、台阶/低掩体不安全；只看脚下表面；全体玩家伤害无距离限制；Boss 跳起期间仍可受 ×1 伤害。
 - 暴露开始 toast `霸主南瓜核心暴露！伤害 ×3（%.1fs）`。普通受伤不打断状态、不击退。
 - 转阶段：受击后先判死亡；HP>0 且 phase=1 且 HP≤1500 时立即进入二阶段——清空当前征兆/攻击/暴露（可打断任意状态，包括震地升空）、phase=2、SHIFT 1.0s、立即在 Boss 位置 ±(3,1,0) 召唤恰好 2 只 `carrot_monster_elite`（HP 200、无 plot、无掉落）、toast `霸主南瓜进入二阶段：召唤强化萝卜怪 + 地刺 + 孢子弹幕 + 震地！`；只召唤一次；攻击序号归零，SHIFT 后再 CHASE 1.2s。
-- 死亡：清空状态/字幕/征兆；调用 `BossPlot.on_boss_defeated(global_position)`；Boss 节点释放。BossPlot 标记 `_boss_core_spawned` 保证只生成一次；`boss_defeated=true`、`run_active=false`；在 Boss 死亡位置 xz 地面+0.35 生成恰好 1 个 `ItemPickup`（boss_core，value=-1、ammo=-1）；toast `霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付`；不打开结算、不暂停。击败后伤害被屏蔽但玩家仍可行动/拾取/交付。
+- 死亡：清空状态/字幕/征兆；调用 `BossPlot.on_boss_defeated(global_position)`；Boss 节点释放。BossPlot 标记 `_boss_core_spawned` 保证只生成一次；`boss_defeated=true`、`run_active=false`；**在 Boss 仍在 boss 组内时**用 Boss 死亡位置 xz 投向下射线取地面并排除 Boss 自身碰撞体（不依赖死亡高度），在**地面/平台顶面 +0.35** 生成恰好 1 个 `ItemPickup`（boss_core，value=-1、ammo=-1）；之后再移出 boss 组，避免把核心落在 Boss 碰撞体顶部或空中。toast `霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付`；不打开结算、不暂停。击败后伤害被屏蔽但玩家仍可行动/拾取/交付。
 
 ## 7. 敌人与害虫
 
@@ -174,8 +174,9 @@
 ## 9. 设置与音频（功能部分）
 
 - `GameSettings`（autoload，配置不是存档）：文件 `user://settings.cfg`；段 `audio`（`master/music/sfx`，线性 0..1，默认 1.0）与 `display`（`fullscreen` bool，默认 false）。缺失/非法/非有限值回默认并 clamp；`set_volume_linear` 立即应用到 AudioServer（bus 缺失时忽略；0 用线性下限 0.0001 避免 −inf）并立刻保存；`reset_to_defaults` 应用并保存；headless 下全屏只记录偏好、不切窗口模式。音量总线 `Master/Music/SFX`（后者 send 到 Master），无音乐播放器。
-- `Sfx`（autoload）：6 个 `AudioStreamPlayer` 池（全部 bus `SFX`），运行时加载 4 个流：`shot.wav`、`hurt.wav`、`recycle.wav`、`kill_it.ogg`；headless 跳过播放；池满抢 `_players[0]`；音量 `play_shot=-8dB`、`play_hurt=-6dB`、`play_recycle=-6dB`、`kill_it=-3dB`；`play_by_name(name)` 支持上述四名，未知警告；`stop_all()` 退出时自动调用。触发点：成功开火→shot；玩家受伤→hurt；拾取/交付/购买成功→recycle；怪物死亡→kill_it。无音乐、无 UI 音、无草叉/浇水/施肥独立音效。
-- 原有的 4 个音频文件、19 个 GLB、8 张 PNG 不替换；新增环境素材只来自 Nature Kit（329 个 GLB，原样复制）。无字体、无音乐、无更多素材。当前制作名单共 21 条。
+- `Sfx`（autoload）：6 个 `AudioStreamPlayer` 池（全部 bus `SFX`），运行时加载 4 个旧流 + 11 个新增流；headless 跳过播放；池满抢 `_players[0]`；`play_by_name(name)` 支持全部 sound key，未知警告；`stop_all()` 退出时自动调用。旧触发点：成功开火→shot；玩家受伤→hurt；拾取/交付/购买成功→recycle；怪物死亡→kill_it。无音乐、无 UI 音。
+- 新增交互/战斗音效（Kenney Impact Sounds 1.0 / Sci-Fi Sounds 1.0，CC0，原样复制到 `Assets/Audio/SFX/`）：`footstep`=`footstep_grass_000.ogg`、`plant`=`footstep_wood_003.ogg`、`pitchfork`=`impactPlank_medium_003.ogg`、`slime`=`slime_000.ogg`、`dialogue`=`impactGlass_light_000.ogg`、`vending`=`impactMetal_light_000.ogg`、`boss_spawn`=`explosionCrunch_004.ogg`、`boss_charge`=`laserLarge_000.ogg`、`boss_spikes`=`forceField_000.ogg`、`boss_spores`=`laserRetro_004.ogg`、`boss_quake`=`explosionCrunch_002.ogg`；音量依次 -16/-9/-7/-9/-9/-8/-3/-4/-5/-6/-2 dB。触发规则：脚步在地面且存在移动输入时开始播放，走路每 0.45s 一步，冲刺时节奏计时 ×1.25（约 0.36s/步，不改变音高），空中/静止/死亡/暂停静音；`plant` 在任意种子成功种下后播放（空地种胡萝卜/南瓜、南瓜未成熟套种胡萝卜、霸主南瓜地种下霸主种子），失败不播放；`pitchfork` 在草叉每次有效挥击时播放（冷却就绪，命中或空挥都播放），冷却中不播放；`slime` 在日常浇水或施肥成功后（含霸主仪式的水/肥），失败不播放；`dialogue` 在阿豆气泡每显示一句时（含自动首显与 E 推进）；`vending` 在自动售货机面板成功打开时；`boss_spawn` 在 BossPlot 真正生成 Boss 时；四类 Boss 招式音在进入 ACTIVE 时播放（冲撞开动/地刺破土/孢子发射/震地落砸），预警阶段不播放招式音；读档恢复不触发 Boss 出现或招式音。
+- 原有的 4 个音频文件、19 个 GLB、8 张 PNG 不替换；新增 11 个 OGG 音效来自 Kenney Impact Sounds / Sci-Fi Sounds（CC0，原样复制），新增环境素材只来自 Nature Kit（329 个 GLB，原样复制）。无字体、无音乐、无更多素材。当前制作名单共 22 条。
 
 ## 10. 存档系统（新增需求，替代旧“无存档”）
 
@@ -206,7 +207,7 @@
 - 玩家：位置、朝向、俯仰角；恢复后 HUD 与战斗状态同步。
 - 普通地块：`plot_id`、作物/混种状态机（相位、`state_time`、`growth_elapsed`、水/冷却/施肥/虫害/套种伙伴等恢复所需字段）；场上害虫与地块怪物的类型、HP/max_hp、位置/角度、攻击冷却、与地块的绑定。
 - 霸主南瓜地仪式：阶段、等待计时、boss 核心生成守卫；场上的 Boss（存在时）：HP、阶段、状态机状态与计时、招式序号、当前攻击锁定信息、已生成地刺点、场上孢子、召唤的精英及绑定；读取后必须能接着当前战斗状态继续（包括在 Boss 攻击过程中保存的情况），纯视觉预警按恢复后的逻辑重建。
-- 动态实体：蘑菇、ItemPickup（含 value/ammo）、CorePickup（含 value/kind）、霸主核心、怪物、害虫、孢子弹、MushroomSpawner 计时与已生成蘑菇；位置、旋转、HP、归属与掉落权重要保持。
+- 动态实体：蘑菇、ItemPickup（含 value/ammo）、CorePickup（含 value/kind）、霸主核心、怪物、害虫、孢子弹、MushroomSpawner 计时与已生成蘑菇；位置、旋转、HP、归属与掉落权重要保持。**读档时世界中核心掉落物的 y 重新按 xz 贴地，兼容旧存档里可能悬空的 Boss 核心。**
 - 不保存：打开的菜单/面板、暂停标志、鼠标模式、输入状态、音频播放进度、设置。读档后固定为未暂停、鼠标 CAPTURED；读档过程中禁止触发自动保存、结算/失败/商店弹窗、重复生成核心或物品。
 
 ### 10.4 自动存档触发

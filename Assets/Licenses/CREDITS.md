@@ -3,7 +3,8 @@
 > 项目：Sow Melons, Reap Beans! — 作品集垂直切片
 > 更新：2026-12-15（D-032 后） · 状态：**M3 + D-019 + D-021 + D-023 + D-025 + D-026 + D-027 + D-028 布局定稿 + D-029 游戏外壳/音频总线 + D-030 Boss 招式重做（Antler 地刺美术）+ D-032 成长硬暂停与 Ladybug 害虫视觉已接入**（胡萝卜 / 萝卜怪 / 强化萝卜怪 / 普通南瓜 / 霸主南瓜 / 武器 / 医疗包与肥料 / 蘑菇 / 基础核心 / 强化核心 / 霸主核心 / VFX / 音效 / NPC 阿豆 / 坠毁飞船「瓜豆号」/ 自动售货机 / Antler 地刺 / Ladybug 害虫）；美术风格已冻结
 > 规则来源：旧仓 `docs/VSLICE_BOOTSTRAP.md` §1.3 / §5（只读）
-> 2026-12-17（新复刻工程）：新增 **Kenney Nature Kit 2.1**（CC0，329 个 GLB 环境模型）作为环境套件；当前游戏内必须展示署名由 20 条增至 **21 条**。下文 D-032 及更早的计数说明为历史记录。
+> 2026-12-17（新复刻工程）：新增 **Kenney Nature Kit 2.1**（CC0，329 个 GLB 环境模型）作为环境套件；当时游戏内必须展示署名由 20 条增至 **21 条**。下文 D-032 及更早的计数说明为历史记录。
+> 2026-12-17（音频补充）：新增 **Kenney Impact Sounds 1.0** 与 **Kenney Sci-Fi Sounds 1.0** 的 11 个 CC0 音效；游戏内必须展示署名增至 **22 条**。
 
 ## 登记规则（硬性）
 
@@ -41,6 +42,8 @@
 | **Antler.glb**（D-030 接入；源：`Antler by Poly by Google - bZJwq9J1glX.glb`） | **Poly by Google** | https://poly.pizza/m/bZJwq9J1glX | **CC-BY 3.0**（必须署名；SOURCE.txt 第 11 行 CC-BY 段，后面 Public domain 段不适用于本素材） | **地刺** 一二阶段世界视觉：`BossVisual` 在 `spikes_emerged(points)` 时于每个地刺点表面生成 1 个 Antler 从地下冒出（纯视觉、无碰撞、不参与判定；AABB 高度归一到约 1.2m；未修改模型，仅缩放/朝向） | 2026-12-15 | `Assets/Models/Props/Antler/`（本地，不入 git）；原始包 `Assets/_inbox/Antler by Poly by Google - bZJwq9J1glX.glb` |
 | **Ladybug.glb**（D-032 接入；源：`Ladybug by Poly by Google - 0k_YwE0g_C9.glb`） | **Poly by Google** | https://poly.pizza/m/0k_YwE0g_C9 | **CC-BY 3.0**（必须署名；SOURCE.txt 第 12 行 CC-BY 段） | **害虫** Pest 世界视觉：`PestVisual` 运行时加载；按可见 `MeshInstance3D` 合并 AABB 最长边归一到 0.30m、三轴居中到 Visual 原点；旧红球 `Visual/Body` 仅作 fallback；不改 Pest 逻辑/碰撞/HP/绕圈/瞄准；探针：1 个 glTF 节点/场景、1 网格节点、1 网格、2 primitives/surfaces、760 tris、691 顶点（初查）、2 材质（lambert2SG、lambert3SG）、1 张内嵌 PNG 贴图（ladyBugTxt）、0 动画、0 骨骼；原始世界 AABB pos=(-0.699212,-0.074549,-0.585715) size=(1.398424,0.519094,1.25082)（约 1.398×0.519×1.251m）；未修改模型/贴图/材质，仅运行时缩放/居中 | 2026-12-15 | `Assets/Models/Props/Pest/`（本地，不入 git）；原始包 `Assets/_inbox/Ladybug by Poly by Google - 0k_YwE0g_C9.glb` |
 | **Kenney Nature Kit 2.1**（329 个 GLB 子集；原包 `Assets/_inbox/kenney_nature-kit/`） | **Kenney (www.kenney.nl)** | https://kenney.nl/assets/nature-kit | **CC0 1.0**（可商用；礼节署名） | **环境套件**：Level01 环境视觉与装饰（草地、树木、岩石、崖壁、花草、栅栏、木桩、路径、平台、营地道具等），替代白模；规则/碰撞/关卡坐标/交互逻辑不得因换皮改变；GLB 仅从原包原样复制，未修改模型 | 2026-12-17 | `Assets/Models/Environment/NatureKit/`（本地，不入 git）；原始包 `Assets/_inbox/kenney_nature-kit/`；许可 `Assets/Licenses/KenneyNatureKit-License.txt` |
+| **Kenney Impact Sounds 1.0**（使用 `footstep_grass_000.ogg`、`footstep_wood_003.ogg`、`impactPlank_medium_003.ogg`、`impactGlass_light_000.ogg`、`impactMetal_light_000.ogg`；原包 `Assets/_inbox/kenney_impact-sounds/`） | **Kenney (www.kenney.nl)** | https://kenney.nl/assets/impact-sounds | **CC0 1.0**（可商用；礼节署名） | 步行、种植作物、草叉攻击、阿豆对话、开启自动售货机的音效；5 个 OGG 原样复制到 `Assets/Audio/SFX/`，未修改 | 2026-12-17 | `Assets/Audio/SFX/`；原始包 `Assets/_inbox/kenney_impact-sounds/`；许可 `Assets/Licenses/KenneyImpactSounds-License.txt` |
+| **Kenney Sci-Fi Sounds 1.0**（使用 `slime_000.ogg`、`explosionCrunch_004.ogg`、`forceField_000.ogg`、`laserLarge_000.ogg`、`laserRetro_004.ogg`、`explosionCrunch_002.ogg`；原包 `Assets/_inbox/kenney_sci-fi-sounds/`） | **Kenney (www.kenney.nl)** | https://kenney.nl/assets/sci-fi-sounds | **CC0 1.0**（可商用；礼节署名） | 浇水/施肥、Boss 出现/地刺/冲撞/孢子/震地的音效；6 个 OGG 原样复制到 `Assets/Audio/SFX/`，未修改 | 2026-12-17 | `Assets/Audio/SFX/`；原始包 `Assets/_inbox/kenney_sci-fi-sounds/`；许可 `Assets/Licenses/KenneySciFiSounds-License.txt` |
 
 ## 必须展示的署名
 
@@ -88,6 +91,8 @@
 > Ladybug by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/0k_YwE0g_C9)
 >
 > Nature Kit by Kenney (www.kenney.nl) — CC0 1.0 — https://kenney.nl/assets/nature-kit（环境套件）
+>
+> Impact Sounds (1.0) & Sci-Fi Sounds (1.0) by Kenney Vleugels (Kenney.nl) — CC0 1.0 — https://kenney.nl/assets/impact-sounds · https://kenney.nl/assets/sci-fi-sounds（音效）
 
 ## 许可信息完整性说明
 
@@ -101,8 +106,9 @@
 - 2026-12-15（D-030）：用户确认 `Assets/_inbox/SOURCE.txt` 第 11 行 **Antler by Poly by Google [CC-BY] 3.0**（CC-BY 段落；其后的 Public domain 段属于 Quaternius 等其它素材，**不适用于 Antler**）→ 仅接入用户已下载的 `Assets/_inbox/Antler by Poly by Google - bZJwq9J1glX.glb`（复制到 `Assets/Models/Props/Antler/Antler.glb`）作为地刺视觉；本表已登记并加入必须展示的署名；游戏内 Credits（CreditsPanel）由 18 条增至 **19 条**、CREDITS_HEADER 同步为 19 条；未修改模型，仅缩放/朝向（probe：1 网格、1 surface、424 tris、1 材质 lambert2SG、0 贴图、0 动画、原始 AABB 22.29×40.71×21.08m）。
 - 2026-12-15（D-032）：用户新下载并在 `Assets/_inbox/SOURCE.txt` 第 12 行给出 CC-BY 段 **Ladybug by Poly by Google [CC-BY] 3.0**，并明确要求接入 → 复制 `Assets/_inbox/Ladybug by Poly by Google - 0k_YwE0g_C9.glb` 到 `Assets/Models/Props/Pest/Ladybug.glb`，作为害虫 Pest 世界视觉（`PestVisual.gd` 运行时加载；旧红球 `Visual/Body` 仅作 fallback）；本表已登记并加入必须展示的署名；游戏内 Credits（CreditsPanel）由 19 条增至 **20 条**、`CREDITS_HEADER` 同步为 `全部 20 条必须展示署名`，第 19 条仍是 Antler、第 20 条为 Ladybug；未修改模型，仅运行时按 AABB 归一 0.30m/三轴居中（引擎 probe：1 网格节点、2 surfaces、760 tris、2 材质 lambert2SG/lambert3SG、1 贴图 `ladyBugTxt`、0 动画、原始 AABB pos=(-0.699212,-0.074549,-0.585715) size=(1.398424,0.519094,1.25082)）。**D-028 的「环境套件/HDRI/新美术导入永久取消」对其它新素材仍有效；本轮是用户新下载并明确要求的单项例外。** 当时完整署名数 20。
 - 2026-12-17（新复刻工程）：用户提供 **Kenney Nature Kit 2.1**（`Assets/_inbox/kenney_nature-kit/`，随包 `License.txt` 为 **CC0 1.0**）作为环境套件，并明确要求新游戏不再白模。本表已登记 pack 级条目；329 个 GLB 原样复制到 `Assets/Models/Environment/NatureKit/`，许可文本存 `Assets/Licenses/KenneyNatureKit-License.txt`；游戏内制作名单由 20 条增至 **21 条**、头部同步为 `全部 21 条必须展示署名`；README 同步展示。原包保留，GLB 未修改。
-- 结论：当前工程内全部第三方素材（含 D-025 的 First Aid Kit / Bag Open 两件 CC0、D-026 的 Mushrooms / Gem / GemGreen / Jewel、D-027 的 Vending Machine、D-030 的 Antler、D-032 的 Ladybug，以及 2026-12-17 的 Kenney Nature Kit）均为 CC0/Public domain 或明确 CC-BY 3.0，符合 BOOTSTRAP §1.3 红线；无来源不明素材。当前完整署名数 **21**。
-  （原始证据：`Assets/_inbox/SOURCE.txt`、两个旧 Kenney 包与 `_inbox/kenney_nature-kit/License.txt`，本地留档。）
+- 2026-12-17（音频补充）：用户指定使用 **Kenney Impact Sounds 1.0**（`footstep_grass_000.ogg`、`footstep_wood_003.ogg`、`impactPlank_medium_003.ogg`、`impactGlass_light_000.ogg`、`impactMetal_light_000.ogg`）与 **Kenney Sci-Fi Sounds 1.0**（`slime_000.ogg`、`explosionCrunch_004.ogg`、`forceField_000.ogg`、`laserLarge_000.ogg`、`laserRetro_004.ogg`、`explosionCrunch_002.ogg`），许可均为随包 `License.txt` 的 **CC0 1.0**。本表已登记 2 个 pack 级条目；11 个 OGG 原样复制到 `Assets/Audio/SFX/`，许可文本存 `Assets/Licenses/KenneyImpactSounds-License.txt` 和 `Assets/Licenses/KenneySciFiSounds-License.txt`；游戏内制作名单增至 **22 条**、头部同步为 `全部 22 条必须展示署名`；原包保留，音频未修改。
+- 结论：当前工程内全部第三方素材（含 D-025 的 First Aid Kit / Bag Open 两件 CC0、D-026 的 Mushrooms / Gem / GemGreen / Jewel、D-027 的 Vending Machine、D-030 的 Antler、D-032 的 Ladybug、2026-12-17 的 Kenney Nature Kit 及 Kenney Impact/Sci-Fi Sounds）均为 CC0/Public domain 或明确 CC-BY 3.0，符合 BOOTSTRAP §1.3 红线；无来源不明素材。当前完整署名数 **22**。
+  （原始证据：`Assets/_inbox/SOURCE.txt`、两个旧 Kenney 包与 `_inbox/kenney_nature-kit/License.txt`、`_inbox/kenney_impact-sounds/License.txt`、`_inbox/kenney_sci-fi-sounds/License.txt`，本地留档。）
 - 说明（D-027）：`Assets/_inbox/` 现存的原始模型包均已登记；Nature Kit 已登记并复制 GLB 到 `Assets/Models/Environment/NatureKit/`；没有未登记的候选素材用于构建。
 
 ## 说明

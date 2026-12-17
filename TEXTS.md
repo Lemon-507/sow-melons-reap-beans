@@ -9,7 +9,7 @@
 - 暂停菜单：标题 `已暂停`；提示 `按 ESC 继续`；按钮 `继续游戏`、`存档`、`设置`、`操作说明`、`制作名单`、`返回主菜单`、`退出游戏`
 - 设置：标题 `设置`；`主音量：%d%%`、`音乐音量：%d%%`、`音效音量：%d%%`（默认均 100%）；`全屏`；`恢复默认`；`返回`
 - 操作说明：标题 `操作说明`；`返回`
-- 制作名单：标题 `制作名单`；`返回`；头部 `素材与致谢（Assets/Licenses/CREDITS.md · 全部 21 条必须展示署名）`
+- 制作名单：标题 `制作名单`；`返回`；头部 `素材与致谢（Assets/Licenses/CREDITS.md · 全部 22 条必须展示署名）`
 - 商店：标题 `自动售货机`；`金币：%d`；提示 `暂停中 · 点击购买 · 灰显商品需先解锁 · ESC 关闭`；按钮 `关闭（ESC）`；成功消息 `已购买：%s`
 - 结算（通关）：标题 `通关！`；`用时：%s`；`评级：%s`；提示 `按 R 重开整局 · ESC 暂时关闭`
 - 结算（失败）：标题 `失败`；`用时：%s`；`本局结束`；提示 `按 R 重开整局`；按钮 `重新开始`、`从存档开始`（新增）
@@ -188,7 +188,7 @@ HUD 顶部 CropInfo（瞄准）：普通 `%s · %s %d%% · 水 %d/%d · 肥 %d/%
 - 消息：`已保存到 %s`、`这个存档是空的`、`暂无存档`、`保存失败：无法写入存档`、`读取失败：存档损坏或版本不兼容`
 - 入口按钮：主菜单 `读取存档`；暂停菜单 `存档`；死亡结算 `重新开始`、`从存档开始`
 
-## 9. 制作名单 21 条（逐字，必须全部显示）
+## 9. 制作名单 22 条（逐字，必须全部显示）
 
 顺序即下方顺序；每条之间空行。第 13 条在面板文本中拆成两行（第一行到 `—` 结束，第二行为两个 URL 以 ` · ` 连接）。游戏内 Credits 头部文字见 §1。
 
@@ -213,3 +213,4 @@ HUD 顶部 CropInfo（瞄准）：普通 `%s · %s %d%% · 水 %d/%d · 肥 %d/%
 19. `Antler by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/bZJwq9J1glX)`
 20. `Ladybug by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/0k_YwE0g_C9)`
 21. `Nature Kit by Kenney (www.kenney.nl) — CC0 1.0 — https://kenney.nl/assets/nature-kit（环境套件）`
+22. `Impact Sounds (1.0) & Sci-Fi Sounds (1.0) by Kenney Vleugels (Kenney.nl) — CC0 1.0 — https://kenney.nl/assets/impact-sounds · https://kenney.nl/assets/sci-fi-sounds（音效）`

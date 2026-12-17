@@ -23,9 +23,10 @@
 - **种植**：胡萝卜成熟后不收割会异变；南瓜未成熟时可套种胡萝卜，长出强化萝卜怪；缺水或有虫害时成长暂停；每株作物只能施肥 1 次，最终售价或核心价值 +30。
 - **战斗**：草叉近战、手枪点射、步枪连发；对手包括害虫、萝卜怪、强化萝卜怪和两阶段霸主南瓜。
 - **自动售货机**：9 件商品，可重复购买；核心解锁南瓜/霸主种子，步枪消耗 1 个基础核心。
+- **音效（新增）**：脚步声（冲刺时节奏 ×1.25）、种植作物、草叉攻击、浇水/施肥、与阿豆对话、开启自动售货机，以及 Boss 出现/地刺/冲撞/孢子/震地音效；全部走 SFX 总线，受设置里的音效音量控制。
 - **存档系统（新增）**：ESC 暂停菜单点“存档”可随时保存完整游玩进度；共 **3 个手动存档槽 + 1 个自动存档槽**。每次成功种植/套种/种下霸主种子、以及霸主被实际召唤时自动覆盖自动槽；主菜单与死亡面板都可读取现有存档；死亡后可选择“重新开始”或“从存档开始”。
 - **环境套件（新增）**：Level01 使用 **Kenney Nature Kit 2.1**（CC0，329 个 GLB 已复制到 `Assets/Models/Environment/NatureKit/`）替换白模；保持原碰撞/布局/平台高度/交互与 Boss 震地判定不变，Kit 装饰不加碰撞。
-- **游戏外壳**：主菜单（新增“读取存档”）、暂停（新增“存档”）、三档音量与全屏设置、操作说明、制作名单（21 条署名）、失败面板的重新开始/从存档开始。
+- **游戏外壳**：主菜单（新增“读取存档”）、暂停（新增“存档”）、三档音量与全屏设置、操作说明、制作名单（22 条署名）、失败面板的重新开始/从存档开始。
 
 ## 操作
 
@@ -56,6 +57,6 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1    # 导出 Windows
 ## 素材、许可与致谢
 
 - **项目源码**：Copyright © 2026 Lemon-507，**All rights reserved**（非开源，作品集展示用；详见 [LICENSE](LICENSE)）。
-- **第三方素材**：CC0 / CC-BY 3.0。逐文件来源与许可见 [Assets/Licenses/CREDITS.md](Assets/Licenses/CREDITS.md)；游戏内「制作名单」必须展示全部 **21 条**署名。CC-BY 必须署名素材：Carrot、Pitchfork、Gem、Antler、Ladybug（Poly by Google）；Water Can（Zoe XR）；Assault Rifle、Jewel（Zsky）；Mushrooms（Danni Bittman）；Vending Machine（J-Toastie）。环境套件：**Nature Kit by Kenney (www.kenney.nl) — CC0 1.0 — https://kenney.nl/assets/nature-kit**（许可文本见 `Assets/Licenses/KenneyNatureKit-License.txt`）。
+- **第三方素材**：CC0 / CC-BY 3.0。逐文件来源与许可见 [Assets/Licenses/CREDITS.md](Assets/Licenses/CREDITS.md)；游戏内「制作名单」必须展示全部 **22 条**署名。CC-BY 必须署名素材：Carrot、Pitchfork、Gem、Antler、Ladybug（Poly by Google）；Water Can（Zoe XR）；Assault Rifle、Jewel（Zsky）；Mushrooms（Danni Bittman）；Vending Machine（J-Toastie）。环境套件：**Nature Kit by Kenney (www.kenney.nl) — CC0 1.0 — https://kenney.nl/assets/nature-kit**；新增音效：**Impact Sounds (1.0) & Sci-Fi Sounds (1.0) by Kenney (www.kenney.nl) — CC0 1.0**（许可文本分别在 `Assets/Licenses/KenneyNatureKit-License.txt`、`KenneyImpactSounds-License.txt`、`KenneySciFiSounds-License.txt`）。
 - **Godot Engine**：MIT，见 [GODOT_LICENSE.txt](GODOT_LICENSE.txt)。
 - 与旧工程一致，`Assets` 二进制、引擎和构建产物不入 git（只保留本地文件与 CREDITS）；`tools/gen_placeholder_audio.py` 可重建 3 个自有占位音效。

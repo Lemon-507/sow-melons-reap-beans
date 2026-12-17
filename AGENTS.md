@@ -11,8 +11,8 @@
 
 ## 不可改动 / 固定项
 
-- 旧工程提供的 `Assets/**`（19 个玩法 GLB、8 张 PNG、4 个音频、CREDITS、.import、_inbox）不得替换、重命名、删除或改写模型/音频/贴图。**新增素材只允许来自已就位的 Nature Kit**（`Assets/Models/Environment/NatureKit/` 的 329 个 GLB，原样复制自 `_inbox/kenney_nature-kit`），不得改写其文件；需要视觉变化时只做运行时缩放、旋转、材质染色或程序化回退。原 `_inbox` 保持原样。
-- `Assets/Licenses/CREDITS.md` 是许可依据；游戏内「制作名单」必须显示其全部 **21 条**署名原文（原 20 条 + `Nature Kit by Kenney (www.kenney.nl) — CC0 1.0 — https://kenney.nl/assets/nature-kit（环境套件）`）。源码许可为 **All rights reserved**（见根 `LICENSE`）。
+- 旧工程提供的 `Assets/**`（19 个玩法 GLB、8 张 PNG、4 个旧音频、CREDITS、.import、_inbox）不得替换、重命名、删除或改写模型/音频/贴图。**新增素材只允许来自已就位的 Nature Kit**（`Assets/Models/Environment/NatureKit/` 的 329 个 GLB）与已登记的 Kenney 音效（`Assets/Audio/SFX/` 中 11 个 OGG），均从 `_inbox` 原样复制，不得改写其文件；需要视觉变化时只做运行时缩放、旋转、材质染色或程序化回退。原 `_inbox` 保持原样。
+- `Assets/Licenses/CREDITS.md` 是许可依据；游戏内「制作名单」必须显示其全部 **22 条**署名原文（原 20 条 + Nature Kit + Impact/Sci-Fi Sounds 音效组）。源码许可为 **All rights reserved**（见根 `LICENSE`）。
 - 引擎/导出：Godot `4.8.*`，Forward Plus，Windows x64，主场景 `res://Scenes/UI/MainMenu.tscn`；`project.godot` 已配置输入映射、autoload 顺序、D3D12 与 Jolt 物理。不要升级引擎或更换框架。
 - 五个 autoload：`DevTools`、`RunState`、`Sfx`、`GameSettings`、`SaveManager`。`Scripts/autoload/DevTools.gd` 是复用的 QA 工具，不应删改；至少保留基础 `--shot` 截图与教学钩子所需接口；其余历史截图参数按 DevTools 现有接口尽力兼容，不作为游戏验收阻塞（`SPEC.md` §1）。`SaveManager.gd` 需按 `SPEC.md` §10 实现。
 - `.ps1` 文件 UTF-8 **with BOM**；`.gd` / `.tscn` / `.tres` / `.md` / `.cfg` 为 UTF-8 **无 BOM**。文本换行 LF。

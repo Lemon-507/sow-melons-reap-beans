@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/ui/SavePanel.gd" id="1_save"]
+
+[node name="SavePanel" type="CanvasLayer" groups=["save_panel"]]
+layer = 50
+visible = false
+script = ExtResource("1_save")
