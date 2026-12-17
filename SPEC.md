@@ -1,0 +1,183 @@
+# SPEC — 玩法规则、数值与流程（复刻基线）
+
+> 权威口径：旧仓库当前代码（D-037）+ README。本文与 `PRESENTATION.md`、`TEXTS.md` 一起构成新工程的规格；冲突时以旧仓库当前代码行为为准，再以本文为准。范围是**完整复刻当前游戏**：单机、单关、第一人称 3D、Godot 4.8、Windows x64。无存档、无音乐、无新素材、无新关卡。
+
+## 1. 工程结构与硬约束
+
+- Godot `4.8.*` / GDScript / Forward Plus / Jolt；Windows 驱动 D3D12。主场景 `res://Scenes/UI/MainMenu.tscn`。`project.godot` 已提供：autoload 顺序 `DevTools → RunState → Sfx → GameSettings`；输入动作；`window/stretch/mode="canvas_items"`、`aspect="expand"`（基准逻辑画布 1152×648）。
+- **必须保留供工具/测试使用的接口名与节点名**（旧自动化依赖）：
+  - 场景：`res://Scenes/World/Level01.tscn`；`Level01` 下 `Player`、`Props/GuideNPC`、`Props/ShopTerminal`、`Props/Plot01..04`、`Props/BossPlot`、`Props/CrashedShip`、`Geometry/*`、`MushroomSpawner`、`HUD`、`ShopPanel`、`ResultPanel`、`SpeechBubble`、`PauseMenu`、`OverviewCamera`、`WorldEnvironment`、`Sun`。
+  - `Player`（CharacterBody3D，组 `player`）子节点：`CollisionShape3D`、`Head/Camera3D/ViewModel`、`Interaction`、`PlayerTool`。
+  - 分组：`player`、`plots`、`boss_plots`、`boss`、`guide_npc`、`mushrooms`、`item_pickups`、`cores`、`monsters`、`pests`、`spores`、`interactables`、`hud`、`shop_panel`、`result_panel`、`speech_bubble`、`pause_menu`、`main_menu`、`mushroom_spawner`。
+  - `RunState` 的公开常量/字段/方法（如 `ITEM_NAMES`、`TOOL_ITEM_IDS`、`SEED_ITEM_IDS`、`INVENTORY_SIZE`、`add_item`、`select_slot`、`find_item_slot` 等）尽量与 `Scripts/autoload/DevTools.gd` 引用的接口保持兼容；DevTools 已随工程提供，不得删除或破坏基础 `--shot` 截图能力。若修改 DevTools，必须保留其基础截图行为。其余历史截图参数只在不会拖累玩法实现时兼容，不是验收阻塞项。
+  - 基础截图协议：`MainMenu` 在自己是当前场景且 `DevTools.should_skip_menu()` 为真时隐藏自己并切到 `Level01`（不 `reset_run`）；`GuideNPC` 的自动首显在 headless 下跳过，在 `DevTools.is_tutorial_suppressed()` 时跳过、`DevTools.is_tutorial_forced()` 时强制立即显示。
+- **碰撞层语义**：位值 1 = 世界阻挡（地面/墙/高台/实体）；位值 2 = 可拾取 Area / 害虫（`collision_layer=2, mask=0`）；位值 4 = 地块 AimArea。武器射线 mask 全开、取最近碰撞体；瞄准信息射线 6m、mask=6；地面落点射线 mask=1、仅 body。
+- **逻辑 / 视觉 / 碰撞分层**：Visual 子树不得有碰撞，不得反向推进玩法；模型运行时用 `ResourceLoader.exists` + `load` 安全加载并回退，缺失不产生 SCRIPT ERROR。例外：`Carrot.glb`、`CarrotCharacter.glb` 可静态引用（素材已就位）；缺素材时允许视觉缺失但逻辑必须可玩。
+- 预算（防止重新臃肿）：游戏 GDScript 源码约 ≤ 8500 行；5 个验收测试脚本每个 ≤ 500 行、合计 ≤ 2500 行；不复制旧文档/旧测试/日志；新增设计写进本规格，不建 HANDOFF/DECISIONS。新模型/字体/音乐一律不加。
+
+## 2. 玩家、输入与交互
+
+键位（`project.godot` 已固定，全部物理键）：WASD 移动，Shift 冲刺，Space 跳跃，鼠标视角，鼠标左键使用选中物品，E 交互/拾取/收获，1–5 选槽，Q 丢弃，F 靠近阿豆交付，ESC 暂停/关闭已知面板，R 失败或通关后重开，F3 切换调试行（HUD 硬编码监听，不写入 InputMap）。鼠标只在 `MOUSE_MODE_CAPTURED` 时旋转视角；`PlayerController._ready()` 捕获鼠标。暂停时 E/Q/F/1–5/左键全部无效（`ui_cancel`/R 由菜单与结算面板处理）。
+
+| 项目 | 数值 / 行为 |
+|---|---|
+| 行走 / 冲刺 | 4.5 m/s；按住 Shift 且有移动输入时 ×1.6 = 7.2 m/s；无加减速惯性，空中可完全控制，斜向归一化 |
+| 跳跃 | 跳跃高度 1.2 m，起跳初速 `sqrt(2*9.8*2.2*1.2)≈7.193`；Coyote / 缓冲各 0.1 s；无蹲伏、无坠落伤害 |
+| 重力 | `9.8*2.2=21.56 m/s²`；下落时 ×1.15；仅离地时施加 |
+| 碰撞体 | 胶囊半径 0.35、高 1.8；Head +0.7；相机在 Head；眼高约 1.6 |
+| 相机 | FOV 70，冲刺目标 76（lerp 速度 8）；鼠标灵敏度 0.0025 rad/px；俯仰限制 ±89°；无平滑 |
+| 落地镜头 | `dip=clamp(fall_speed*0.012,0,0.12)`，相机 y 减 dip，按 `lerp(...,12*delta)` 恢复 |
+| 生命 | 最大 100；受击无敌 0.35 s（无敌期间忽略伤害、击退与受击音）；受伤加 HUD 红闪 0.25 s；无自然回复 |
+| 玩家身高/死亡 | HP≤0 且 `run_active` → 停表、清速度、打开失败结算；死亡保留物品栏 |
+
+- **E 交互**（`Interaction` 组件）：每物理帧从 `interactables` 组取 3D 距离最近且在自身 `interaction_range` 内、`can_interact()` 为真的对象，显示其 `get_prompt(player)`；按 E 调 `interact(player)`。不看朝向/视线。距离：地块/霸主地/售货机 2.5m，阿豆 2.8m，蘑菇/核心/掉落物 2.0m。
+- **左键与 F/Q/1–5** 由 `PlayerTool` 处理，暂停时提前返回。F 只找 `guide_npc` 组中距离 ≤ 阿豆 `interaction_range`(2.8m) 的最近者并调用 `secondary_interact(player)`；不要求阿豆是最近交互对象；范围外静默。
+- **作物瞄准信息**：每物理帧从相机打 6m 射线（mask 6），命中带 `plot_ref`/可调用 `get_aim_plot` 的对象时把 `get_crop_status_text()` 推到 HUD 的 CropInfo；不显示怪物/核心信息。
+- **受击**：`take_damage(amount, knockback)` 若 `amount<=0`、无敌中或 `run_active=false` 直接返回；否则扣血、加击退、播受击音并设无敌 0.35s。`RunState.damage` 本身不检查无敌。
+
+## 3. 单局状态、结算与物品栏
+
+### 3.1 RunState 初始/重置/计时
+
+- 初始：`gold=0`、`hp=100`、5 格全空、`selected_slot=0`、`run_time=0`、`run_active=true`；无任何工具、武器、种子或核心。`guide_met=false`、`guide_auto_shown=false`、`guide_group_seen=0`、`guide_mushroom_delivered/guide_base_core_obtained/guide_elite_core_obtained/boss_defeated/boss_result_shown=false`。
+- `reset_run()`（开始游戏、返回主菜单、R 重开时调用）：清零金币/时间/5 格/选中槽/HP，重置 `guide_group_seen`、`mushroom_delivered`、核心获得标记、`boss_defeated`、`boss_result_shown`，`run_active=true`；**不重置 `guide_met` 与 `guide_auto_shown`**（同一进程内重开不再自动首显气泡）；发出 `health_changed(100,100)` 与 `inventory_changed` 各一次。
+- 信号：`inventory_changed()`、`mushroom_delivered()`、`health_changed(current,max_hp)`。`add_gold(amount)` 后金币不小于 0。可用调试 `RunState.run_time`、`run_active`、guide 字段（DevTools 使用）。
+- 计时只由 HUD 的 `_process` 在 `run_active` 且场景未暂停时累加 `delta`；显示 `用时 mm:ss`（`format_run_time()` 用 `int(run_time)`）。任何暂停（暂停菜单/商店/结算）停表。击败霸主立即 `run_active=false` 停表；之后拾取核心、走回阿豆、F 交付都不计入用时。失败也停表。
+- 评级 `compute_rating()`：`int(run_time) <= 360 → S`，`<= 480 → A`，`<= 720 → B`，其余 `C`。
+- 结算：击败霸主**不**自动结算，只生成霸主核心并停表。玩家 E 拾取霸主核心、在阿豆 2.8m 内选中它按 F，移除核心（不折金币）→ 打开 `ResultPanel` 通关；同时 `boss_result_shown=true`。`ResultPanel` 打开即暂停、鼠标可见、`run_active=false`；通关显示 `通关！/用时/评级/按 R 重开整局 · ESC 暂时关闭`，ESC 可关闭，关闭后玩家仍可走动但 `run_active=false`（不再受伤、不再计时），在阿豆旁 E 可重看最后一句并再次打开结算。失败面板：`失败/用时/本局结束/按 R 重开整局`，ESC 无效，只能 R。R 在面板可见时：`reset_run()` → 取消暂停 → 鼠标捕获 → `reload_current_scene()`。
+- 主菜单开始游戏：关闭子面板 → `reset_run()` → 取消暂停 → 切 `Level01`；暂停菜单“返回主菜单”：关面板 → `reset_run()` → 取消暂停 → 鼠标可见 → 切 `MainMenu`。切场景无转场。
+
+### 3.2 五格物品栏（无堆叠、无背包）
+
+- 槽位 1..5（索引 0..4），每格 1 件，空槽也可选中。`select_slot(i)` 合法返回 true，仅在值变化时 emit。
+- `add_item(item_id, value=-1, ammo=-1)`：未知 id 或满格返回 -1，不 emit；否则放**第一个空槽**、**不自动选中**，emit 一次。成功加入 `base_core` / `elite_core` 时置对应“曾获得”标记（满格失败不置）。价值物品 `value<0` 用默认（调试用）值：mushroom 20、carrot 45、pumpkin 82、base_core 150、elite_core 450；武器 `ammo<0` 取满弹，否则 clamp；其它物品 value/ammo=-1，`boss_core` 恒 -1/-1。槽位保存 `{item_id,name,value,ammo}`。
+- `remove_item_at(i)`：无效/空槽不 emit；成功清槽 emit；若移除选中槽，自动选中其右侧循环方向最近的非空槽，全空则停留原槽；移除非选中槽不改选中。玩家丢弃、交付、消耗、购买步枪消耗核心都遵循此规则。
+- 丢弃（Q）：选中槽非空且未暂停时取消该槽换弹、移除、在玩家前方可达落点生成 `ItemPickup`（保留 value/ammo），toast `丢弃 <名>`；空槽无动作无提示。拾取（E）：仅当有空格时成功；成功入第一个空槽、不自动选中、toast + 音效、释放实体；满格失败不吞实体（toast `物品栏已满（5/5），无法拾取`）。购买成功是唯一自动选中新槽的入栏路径。
+- F 通用交付：仅接受 `base_core, elite_core, mushroom, carrot, pumpkin`；按槽内 value 加金币、移除选中物并自动选下一非空槽、emit；阿豆 toast `交付 <名>：+<值> 金（当前金币 <金币>）`。蘑菇额外置 `guide_mushroom_delivered=true` 并 emit `mushroom_delivered`。交付/出售核心不撤销已获得标记。`boss_core` 不属于可交付列表，走阿豆专属结算分支（见 §3.1/§6）。
+- 拾取 `boss_core`：提示 `按 E 拾取 霸主核心`，入栏不自动选中，value/ammo=-1；满格仍提示满格并保留地面。
+
+### 3.3 15 种物品
+
+| item_id | 名称 | 商店价 | 主要用途 / 数值 |
+|---|---|---:|---|
+| pitchfork | 草叉 | 20 | 左键近战：射线 2.2m、10 伤害、冷却 0.6s；不消耗 |
+| watering_can | 喷壶 | 20 | 左键给 2.0m 内最近地块浇水（含霸主地）；不消耗。成功普通浇水提示 `浇水成功！` |
+| pistol | 手枪 | 150 | 左键点半自动：15 伤害/发、6 发、间隔 0.18s、换弹 1.2s、射程 40m；新购满弹 |
+| rifle | 步枪 | 300 | 按住连发：15 伤害/发、30 发、间隔 0.2s、换弹 1.6s、射程 40m；购买需 300 金 + 消耗 1 个基础核心（最低价值、同值最左）；新购满弹 |
+| carrot_seed | 胡萝卜种子 | 20 | 左键种胡萝卜（2.5m 最近普通地块）；南瓜未成熟时可套种；成功才消耗 1 |
+| pumpkin_seed | 南瓜种子 | 30 | 左键种南瓜；需曾获得基础核心解锁；成功才消耗 |
+| boss_seed | 霸主种子 | 250 | 左键在 2.5m 内霸主地按仪式第 1 步种下；需曾获得强化核心解锁；成功才消耗 |
+| carrot | 胡萝卜 | — | 收获物；F 交付换金；value=45（施肥 75）；左键只提示 |
+| pumpkin | 南瓜 | — | 收获物；value=round(60×品质倍率)=82（施肥 112）；左键只提示 |
+| mushroom | 蘑菇 | — | 场景刷新后 E 拾取，value=20；F 交付；左键只提示 |
+| base_core | 基础核心 | — | 普通萝卜怪掉落，拾取 value 136（施肥 166）；F 换金；买步枪时消耗；解锁南瓜种子；左键只提示 |
+| elite_core | 强化核心 | — | 强化萝卜怪掉落，拾取 value 408（施肥 438）；F 换金；投喂霸主仪式；解锁霸主种子；左键只提示 |
+| fertilizer | 肥料 | 10 | 左键给 2.0m 内最近作物施肥：每株限 1 次，成功消耗 1；最终收获/核心价值 +30 |
+| medkit | 医疗包 | 30 | 左键：HP<100 时消耗 1、回复 50（上限 100）；满血拒绝不消耗 |
+| boss_core | 霸主核心 | — | 击败霸主掉落的通关物；只能 E 拾取后在阿豆旁 F 结算；不折金币 |
+
+- 物品提示、商店描述、错误与 toast 文案精确见 `TEXTS.md`。
+- 武器：槽位各自保存弹药；只能选中该枪时开火/换弹；丢弃正在换弹的槽会取消换弹；切换槽不取消换弹但换弹期间**所有枪**都不能开火；换弹完成只写回仍是同一把枪的原槽。手枪按住不连发，步枪按住连发且要求鼠标已捕获。无手动换弹键、无散布、无爆头、无穿透、无投掷物。射线只对最近碰撞体若有 `take_damage` 结算。瞄准信息射线与武器射线分离。Boss 仅 `EXPOSED` 状态受伤 ×3，其余状态乘 1。
+- 枪械命中/草叉命中/空挥：草叉每次有效挥击（即使未命中）和枪每次成功开火都 emit `tool_used`；普通地块水成功/施肥成功、医疗包成功消耗也 emit；霸主仪式水/肥、种子、换弹、冷却被挡不 emit（ViewModel 动画据此触发，见 `PRESENTATION.md`）。
+- 医疗包：HP=100 拒绝（`生命值已满，不需要使用医疗包`）；否则消耗 1（99 也消耗，回复后封顶 100）。
+- 其他左键只提示的物品（基础核心、价值作物、霸主核心、种子被拒等）不消耗、不触发地块或交付。
+
+## 4. 自动售货机与商店
+
+商店固定顺序 9 项，全部可重复购买、不检查已拥有、无售罄：`pitchfork(20) → watering_can(20) → carrot_seed(20) → pumpkin_seed(30，解锁标志 guide_base_core_obtained) → boss_seed(250，解锁标志 guide_elite_core_obtained) → pistol(150) → rifle(300，购买时还需消耗 1 基础核心) → fertilizer(10) → medkit(30)`。各商品名称/描述/锁定提示在 `TEXTS.md`。
+
+`buy_item(item_id)` 返回空串成功，否则玩家可读原因；校验顺序固定：**未知商品 → 未解锁（返回锁提示）→ 步枪检查栏内基础核心 → 金币不足 → 非步枪检查满格 → 扣金币/消耗/入栏**。步枪：选择栏内 `base_core` 中 value 最低者（同值最靠左）消耗；即使原先 5/5 满格也可买（消耗后腾槽）；不消耗强化核心。成功时新物品放第一个空槽（步枪按消耗后的空槽计算），**自动选中新槽**，新枪满弹，emit `inventory_changed`；购买医疗包不回血。非步枪满格错误 `物品栏已满（5/5），无法购买（先丢弃或交付一件物品）`。锁定只升不降，只有 `reset_run()` 清回锁定。
+
+解锁标记在核心**成功入栏**时置位（E 拾取或购买步枪后填回等入栏路径），销毁/交付核心不撤销。商店 UI 暂停游戏、按 ESC 关闭（细节见 `PRESENTATION.md`）；世界交互范围 2.5m，提示 `自动售货机：按 E 打开（购买种子/武器/补给）`。除阿豆 F 交付和商店外没有其它金币来源/消费。
+
+## 5. 种植、照料、变异与核心
+
+### 5.1 作物数据与时间线
+
+| 字段 | 胡萝卜 | 南瓜 |
+|---|---:|---:|
+| 商店价 / `price` | 20 | 30 |
+| `grow_time`（含发芽） | 10 s | 15 s |
+| 发芽 `GERMINATION_TIME` | 5 s | 5 s（成长实际 5 s / 10 s） |
+| `water_required` | 1 | 1 |
+| `fertilize_max` | 1 | 1 |
+| `early_harvest_price` | 45 | 60（成熟品质价的基础） |
+| `monster_kind` / HP | carrot_monster / 30 | 无（永不变异） |
+| `base_recycle_price` | 100 | — |
+| `co_plant_partner_id` | — | carrot（混种怪 kind=carrot_monster_elite / HP 200 / base_recycle_price=300） |
+| 固化时间 | 成熟后 `MATURE_WINDOW=5.0s` → `MUTATION_WARNING=5.0s` → 怪物 | 成熟后永久可收 |
+
+- 全局常量：`WATER_COOLDOWN=5.0s`、`FERTILIZE_VALUE_BONUS=30`。状态枚举：`EMPTY, GERMINATING, GROWING, MATURE, MUTATING, MONSTER`。
+- 单作时间线（未断水/虫、无暂停）：胡萝卜 0–5s 发芽 → 5–10s 成长（需水达标且无虫）→ 10–15s MATURE（可 E 收 45）→ 15–20s MUTATING（可 E 收 45）→ 20s 变萝卜怪（HP 30）。南瓜 0–5s 发芽 → 5–15s 成长 → 15s 起永久 MATURE（可 E 收品质价）。套种（南瓜+胡萝卜）沿用南瓜进度：5s 发芽 → 15s 直接进 MUTATING（跳过 MATURE，不可收）→ 20s 变强化萝卜怪（HP 200）。套种不重置进度；混种共享一份水/肥/虫/品质。
+- **成长硬暂停**：GROWING 时若 `water_units < water_required` 或 `pest_count > 0`，`growth_elapsed` 停止累加，进度冻结且不丢；发芽、成熟/异变计时仍照常，恢复条件后继续。状态标签按情况显示 缺水暂停/虫害暂停/缺水+虫害暂停（见 `TEXTS.md`）。发芽期也可浇水并计入门槛。
+- 浇水：仅 GERMINATING/GROWING 可加（上限 `water_required=1`）；每株 5s 冷却（用于提示；水已满先拦截）；喷壶不消耗、不自动选下一个地块；只对 2.0m 内**最近**一个地块生效。
+- 施肥：非 EMPTY/MONSTER 均可（含成熟/预警、混种），每株限 1 次，混种共享一次；成功消耗选中肥料；只加最终价值/核心价值 +30，不参与品质倍率；失败不消耗。只对 2.0m 内最近地块生效。
+- 虫害：进入 GROWING 的瞬间对普通地块掷一次：`randf() > 0.4` 返回 0；否则 `randi_range(0,1)`。实际 1 只概率约 0.2。害虫 HP 5，只绕地块转、不攻击、不移动；击杀后计数 -1，清完才恢复成长；击杀无掉落。害虫实体详见 §7。
+- 品质：`care = clamp(40 + (water_units>=water_required ? 20 : 0) + (pest_count<=0 ? 20 : 0), 0, 100)`；`quality_multiplier = 0.8 + clamp(care,0,100)/100.0*0.7`；`core_value(base,care)=int(round(base*quality_multiplier(care)))`。正常成熟/变异必为 care=80（水达标+无虫），倍率 1.36。肥料不影响 care。
+- 收获（E，不是左键）：仅 `can_harvest()` 为真时成功——单作胡萝卜 MATURE 与 MUTATING 可收；单作南瓜仅 MATURE；混种恒不可收。先查空槽（满格拒绝且作物保持）；入栏第一个空槽、不自动选中；清空作物/害虫；不直接加金币。胡萝卜 value 固定 45（肥料 75，不乘品质）；南瓜 `int(round(60×倍率))`=82（肥料 112）。核心价值 `round(base×倍率)`：实战基础 136（肥料 166）、强化 408（肥料 438）；理论上限 150/450 只是 care=100 的数学极值，不是正常掉落。
+- 套种：只有单作南瓜处于 GERMINATING/GROWING 且未混种时可用胡萝卜种子套种成功；南瓜 MATURE 后不可；混种后不可再种任何种子/收获；套种消耗 1 个胡萝卜种子。套种混种怪死亡掉强化核心；单作胡萝卜怪掉基础核心。
+- 种植入口左键：种子用 2.5m 内最近普通地块（空地种、南瓜未成熟套种）；霸主种子用 2.5m 内最近霸主地；强化核心投喂用 2.5m 内最近霸主地；普通种子不可用于霸主地、霸主种子不可用于普通地/无霸主地。失败不消耗；成功才消耗种子。E 不推进种植/仪式，只显示当前提示。
+- 怪物死亡掉核心：在**死亡位置的 xz** 用向下射线（mask=1、仅 body、排除玩家/怪物/Boss 等）取地面，落点 y=地面+0.35；无命中则 y=死亡 y+0.35；生成 1 个 CorePickup（不自动入栏、不自动加金币、不吸附）；击杀时按当时 care/施肥计算 value。E 在 2m 内拾取，拾取成功才置 guide 标记。
+- 蘑菇刷新：`MushroomSpawner` 就绪后第 2 个物理帧生成初始 3 朵；之后每 8.0s 若场上 `<6` 尝试生成 1 朵；范围以父节点本地 xz ±13、y=0.05；候选须距 `plots`/`interactables`/`mushrooms` 水平 >2.0m、距玩家 >2.5m、与层 1 障碍无重叠（半径 0.45 球，中心 y+0.45）；最多尝试 40 次，失败本次不刷。蘑菇 value=20，交互 2.0m。
+
+## 6. 霸主南瓜地仪式与 Boss
+
+### 6.1 仪式（BossPlot）
+
+阶段：`EMPTY → PLANTED → WATERED → FERTILIZED → WAITING(5.0s) → BOSS`。全部经选中物品+左键推进，E 只提示当前步骤，不消耗：
+
+1. EMPTY + 选中 `boss_seed` 左键（2.5m）：消耗 1 霸主种子 → PLANTED；提示 `种下霸主种子（仪式 1/3：浇水）`。
+2. PLANTED + 选中喷壶左键（2.0m 最近地块）：不消耗 → WATERED；结果 `仪式 1/3 完成：已浇水`。
+3. WATERED + 选中肥料左键（2.0m）：消耗 1 肥料 → FERTILIZED；结果 `仪式 2/3 完成：已施肥`。
+4. FERTILIZED + 选中 `elite_core` 左键（2.5m）：只消耗选中的强化核心 → `WAITING`、`_wait_timer=5.0`；结果 `强化核心投喂完成！霸主南瓜将在 5 秒后破土`。基础核心不能顶替。
+5. WAITING 5.0s 后（随场景暂停）生成 Boss 于 BossPlot `global_position+(0,1.6,0)`，toast `霸主南瓜破土！`。
+
+失败/重复步骤都只提示、不消耗、不推进；提示文案见 `TEXTS.md`。仪式浇水/施肥返回的文本不是普通 `浇水成功！`/`施肥成功！`，不触发物品使用动画。Boss 死亡后 BossPlot 复位 EMPTY、清 boss、隐藏种子球，核心只生成一次（守卫）。
+
+### 6.2 Boss（霸主南瓜）
+
+- HP 3000；二阶段阈值 HP ≤ 1500；任何状态均可受伤；`EXPOSED` 时所有伤害 ×3；移动 1.6 m/s；冲撞 15 m/s，命中半径 2.4m，20 伤害 + 击退方向×8；一阶段暴露 3.0s、二阶段 1.8s；转阶段 SHIFT 1.0s；追击 1.2s；震地跳高 4.0m、50 伤害、安全高度 1.45（=1.5−0.05）；地刺 3 点、判定半径 1.2m、15 伤害、同表面容差 0.25m。
+- 状态机：`CHASE(1.2s) → TELEGRAPH → ACTIVE → EXPOSED → CHASE`；转阶段进入 `SHIFT(1.0s)` 后 `CHASE`。一阶段招式循环 `charge → spikes`；二阶段循环 `spikes → spores → quake`。
+  - `charge`：预警 1.0s（锁定方向）→ ACTIVE 0.7s；每帧若玩家全局 y>1.8 跳过，否则水平距离 ≤2.4m 且未命中过则造成 20 + `charge_dir×8`；每轮至多命中一次（即使被无敌挡住也标记已判定）。撞墙由移动碰撞决定，不会命中后立即停。
+  - `spikes`：预警 0.8s；3 点为玩家 xz + (0,0,0)/(1.3,0,0.6)/(-0.9,0,1.2)，各从 y=20 向 y=-5 打层 1 仅 Body 射线取最高表面 y（排除 Boss/玩家/怪物；无命中取 0）；ACTIVE 开始判定一次：玩家当前 xz 与任一点水平距离 ≤1.2m 且玩家脚下表面（同样射线）与该点高度差 ≤0.25 则 15 伤害；跳跃不免疫（看脚下表面）；HUD 字幕 `地刺来袭 —— 离开红圈，跳跃无效！` 0.8s；红圈视觉半径 1.3m、实际判定 1.2m；Antler 视觉 0.12s 冒出/0.35s 停留/0.18s 缩回，无碰撞。
+  - `spores`：预警 0.8s；ACTIVE 开始时生成 5 发，起点 Boss+(0,2.0,0)，方向按 ACTIVE 当刻玩家位置重新瞄准，再按 `(i-2)*0.09 rad`（i=0..4）绕 UP 展开；速度 7.5 m/s、寿命 3.5s、命中半径 0.7m、10 伤害；与玩家中心（根+0.9m）3D 距离 ≤0.7 即命中一次并自毁；穿墙、不可被攻击。
+  - `quake`：预警 3.0s；Boss 升降动画 0–1.0s 升到 +4m、1.0–2.5s 悬停、2.5–3.0s 砸回；HUD 字幕 `霸主南瓜高高跃起 —— 登上高台躲避震地！` 3.0s；ACTIVE 开始判定一次：玩家 `is_on_floor()` 且当前 xz 地面射线高度 ≥1.45m 才安全，否则 50 伤害；跳跃/离地、台阶/低掩体不安全；只看脚下表面；全体玩家伤害无距离限制；Boss 跳起期间仍可受 ×1 伤害。
+- 暴露开始 toast `霸主南瓜核心暴露！伤害 ×3（%.1fs）`。普通受伤不打断状态、不击退。
+- 转阶段：受击后先判死亡；HP>0 且 phase=1 且 HP≤1500 时立即进入二阶段——清空当前征兆/攻击/暴露（可打断任意状态，包括震地升空）、phase=2、SHIFT 1.0s、立即在 Boss 位置 ±(3,1,0) 召唤恰好 2 只 `carrot_monster_elite`（HP 200、无 plot、无掉落）、toast `霸主南瓜进入二阶段：召唤强化萝卜怪 + 地刺 + 孢子弹幕 + 震地！`；只召唤一次；攻击序号归零，SHIFT 后再 CHASE 1.2s。
+- 死亡：清空状态/字幕/征兆；调用 `BossPlot.on_boss_defeated(global_position)`；Boss 节点释放。BossPlot 标记 `_boss_core_spawned` 保证只生成一次；`boss_defeated=true`、`run_active=false`；在 Boss 死亡位置 xz 地面+0.35 生成恰好 1 个 `ItemPickup`（boss_core，value=-1、ammo=-1）；toast `霸主南瓜被击败！能源够了 —— 拾取霸主核心，回阿豆那里按 F 交付`；不打开结算、不暂停。击败后伤害被屏蔽但玩家仍可行动/拾取/交付。
+
+## 7. 敌人与害虫
+
+| 单位 | HP | 移动 / 攻击 | 伤害 | 掉落 |
+|---|---:|---|---:|---|
+| 害虫 Pest | 5 | 绕地块固定轨道：中心=地块根+(0,0.3,0)，半径 0.55m，高 0.35m，角速度 0.8 rad/s；不追人不攻击 | 0 | 无 |
+| 萝卜怪 carrot_monster | 30 | 直线追玩家 3.5 m/s；水平距离 ≤1.5m 且垂直差 ≤1.0m 时近战，冷却 1.0s | 8 | 地块来源掉基础核心（136/166） |
+| 强化萝卜怪 carrot_monster_elite | 200 | 同上，速度 2.6 m/s、冷却 1.0s | 20 | 套种地块来源掉强化核心（408/438）；Boss 召唤物无掉落 |
+| 孢子弹 SporeProjectile | 不可受伤 | 7.5 m/s 直线、寿命 3.5s、命中半径 0.7m | 10 | 无 |
+| 霸主南瓜 Boss | 3000 | 见 §6.2 | 20/15/10/50 | 霸主核心 1 个（死亡位置） |
+
+怪物根为 CharacterBody3D（胶囊 r=0.4、高 1.6），只按水平方向追击、无寻路无硬直；受击 emit `hurt`，HP≤0 emit `died` 并通知地块；无击退。怪物由地块生成在 `Plot + (0,0.8,0)`；Boss 二阶段精英无 plot、无核心；害虫由地块在进入 GROWING 时生成。核心掉落点与阻挡细节见 §5.1。
+
+## 8. 阿豆、教学进度与通关交付
+
+- 阿豆 `GuideNPC`（组 `guide_npc`，场景 `Props/GuideNPC`）：交互范围 2.8m、气泡显示范围 3.6m、头顶 `!` Label3D、`BubbleAnchor` y=2.3m。对话数据 5 组，句数 4/5/3/3/1，原文见 `TEXTS.md`。
+- 组判定（最高优先）：`boss_defeated → 4`；`guide_elite_core_obtained → 3`；`guide_base_core_obtained → 2`；`guide_mushroom_delivered → 1`；否则 0。组只在核心**入栏/拾取成功**或**首次成功交付蘑菇**或**击败霸主**时推进；卖/花掉/丢弃不倒退；`reset_run` 全清。
+- `guide_group_seen` 单调不减；显示任一句就把该组标记已读。`!` 可见条件：`boss_defeated && boss_result_shown → 不显示`；否则 `!guide_met` 或 `当前组 > guide_group_seen` 或（`boss_defeated && !boss_result_shown`）时显示；气泡实际可见时隐藏 `!`。
+- 气泡：`Speaker=阿豆`，Hint 默认 `按 E 继续 ▸`，组 4 且已结算为 `按 E 结算 ▸`。显示由逻辑 active + 镜头内投影共同决定；无超时。按 E：若气泡实际可见 → 句索引 `(i+1) % 句数` 显示下一句；否则显示当前句不前进；首次按 E 置 `guide_met=true`，并标记该组已读。离开 3.6m、打开商店/结算/暂停、切组、结算打开、死亡/切场景时隐藏；隐藏保留句索引，之后不自动恢复，需再按 E。背对/离屏只隐藏投影、不丢 active。
+- 自动首显：全新进程且 `guide_auto_shown=false` 时，Level01 就绪后约 0.75s 尝试显示组 0 第 1 句；需组=0、未 `guide_met`、无阻挡、玩家 ≤3.6m，否则每 0.25s 重试直到条件满足或放弃；成功只设 `guide_auto_shown=true`，不设 `guide_met`（此时 `!` 仍亮）。headless 默认跳过，`DevTools` `--shot` 默认抑制，`--tutorial` 强制立即显示；`reset_run` 不重置这两个标记。
+- 组 0→1 特殊自动显示：仅当首次成功交付蘑菇、此前缓存组为 0、当前组=1、无阻挡、玩家 ≤3.6m 时，显示组 1 第 1 句并标记组 1 已读；其他组切换一律不自动显示。
+- 组 4 且 `boss_defeated` 时：`boss_result_shown=false` 时按 E 只显示/轮播最后一句（Hint 仍为继续），绝不打开结算；只有选中 `boss_core` 在阿豆旁按 F 才打开结算并置已读/收气泡。结算后按 E 可显示 `按 E 结算 ▸`，再按 E 重开结算。
+- F 交付：在 2.8m 内调用 `GuideNPC.secondary_interact(player)`；暂停或有可见 `shop_panel`/`result_panel` 时无效。非 boss_core：通用交付；空槽/不可交付只 toast；成功显示交付 toast，蘑菇 emit `mushroom_delivered`。boss_core：缺 `ResultPanel` 则 toast 且不消耗；存在则移除选中核心、不折金币、不 emit mushroom 信号、标记组 4 已读、收气泡、打开通关结算。
+- 教学触发后玩家应能按 README 的完整闭环通关；所有对话、气泡/提示/交付文案逐字见 `TEXTS.md`。
+
+## 9. 设置与音频（功能部分）
+
+- `GameSettings`（autoload，配置不是存档）：文件 `user://settings.cfg`；段 `audio`（`master/music/sfx`，线性 0..1，默认 1.0）与 `display`（`fullscreen` bool，默认 false）。缺失/非法/非有限值回默认并 clamp；`set_volume_linear` 立即应用到 AudioServer（bus 缺失时忽略；0 用线性下限 0.0001 避免 −inf）并立刻保存；`reset_to_defaults` 应用并保存；headless 下全屏只记录偏好、不切窗口模式。音量总线 `Master/Music/SFX`（后者 send 到 Master），无音乐播放器。
+- `Sfx`（autoload）：6 个 `AudioStreamPlayer` 池（全部 bus `SFX`），运行时加载 4 个流：`shot.wav`、`hurt.wav`、`recycle.wav`、`kill_it.ogg`；headless 跳过播放；池满抢 `_players[0]`；音量 `play_shot=-8dB`、`play_hurt=-6dB`、`play_recycle=-6dB`、`kill_it=-3dB`；`play_by_name(name)` 支持上述四名，未知警告；`stop_all()` 退出时自动调用。触发点：成功开火→shot；玩家受伤→hurt；拾取/交付/购买成功→recycle；怪物死亡→kill_it。无音乐、无 UI 音、无草叉/浇水/施肥独立音效。
+- 4 个音频文件、19 个 GLB、8 张 PNG 已在 `Assets/`，不得替换；无字体、无音乐、无更多素材。
+
+## 10. 范围之外 / 后续扩展注意
+
+- 不实现：局内存档/跨局持久化、正式音乐、NPC 骨骼动画、新关卡、新素材、新的环境/光照/后处理、旧 `LevelArtRoot` 接入（旧工程未使用）、额外操作系统/平台。当前范围就是旧版单关闭环。
+- 后续新增内容时先改本规格与 `ACCEPTANCE.md`，再实现；沿用上述数据驱动/逻辑视觉分层与 5 格物品栏模型，不复制旧仓库的历史文档和巨型测试。
+- 技术验收、UI 布局、文案与素材映射分别是 `PRESENTATION.md`、`TEXTS.md`、`ACCEPTANCE.md`。
