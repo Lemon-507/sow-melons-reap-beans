@@ -446,7 +446,6 @@ func _reset_to_empty() -> void:
 	fertilized = false
 	pest_count = 0
 	monster_ref = null
-	_crop_key = ""
 	_mutation_tinted = false
 	_free_pests()
 	_update_visual()
@@ -572,7 +571,8 @@ func _update_visual() -> void:
 	if _plot_visual == null:
 		return
 	var desired := _desired_crop_key()
-	if desired != _crop_key:
+	# 空地必须清掉残留模型；即使 _crop_key 已被重置（例如读档恢复空地）也不能跳过。
+	if desired != _crop_key or (desired == "" and _plot_visual.get_child_count() > 0):
 		_rebuild_crop_models(desired)
 	_crop_key = desired
 	if desired == "":

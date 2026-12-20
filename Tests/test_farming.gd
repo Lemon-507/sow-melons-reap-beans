@@ -172,6 +172,8 @@ func _run() -> void:
 	RunState.remove_item_at(2)
 	RunState.remove_item_at(1)
 	var selected_before := RunState.selected_slot
+	var plot_visual := plot.get_node("PlotVisual") as Node3D
+	var crop_children_before := plot_visual.get_child_count()
 	plot.interact(null)
 	_ok("harvest goes to inventory", RunState.find_item_slot("carrot") >= 0)
 	_ok("E harvest does not auto-select", RunState.selected_slot == selected_before)
@@ -180,6 +182,7 @@ func _run() -> void:
 	_ok("carrot value 45", carrot_slot >= 0 and int(RunState.inventory[carrot_slot]["value"]) == 45)
 	_ok("carrot harvest toast", _hud_text() == "提前收割 胡萝卜：价值 45 金（已放入物品栏）")
 	_ok("plot reset after harvest", plot.state == Plot.State.EMPTY and plot.crop_type == "")
+	_ok("harvest immediately clears crop model", crop_children_before > 0 and plot_visual.get_child_count() == 0)
 
 	# 施肥胡萝卜 75 金；每株限 1 次；空地与怪物不可施肥
 	_select_new("carrot_seed")
@@ -192,12 +195,17 @@ func _run() -> void:
 	_ok("fertilizer does not change care", _near(plot.care(), 80.0, 0.01) and plot.fertilized)
 	_select_new("fertilizer")
 	_ok("second fertilizer rejected without consuming", not plot.fertilize_crop() and _hud_text() == "施肥已达上限（1/1）" and RunState.find_item_slot("fertilizer") >= 0)
+	_ok("fertilized carrot mature prompt shows 75", plot.get_prompt().contains("成熟可收割 100%") and plot.get_prompt().contains("价值 75 金"))
+	plot.state = Plot.State.MUTATING
+	plot.state_time = 1.0
+	_ok("fertilized carrot warning prompt shows 75", plot.get_prompt().contains("异变预警") and plot.get_prompt().contains("价值 75 金"))
 	plot.interact(null)
 	var carrot_75 := false
 	for slot_value in RunState.inventory:
 		if slot_value is Dictionary and str(slot_value.get("item_id", "")) == "carrot" and int(slot_value.get("value", -1)) == 75:
 			carrot_75 = true
 	_ok("fertilized carrot value 75", carrot_75)
+	_ok("fertilized carrot harvest toast 75", _hud_text() == "提前收割 胡萝卜：价值 75 金（已放入物品栏）")
 	plot.interact(null)
 	_ok("empty plot rejects fertilizer", not plot.fertilize_crop() and _hud_text() == "现在不能施肥")
 
@@ -334,3 +342,13 @@ func _run() -> void:
 			spacing_ok = false
 	_ok("mushroom positions within local +-13, y=0.05", range_ok)
 	_ok("mushrooms respect >2.0m spacing from plots/interactables/mushrooms and >2.5m player", spacing_ok)
+
+	# 读档为空地也必须清掉旧作物模型
+	await _fresh_level()
+	plot = _plot(2)
+	_select_new("carrot_seed")
+	plot.plant_seed("carrot_seed")
+	plot_visual = plot.get_node("PlotVisual") as Node3D
+	var restore_children_before := plot_visual.get_child_count()
+	plot.restore_state({"plot_id": plot.plot_id, "crop_type": "", "mixed": false, "state": Plot.State.EMPTY, "state_time": 0.0, "growth_elapsed": 0.0, "water_units": 0, "water_cooldown": 0.0, "fertilized": false, "pest_count": 0})
+	_ok("restoring an empty plot clears stale crop model", restore_children_before > 0 and plot_visual.get_child_count() == 0)

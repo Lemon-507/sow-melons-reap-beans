@@ -3,7 +3,7 @@
 > 第一人称 3D「种瓜得豆」单关垂直切片：飞船坠毁在陌生星球，你和 NPC 阿豆一起种地、打怪、收集能源，最后带着能源回家。  
 > Godot 4.8 · GDScript · Windows x64 · 单机单关 · 有存档（3 个手动档 + 1 个自动档）
 
-[**下载 v1.1.0-demo（Windows x64）**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.1.0-demo)
+[**下载 v1.1.1-demo（Windows x64）**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.1.1-demo)
 
 ## 怎么玩
 
@@ -80,8 +80,8 @@
 
 ## 下载与运行
 
-- [v1.1.0-demo Release](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.1.0-demo)
-- [直接下载 `SowMelons-win64-v1.1.0-demo.zip`](https://github.com/Lemon-507/sow-melons-reap-beans/releases/download/v1.1.0-demo/SowMelons-win64-v1.1.0-demo.zip)
+- [v1.1.1-demo Release](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.1.1-demo)
+- [直接下载 `SowMelons-win64-v1.1.1-demo.zip`](https://github.com/Lemon-507/sow-melons-reap-beans/releases/download/v1.1.1-demo/SowMelons-win64-v1.1.1-demo.zip)
 
 解压后双击 `SowMelons.exe` 即可游玩。需要 Windows 10/11 64 位，以及支持 Direct3D 12 的显卡驱动。首次启动如遇到 SmartScreen 提示，可选择“更多信息 → 仍要运行”。
 
@@ -93,7 +93,7 @@
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 check    # headless 导入 + 主场景自检
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 run      # 打开游戏窗口试玩
 powershell -ExecutionPolicy Bypass -File tools/test_all.ps1     # 6 个验收测试
-powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1 -Version 1.1.0-demo
+powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1 -Version 1.1.1-demo
 ```
 
 详细规则见 [SPEC.md](SPEC.md)、[PRESENTATION.md](PRESENTATION.md)、[TEXTS.md](TEXTS.md)，测试验收见 [ACCEPTANCE.md](ACCEPTANCE.md)。需要 Godot 4.8。
@@ -106,6 +106,7 @@ powershell -ExecutionPolicy Bypass -File tools/build_exe.ps1 -Version 1.1.0-demo
 
 ## 版本历史
 
-- **v1.1.0-demo**（当前）：完整复刻并加入存档、Nature Kit 场景与交互音效，修复模型朝向、受击反馈和霸主核心落地。
+- **v1.1.1-demo**（当前）：修复采收后作物模型残留；补充施肥胡萝卜 75 金价格提示测试。
+- [**v1.1.0-demo**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.1.0-demo)：完整复刻并加入存档、Nature Kit 场景与交互音效，修复模型朝向、受击反馈和霸主核心落地。
 - [**v1.0.1-demo**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.1-demo)：提示价与源码许可修复。
 - [**v1.0.0-demo**](https://github.com/Lemon-507/sow-melons-reap-beans/releases/tag/v1.0.0-demo)：首个公开演示版。
